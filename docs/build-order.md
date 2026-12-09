@@ -1,0 +1,21 @@
+# Build order
+
+One step at a time. Each step ends with tests, an updated HANDOFF.md, and a commit.
+
+| Step | What | Done when |
+|---|---|---|
+| 0 | Structure and base docs | ✅ 2026-12-09 |
+| 1 | `database/`: final schema + fictional seed on `clinic_demo` | Seed loads; panel-free SQL checks pass |
+| 2 | `a3-triage/`: rules + LLM, 40 test cases | No P1/P2 missed |
+| 3 | `a4-scheduler/` + `panel/` first version (queue, calendar, tools API) | A4 tests pass; panel shows seed data |
+| 4 | `a2-instagram/`: Zernio webhook → n8n → A3 → reply | A2 scenarios pass on a test Instagram account |
+| 5 | `a1-phone/`: assistant + tools, English first | A1 scenarios pass; latency target met |
+| 6 | `a5-followup/` + `a6-notify/` + follow-up board | A5/A6 scenarios pass |
+| 7 | `portfolio-export/` package for the MangoRope site | Package complete, fictional data only |
+
+## Setup Mari does before step 1
+1. Private GitHub repo `clinic-desk`; push this folder.
+2. Coolify: database `clinic_demo` with its own user; put the URL in `.env`.
+3. Zernio account; connect a test Instagram Business account; API key + webhook secret in `.env`.
+4. Choose Vapi or Retell and a Canadian number (before step 5).
+5. A Telegram chat for staff alerts (before step 6).

@@ -1,0 +1,12 @@
+{
+  "procedure_id": "acl_reconstruction",
+  "name": "ACL reconstruction",
+  "note": "Demo content. Not clinically checked.",
+  "steps": [
+    { "day": 1, "stage": "First day home", "message_en": "Hi {first_name}, this is Lakeview Orthopaedic Clinic checking in after your surgery yesterday. Three quick questions:", "questions": ["pain_0_10", "fever_yes_no", "calf_pain_or_swelling_yes_no"] },
+    { "day": 3, "stage": "Early recovery", "message_en": "Hi {first_name}, day 3 check-in.", "questions": ["pain_0_10", "fever_yes_no", "wound_redness_or_fluid_yes_no", "calf_pain_or_swelling_yes_no"] },
+    { "day": 7, "stage": "First week", "message_en": "Hi {first_name}, one week since surgery. How are you doing?", "questions": ["pain_0_10", "wound_redness_or_fluid_yes_no", "doing_home_exercises_yes_no"] },
+    { "day": 14, "stage": "Stitches and physio", "message_en": "Hi {first_name}, two weeks in. Your physio and stitches check is coming up.", "questions": ["pain_0_10", "physio_booked_yes_no", "anything_else_text"] },
+    { "day": 30, "stage": "One month", "message_en": "Hi {first_name}, one month since surgery.", "questions": ["pain_0_10", "walking_without_crutches_yes_no", "anything_else_text"] }
+  ]
+}

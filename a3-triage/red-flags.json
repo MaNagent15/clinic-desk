@@ -1,0 +1,21 @@
+{
+  "note": "Demo list for a fictional orthopaedic clinic. Not clinically checked. Must be reviewed by a clinician before real use.",
+  "rules": [
+    { "id": "chest_pain", "priority": "P1", "en": ["chest pain", "chest tight", "pressure in my chest"], "fa": ["درد قفسه سینه", "درد سینه", "سینه‌ام فشار"] },
+    { "id": "breathing", "priority": "P1", "en": ["can't breathe", "short of breath", "trouble breathing"], "fa": ["نفسم بالا نمی‌آید", "تنگی نفس", "نمی‌توانم نفس بکشم"] },
+    { "id": "coughing_blood", "priority": "P1", "en": ["coughing blood", "coughing up blood"], "fa": ["سرفه خونی", "خون سرفه"] },
+    { "id": "heavy_bleeding", "priority": "P1", "en": ["bleeding won't stop", "heavy bleeding"], "fa": ["خونریزی بند نمی‌آید", "خونریزی شدید"] },
+    { "id": "fainting_confusion", "priority": "P1", "en": ["fainted", "passed out", "confused"], "fa": ["غش کردم", "بیهوش شد", "گیج"] },
+    { "id": "one_side_weakness", "priority": "P1", "en": ["one side of my body", "face drooping", "can't move my arm suddenly"], "fa": ["یک طرف بدنم", "صورتم کج شده"] },
+    { "id": "cold_blue_limb", "priority": "P1", "en": ["cold and blue", "foot is blue", "hand is blue", "pale and numb"], "fa": ["کبود و سرد", "پایم کبود", "دستم کبود"] },
+    { "id": "open_fracture", "priority": "P1", "en": ["bone sticking out", "bone through the skin"], "fa": ["استخوان بیرون زده"] },
+    { "id": "fever_after_surgery", "priority": "P2", "en": ["fever", "temperature 38", "temperature 39", "chills"], "fa": ["تب", "لرز"] },
+    { "id": "calf_pain_swelling", "priority": "P2", "en": ["calf pain", "calf is swollen", "swollen leg", "red calf"], "fa": ["درد ساق", "ساق پایم ورم", "پایم ورم کرده"] },
+    { "id": "wound_problem", "priority": "P2", "en": ["wound opened", "pus", "wound is red", "smells bad", "oozing"], "fa": ["زخم باز شده", "چرک", "زخم قرمز", "ترشح"] },
+    { "id": "new_numbness", "priority": "P2", "en": ["numb", "tingling", "pins and needles"], "fa": ["بی‌حس", "گزگز", "سوزن سوزن"] },
+    { "id": "uncontrolled_pain", "priority": "P2", "en": ["pain is unbearable", "painkillers don't help", "worst pain"], "fa": ["درد غیرقابل تحمل", "مسکن اثر نمی‌کند", "درد خیلی شدید"] },
+    { "id": "fall_after_surgery", "priority": "P2", "en": ["I fell", "fell on my knee", "fell on my shoulder"], "fa": ["زمین خوردم", "افتادم"] },
+    { "id": "hip_dislocation_signs", "priority": "P2", "en": ["leg looks shorter", "leg turned out", "hip popped"], "fa": ["پایم کوتاه شده", "لگنم در رفت"] },
+    { "id": "tight_cast", "priority": "P2", "en": ["cast is too tight", "cast feels tight"], "fa": ["گچ تنگ", "آتل تنگ"] }
+  ]
+}

@@ -1,0 +1,13 @@
+# A6 Notify
+
+**Job:** tell staff at once about P1, P2 and red flags; re-send if nobody acts within 1 hour; send a daily summary at 07:30 Toronto time.
+
+**Status:** not started (step 6).
+
+| | |
+|---|---|
+| Input | new `requests` with P1/P2; daily schedule |
+| Output | `notifications` rows; Telegram message to the staff chat |
+| Runs on | n8n workflow `mango · clinic · a6-notify` (same pattern as MangoRope `util-notify`) |
+
+Alert text: priority, channel, one-line summary, link to the request in the panel. No full medical text in Telegram.

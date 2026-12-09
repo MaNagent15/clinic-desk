@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Event",
+  "type": "object",
+  "required": ["channel", "direction", "conversation_id", "text", "received_at"],
+  "properties": {
+    "id": { "type": "string" },
+    "channel": { "enum": ["phone", "instagram", "web", "sms", "followup"] },
+    "direction": { "enum": ["incoming", "outgoing"] },
+    "patient_id": { "type": ["string", "null"] },
+    "conversation_id": { "type": "string" },
+    "text": { "type": "string" },
+    "language": { "enum": ["en", "fa"] },
+    "received_at": { "type": "string", "format": "date-time" },
+    "source_ref": { "type": "string" }
+  },
+  "additionalProperties": false
+}
