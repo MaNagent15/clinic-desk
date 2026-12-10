@@ -16,6 +16,15 @@ Postgres on the Coolify server, database `clinic_demo`, own user (not the MangoR
 
 Seed dates are relative to the day the seed runs, so the demo always looks current. Reload (reset + schema + seed) to move the demo to today.
 
+## Connect
+
+- From a laptop (demo): Coolify public port (TCP proxy) `5433`, in `.env` as `DATABASE_URL=postgres://clinic_app:<password>@<server-ip>:5433/clinic_demo`.
+- From n8n and other services on the same server: the internal URL (container name, port 5432).
+- Safer, and required before real data: public port off, SSH tunnel:
+  1. On the server, once: `docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container-name>`
+  2. On the laptop, keep open: `ssh -N -L 5433:<container-ip>:5432 root@<server-ip>`
+  3. In `.env`: `...@localhost:5433/clinic_demo`
+
 ## Load
 
 `04_activity.sql` uses session helper functions, so run all seed files in one `psql` call:
