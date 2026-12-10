@@ -61,4 +61,5 @@ Start again: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f reset.sql`, then load.
 
 ## Test status
 
-- 2026-12-10: schema + seed + checks pass on PGlite (Postgres 16.4 in memory). Not yet run on the Coolify database.
+- 2026-12-10: schema + seed + checks pass on PGlite (Postgres 16.4 in memory).
+- 2026-12-10: loaded on Coolify `clinic_demo` (Postgres 17.12): all checks passed. 20 patients, 798 slots, 16 appointments, 9 requests.

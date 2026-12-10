@@ -5,12 +5,10 @@ Last update: 2026-12-10
 ## Where we are
 
 Step 0 done (structure and base docs).
-Step 1 (database) in progress: schema, seed and checks are written and pass on PGlite (in-memory Postgres 16). See `database/README.md`.
+Step 1 done (2026-12-10): schema + fictional seed loaded on Coolify `clinic_demo` (Postgres 17.12), all checks pass. See `database/README.md`.
+GitHub: `MaNagent15/clinic-desk`. `.env` has `DATABASE_URL` (public TCP proxy, port 5433).
 
-To finish step 1:
-1. Mari creates `clinic_demo` on Coolify and puts `DATABASE_URL` in `.env`.
-2. Load schema + seed and run `database/checks.sql` on the real database.
-3. Mari creates the private GitHub repo `clinic-desk`; commit and push.
+Next: answer the Iran questions below, then switch docs and seed to Iran (`reset.sql` + reload), then step 2 (A3 triage).
 
 ## Change of target (2026-12-10)
 
