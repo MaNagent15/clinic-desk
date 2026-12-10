@@ -129,11 +129,22 @@ CREATE TABLE requests (
   missing text[] NOT NULL DEFAULT '{}',
   suggested_reply text,
   model_confidence numeric(3,2) CHECK (model_confidence BETWEEN 0 AND 1),
+  -- Notes from A3 for staff; never change the priority (docs/priority-rules.md)
+  flags text[] NOT NULL DEFAULT '{}' CHECK (flags <@ ARRAY['new_patient','identity_unverified',
+        'no_surgery_on_record','contradicts_history','repeat_downgrades']),
+  -- Set when staff change the priority; original_priority keeps what A3 decided
+  original_priority text CHECK (original_priority IN ('P1','P2','P3','P4')),
+  priority_changed_by uuid REFERENCES staff(id),
+  priority_change_reason text,
+  priority_changed_at timestamptz,
   status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_progress','waiting_patient','waitlist','done')),
   assigned_to uuid REFERENCES staff(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   done_at timestamptz,
-  CHECK ((status = 'done') = (done_at IS NOT NULL))
+  CHECK ((status = 'done') = (done_at IS NOT NULL)),
+  CHECK ((original_priority IS NULL) = (priority_changed_by IS NULL)
+     AND (original_priority IS NULL) = (priority_change_reason IS NULL)
+     AND (original_priority IS NULL) = (priority_changed_at IS NULL))
 );
 CREATE INDEX requests_queue ON requests (status, priority, created_at);
 
@@ -240,18 +251,30 @@ CREATE TABLE staff_actions (
 -- Views for the panel
 -- ---------------------------------------------------------------
 
+-- How often staff lowered each patient's priority in the last 90 days
+CREATE VIEW patient_downgrades AS
+SELECT patient_id, count(*) AS downgrades_90d
+FROM requests
+WHERE original_priority IS NOT NULL
+  AND priority > original_priority          -- 'P3' > 'P2' means lowered
+  AND priority_changed_at > now() - interval '90 days'
+GROUP BY patient_id;
+
 -- Open requests: priority first, then oldest first (docs/priority-rules.md)
 CREATE VIEW queue AS
-SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.created_at,
+SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.flags,
+       r.original_priority, r.priority_change_reason, r.created_at,
        now() - r.created_at AS waiting,
        p.id AS patient_id, p.first_name, p.last_name, p.phone,
        e.channel,
        s.name AS assigned_to_name,
+       coalesce(d.downgrades_90d, 0) AS patient_downgrades_90d,
        (r.priority = 'P2' AND r.status = 'new' AND r.created_at < now() - interval '1 hour') AS overdue
 FROM requests r
 JOIN events e ON e.id = r.event_id
 LEFT JOIN patients p ON p.id = r.patient_id
 LEFT JOIN staff s ON s.id = r.assigned_to
+LEFT JOIN patient_downgrades d ON d.patient_id = r.patient_id
 WHERE r.status <> 'done'
 ORDER BY r.priority, r.created_at;
 

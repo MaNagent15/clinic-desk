@@ -304,6 +304,39 @@ BEGIN
   VALUES (ev, p, 'question', 'P4', 'رقصنده؛ یک ماه صدای مچ پا؛ می‌پرسد آیا رقصنده‌ها را هم می‌بینیم', 0.88, t + interval '5 sec');
 END $$;
 
+-- 10. Ali, phone: says "fever after my surgery", but no surgery on record → P2 by rule with a flag;
+--     staff called back and lowered it to P3 with a reason (docs/priority-rules.md, "Checking what patients tell us")
+DO $$
+DECLARE conv uuid; ev uuid; req uuid; p uuid := pg_temp.patient('+989999990102');
+  t timestamptz := now() - interval '4 hours';
+  desk uuid := pg_temp.staff('S. Javadi');
+BEGIN
+  INSERT INTO conversations (patient_id, channel, external_ref, status, last_patient_message_at, created_at)
+  VALUES (p, 'phone', 'demo-call-0004', 'waiting_staff', t, t) RETURNING id INTO conv;
+  INSERT INTO calls (conversation_id, patient_id, from_phone, external_id, started_at, ended_at, outcome, transcript, summary)
+  VALUES (conv, p, '+989999990102', 'demo-call-0004', t, t + interval '2 min', 'callback',
+          'تماس‌گیرنده: بعد از عمل زانوم تب دارم، می‌خوام همین فردا دکتر رو ببینم. '
+          || 'دستیار: همین الان به تیم درمان خبر می‌دهم. یکی از همکاران تا یک ساعت دیگر با شما تماس می‌گیرد.',
+          'می‌گوید بعد از عمل زانو تب دارد؛ همکاران تماس می‌گیرند');
+  INSERT INTO events (channel, direction, patient_id, conversation_id, text, language, source_ref, received_at, triaged_at)
+  VALUES ('phone', 'incoming', p, conv, 'بعد از عمل زانوم تب دارم، می‌خوام همین فردا دکتر رو ببینم.',
+          'fa', 'demo-call-0004', t, t + interval '4 sec') RETURNING id INTO ev;
+  INSERT INTO requests (event_id, patient_id, type, priority, red_flags, rule_hits, flags, summary, model_confidence,
+                        status, assigned_to, created_at,
+                        original_priority, priority_changed_by, priority_change_reason, priority_changed_at)
+  VALUES (ev, p, 'post_op', 'P3', '{fever_after_surgery}', '{fever_after_surgery}', '{no_surgery_on_record}',
+          'می‌گوید بعد از عمل زانو تب دارد؛ جراحی‌ای در این کلینیک ثبت نشده', 0.82,
+          'in_progress', desk, t + interval '4 sec',
+          'P2', desk, 'تماس گرفتم: عمل دو سال پیش در بیمارستان دیگری بوده. تب ندارد (۳۶.۹)، فقط درد خفیف. وقت عادی این هفته.',
+          t + interval '35 min') RETURNING id INTO req;
+  INSERT INTO notifications (request_id, kind, channel, text, sent_at, acknowledged_at, acknowledged_by)
+  VALUES (req, 'alert', 'telegram', 'P2 · تلفن · علی م. · تب بعد از جراحی · ⚠ جراحی ثبت نشده. در پنل باز کنید.',
+          t + interval '6 sec', t + interval '10 min', desk);
+  INSERT INTO staff_actions (staff_id, action, target_table, target_id, note, created_at) VALUES
+    (desk, 'acknowledge_alert', 'requests', req, NULL, t + interval '10 min'),
+    (desk, 'change_priority', 'requests', req, 'P2 → P3', t + interval '35 min');
+END $$;
+
 -- Staff confirmed the staff-booked upcoming appointments
 INSERT INTO staff_actions (staff_id, action, target_table, target_id, created_at)
 SELECT confirmed_by, 'confirm_appointment', 'appointments', id, created_at + interval '1 min'

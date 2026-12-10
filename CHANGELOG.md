@@ -8,6 +8,7 @@
 - `docs/privacy.md`: secrets and database access checklist before real data.
 - Target changed to a fictional clinic in Tehran: Tehran time, Saturday–Thursday (Thursday half day), Persian first, emergency 115. Updated CLAUDE.md, clinic profile, priority rules, prompts, agent READMEs, ACL care plan (Persian text), schema default language `fa`, seed (Iranian names, +98 phones, Persian stories), checks.
 - Coolify `clinic_demo` reloaded with the Tehran seed; all checks pass.
+- Checking what patients tell us: rules in `docs/priority-rules.md`; `requests.flags`, `original_priority`, `priority_changed_*`; view `patient_downgrades`; queue shows flags and past downgrades; triage contract and schema updated; seed story 10 (Ali); new checks. Panel is Persian first.
 
 ## 2026-12-09
 - Folder structure for A1–A6, database, shared, panel, docs, portfolio-export.

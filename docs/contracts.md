@@ -30,11 +30,13 @@ The shapes all agents share. JSON Schema files are in `shared/schemas/`. Change 
   "missing": ["date_of_birth", "phone"],
   "suggested_reply": "text, or null when staff must answer",
   "rule_hits": ["ids from red-flags.json that matched"],
+  "flags": ["new_patient | identity_unverified | no_surgery_on_record | contradicts_history | repeat_downgrades"],
   "model_confidence": 0.0
 }
 ```
 
 The rule check runs first. If a rule matches, its priority wins even if the model says lower.
+`flags` are notes for staff about details that do not match the database; they never change the priority (`docs/priority-rules.md`).
 
 ## Booking (A4)
 

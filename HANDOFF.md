@@ -14,6 +14,8 @@ The demo now targets a fictional clinic in Tehran (Mari, 2026-12-10). Docs, prom
 - Persian first, English second. Emergency: 115. Staff alerts: Telegram.
 - The Tehran seed is loaded on Coolify `clinic_demo`; all checks pass.
 
+Added (2026-12-10): checking what patients tell us (`docs/priority-rules.md`). A3 adds `flags` (never changes priority); staff can lower a priority only with a reason; `patient_downgrades` view. Passes on PGlite. **Not yet on Coolify**: needs Mari's OK to reset + reload.
+
 Next: step 2 (A3 triage).
 
 ## Open decisions (Mari)

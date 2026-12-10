@@ -24,3 +24,25 @@ Priority first, then waiting time (oldest first). A P2 that waits more than 1 ho
 The agent names no condition and gives no diagnosis. It says what will happen next: "I'm letting the team know right now." (Persian: «همین الان به تیم درمان خبر می‌دهم.»)
 
 115 is the ambulance (emergency medical) number in Iran.
+
+## Checking what patients tell us
+
+A patient may give wrong details, by mistake or to get an earlier slot. The rules:
+
+1. **Red flags are always believed.** A false alarm costs one urgent slot; a missed emergency can cost a life. A3 never lowers a priority because a story looks doubtful.
+2. **Faking gains nothing.** P1 gets no booking (only "call 115"). P2 gets a staff call first. Bookings stay proposed until staff confirm. Agents never tell patients which words lead to an earlier slot.
+3. **A3 checks the story against the database and adds flags** for staff. Flags never change the priority.
+4. **Staff decide.** After the call-back, staff may change the priority with a reason. The original priority, who changed it and why are kept.
+5. **Agents ask for facts, not feelings:** "Did you measure your temperature? What was it?" instead of "How do you feel?"
+
+### Flags (set by A3, shown in the panel)
+
+| Flag | When |
+|---|---|
+| `new_patient` | No patient record matches the phone, Instagram account or name + date of birth |
+| `identity_unverified` | The caller's phone does not match the patient record, or name and date of birth do not match |
+| `no_surgery_on_record` | Message talks about a recent surgery, but `patient_care` has none for this patient |
+| `contradicts_history` | Message conflicts with recent answers (for example: no fever yesterday, "fever for a week" today) |
+| `repeat_downgrades` | Staff lowered this patient's priority 2 or more times in the last 90 days |
+
+The panel shows how many times staff lowered a patient's priority before. This is information for staff only; it never lowers a priority by itself.

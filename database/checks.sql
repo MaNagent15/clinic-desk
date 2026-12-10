@@ -111,6 +111,38 @@ BEGIN
   SELECT count(*) INTO n FROM appointments a JOIN requests r ON r.id = a.request_id WHERE r.priority = 'P1';
   IF n > 0 THEN RAISE EXCEPTION '% P1 requests with a booking', n; END IF;
 
+  -- Every request that is or was P1/P2 has a staff alert, even after staff lowered it
+  SELECT count(*) INTO n FROM requests r
+  WHERE r.original_priority IN ('P1','P2')
+    AND NOT EXISTS (SELECT 1 FROM notifications x WHERE x.request_id = r.id AND x.kind = 'alert');
+  IF n > 0 THEN RAISE EXCEPTION '% lowered P1/P2 requests without an alert', n; END IF;
+
+  -- A rule hit keeps its priority unless staff changed it with a reason
+  SELECT count(*) INTO n FROM requests r, unnest(r.rule_hits) h
+  WHERE r.original_priority IS NULL
+    AND ((h IN ('chest_pain','breathing','coughing_blood','heavy_bleeding','fainting_confusion',
+                'one_side_weakness','cold_blue_limb','open_fracture') AND r.priority <> 'P1')
+      OR (h IN ('fever_after_surgery','calf_pain_swelling','wound_problem','new_numbness','uncontrolled_pain',
+                'fall_after_surgery','hip_dislocation_signs','tight_cast') AND r.priority NOT IN ('P1','P2')));
+  IF n > 0 THEN RAISE EXCEPTION '% requests below their rule priority without a staff change', n; END IF;
+
+  -- Priority change needs who, why and when; unknown flags are refused
+  BEGIN
+    UPDATE requests SET original_priority = priority, priority = 'P4'
+    WHERE id = (SELECT id FROM requests WHERE original_priority IS NULL LIMIT 1);
+    RAISE EXCEPTION 'priority change without a reason was allowed';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE requests SET flags = '{made_up_flag}' WHERE id = (SELECT id FROM requests LIMIT 1);
+    RAISE EXCEPTION 'unknown flag was allowed';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  -- The seed shows one lowered priority, counted in the queue
+  SELECT count(*) INTO n FROM queue WHERE patient_downgrades_90d > 0 AND 'no_surgery_on_record' = ANY (flags);
+  IF n <> 1 THEN RAISE EXCEPTION 'expected 1 flagged, lowered request in the queue, found %', n; END IF;
+
   -- Queue order: priority first, then oldest first
   SELECT count(*) INTO n FROM (
     SELECT priority, created_at,

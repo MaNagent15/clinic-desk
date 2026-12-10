@@ -2,17 +2,83 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TriageResult",
   "type": "object",
-  "required": ["event_id", "type", "priority", "red_flags", "summary", "missing"],
+  "required": [
+    "event_id",
+    "type",
+    "priority",
+    "red_flags",
+    "summary",
+    "missing"
+  ],
   "properties": {
-    "event_id": { "type": "string" },
-    "type": { "enum": ["new_appointment", "reschedule", "cancel", "question", "post_op", "complaint", "urgent", "other"] },
-    "priority": { "enum": ["P1", "P2", "P3", "P4"] },
-    "red_flags": { "type": "array", "items": { "type": "string" } },
-    "summary": { "type": "string", "maxLength": 200 },
-    "missing": { "type": "array", "items": { "type": "string" } },
-    "suggested_reply": { "type": ["string", "null"] },
-    "rule_hits": { "type": "array", "items": { "type": "string" } },
-    "model_confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+    "event_id": {
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "new_appointment",
+        "reschedule",
+        "cancel",
+        "question",
+        "post_op",
+        "complaint",
+        "urgent",
+        "other"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ]
+    },
+    "red_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "suggested_reply": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rule_hits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "new_patient",
+          "identity_unverified",
+          "no_surgery_on_record",
+          "contradicts_history",
+          "repeat_downgrades"
+        ]
+      }
+    },
+    "model_confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
   },
   "additionalProperties": false
 }

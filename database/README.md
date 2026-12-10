@@ -6,7 +6,7 @@ Postgres on the Coolify server, database `clinic_demo`, own user (not the MangoR
 
 | File | What |
 |---|---|
-| `schema.sql` | Tables, indexes, views `queue` and `free_slots`, default `agent_settings` (all agents off) |
+| `schema.sql` | Tables, indexes, views `queue`, `free_slots`, `patient_downgrades`, default `agent_settings` (all agents off) |
 | `seed/01_setup.sql` | Staff, appointment types, procedures, ACL care plan |
 | `seed/02_patients.sql` | 20 fictional patients (phones +98 999 999 01xx; never send to them) |
 | `seed/03_slots.sql` | Slots from 10 days ago to 14 days ahead; Friday closed, Thursday half day (Tehran time) |
@@ -52,12 +52,14 @@ Fictional clinic in Tehran. Patient and staff text is Persian, except English-sp
 | Arash Ghasemi | web | P4 | Billing complaint, assigned to admin |
 | Ava Farahani | Instagram | P4 | Message older than 24 hours; staff only |
 | Emily Clarke | Instagram (English) | P4 | Opening hours; answered and closed |
+| Ali Mohammadi | phone | P2 → P3 | Says fever after surgery; no surgery on record (flag `no_surgery_on_record`); staff called back and lowered it with a reason |
 | Nima Sadri | — | — | ACL surgery yesterday; day-1 message not sent yet (A5 test 1) |
 
 ## Notes
 
 - `one_booking_per_slot` blocks a second live booking for a slot. `done` and `no_show` also hold the slot; `cancelled` frees it.
 - `events` has `UNIQUE (channel, source_ref)` so a repeated webhook makes one event.
+- `requests.flags`: A3 notes for staff when details do not match the database. Staff priority changes keep `original_priority`, who, why and when (`docs/priority-rules.md`).
 - Surgeon slots are 30 minutes; 15- and 20-minute types use a 30-minute slot. Two urgent slots per surgeon per day: 14:00 and 14:30 held until 12:00; Thursday 12:00 and 12:30 held until 11:00.
 - Clinic hours are a placeholder. To change them, edit `seed/03_slots.sql` and `checks.sql`, then reload.
 - Only the ACL care plan has steps. Total knee and rotator cuff plans come in step 6.

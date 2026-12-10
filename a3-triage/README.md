@@ -14,7 +14,11 @@
 1. Rule check with `red-flags.json` (keywords in English and Persian). A hit sets the minimum priority.
 2. LLM with fixed JSON output for type, summary, missing details, suggested reply.
 3. Final priority = the higher of rule and model. Never lower than a rule hit.
-4. Invalid JSON from the model → P3 + `waiting_staff`, never dropped.
+4. Check the story against the database and add `flags` (see `docs/priority-rules.md`, "Checking what patients tell us"): patient match, phone match, surgery on record, contradictions with recent answers. Flags never change the priority.
+5. Invalid JSON from the model → P3 + `waiting_staff`, never dropped.
+
+## LLM providers (in order)
+OpenRouter → Grok → GapGPT. If one fails or times out, the next is tried. Keys live in n8n credentials, not in this repo.
 
 ## Tests
 `tests/cases.jsonl`: 40 fictional messages, each `{"text":..., "expected_type":..., "expected_priority":...}`. Target: no P1/P2 missed.
