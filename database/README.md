@@ -70,3 +70,4 @@ Fictional clinic in Tehran. Patient and staff text is Persian, except English-sp
 - 2026-12-10: Ontario version loaded on Coolify `clinic_demo` (Postgres 17.12): all checks passed.
 - 2026-12-10: Tehran version passes on PGlite for every day of the week (03:00, 10:00, 21:00).
 - 2026-12-10: Tehran version loaded on Coolify `clinic_demo` (reset + load in one transaction): all checks passed. 20 patients, 750 slots, 16 appointments, 9 requests.
+- 2026-12-10: reloaded with flags and staff priority changes: all checks passed. 10 requests (8 open).
