@@ -1,0 +1,112 @@
+'use server';
+// Server actions for the panel forms. Each one checks the session and logs to staff_actions.
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { db } from './db.js';
+import { passwordMatches, startSession, endSession, requireStaff } from './auth.js';
+import { bookSlot, confirmAppointment, cancelAppointment, createCallback } from './scheduler.js';
+
+const log = (staffId, action, table, id, note = null) => db.query(
+  'INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, $2, $3, $4, $5)',
+  [staffId, action, table, id, note]);
+
+export async function login(_prev, formData) {
+  if (!passwordMatches(formData.get('password'))) return { error: 'رمز درست نیست.' };
+  const staffId = formData.get('staff_id');
+  const { rows } = await db.query('SELECT id FROM staff WHERE id = $1 AND active', [staffId]);
+  if (!rows[0]) return { error: 'نام خود را انتخاب کنید.' };
+  await startSession(rows[0].id);
+  redirect('/');
+}
+
+export async function logout() {
+  await endSession();
+  redirect('/login');
+}
+
+export async function takeRequest(requestId) {
+  const me = await requireStaff();
+  await db.query(`UPDATE requests SET assigned_to = $2, status = CASE WHEN status = 'new' THEN 'in_progress' ELSE status END WHERE id = $1`, [requestId, me.id]);
+  await log(me.id, 'take_request', 'requests', requestId);
+  revalidatePath('/'); revalidatePath(`/requests/${requestId}`);
+}
+
+export async function setRequestStatus(requestId, formData) {
+  const me = await requireStaff();
+  const status = formData.get('status');
+  if (!['new', 'in_progress', 'waiting_patient', 'waitlist', 'done'].includes(status)) return;
+  await db.query(`UPDATE requests SET status = $2, done_at = CASE WHEN $2 = 'done' THEN now() ELSE NULL END WHERE id = $1`, [requestId, status]);
+  await log(me.id, 'set_status', 'requests', requestId, status);
+  revalidatePath('/'); revalidatePath(`/requests/${requestId}`);
+}
+
+// Staff may change a priority only with a reason; the first (A3) priority is kept (docs/priority-rules.md).
+export async function changePriority(requestId, _prev, formData) {
+  const me = await requireStaff();
+  const priority = formData.get('priority');
+  const reason = String(formData.get('reason') || '').trim();
+  if (!['P1', 'P2', 'P3', 'P4'].includes(priority)) return { error: 'اولویت را انتخاب کنید.' };
+  if (reason.length < 5) return { error: 'دلیل تغییر را بنویسید.' };
+  const { rows } = await db.query(
+    `UPDATE requests SET original_priority = coalesce(original_priority, priority), priority = $2,
+       priority_changed_by = $3, priority_change_reason = $4, priority_changed_at = now()
+     WHERE id = $1 AND priority <> $2 RETURNING original_priority`, [requestId, priority, me.id, reason]);
+  if (!rows[0]) return { error: 'اولویت همان است.' };
+  await log(me.id, 'change_priority', 'requests', requestId, `${rows[0].original_priority} → ${priority}: ${reason}`);
+  revalidatePath('/'); revalidatePath(`/requests/${requestId}`);
+  return { ok: true };
+}
+
+export async function bookForRequest(requestId, patientId, appointmentType, slotId) {
+  const me = await requireStaff();
+  const r = await bookSlot(db, { slotId, patientId, appointmentType, requestId, createdBy: 'staff', staffId: me.id });
+  revalidatePath('/'); revalidatePath(`/requests/${requestId}`); revalidatePath('/calendar');
+  if (!r.ok) redirect(`/requests/${requestId}?error=${r.error}`);
+}
+
+export async function callbackForRequest(requestId) {
+  const me = await requireStaff();
+  const { rows } = await db.query(
+    `SELECT r.priority, r.summary, r.patient_id, p.phone FROM requests r LEFT JOIN patients p ON p.id = r.patient_id WHERE r.id = $1`, [requestId]);
+  const r = rows[0];
+  if (!r || !r.phone) redirect(`/requests/${requestId}?error=no_phone`);
+  await createCallback(db, { phone: r.phone, reason: r.summary || 'تماس با بیمار', priority: r.priority, requestId, patientId: r.patient_id });
+  await log(me.id, 'create_callback', 'requests', requestId);
+  revalidatePath('/'); revalidatePath(`/requests/${requestId}`);
+}
+
+export async function doneCallback(callbackId, formData) {
+  const me = await requireStaff();
+  const status = formData.get('status') === 'no_answer' ? 'no_answer' : 'done';
+  await db.query(`UPDATE callbacks SET status = $2, done_by = $3, done_at = now() WHERE id = $1`, [callbackId, status, me.id]);
+  await log(me.id, 'callback_' + status, 'callbacks', callbackId);
+  revalidatePath('/');
+}
+
+export async function confirmAppt(appointmentId, back) {
+  const me = await requireStaff();
+  await confirmAppointment(db, { appointmentId, staffId: me.id });
+  revalidatePath(back || '/calendar'); revalidatePath('/');
+}
+
+export async function cancelAppt(appointmentId, back) {
+  const me = await requireStaff();
+  await cancelAppointment(db, { appointmentId, staffId: me.id });
+  revalidatePath(back || '/calendar'); revalidatePath('/');
+}
+
+export async function setAgent(agent, formData) {
+  const me = await requireStaff();
+  const enabled = formData.get('enabled') === 'on';
+  await db.query('UPDATE agent_settings SET enabled = $2 WHERE agent = $1', [agent, enabled]);
+  await log(me.id, enabled ? 'agent_on' : 'agent_off', 'agent_settings', null, agent);
+  revalidatePath('/agents');
+}
+
+export async function setAutoConfirm(formData) {
+  const me = await requireStaff();
+  const on = formData.get('auto_confirm_p4') === 'on';
+  await db.query(`UPDATE agent_settings SET options = jsonb_set(options, '{auto_confirm_p4}', to_jsonb($1::boolean)) WHERE agent = 'a4'`, [on]);
+  await log(me.id, 'auto_confirm_p4_' + (on ? 'on' : 'off'), 'agent_settings', null, 'a4');
+  revalidatePath('/agents');
+}

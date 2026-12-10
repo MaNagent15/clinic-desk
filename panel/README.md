@@ -1,17 +1,42 @@
 # Panel (admin + API)
 
-Next.js app. Starts in step 3. Behind a password on its own subdomain in Coolify.
+Next.js 16 app (plain JavaScript), Persian (RTL) first, Jalali dates in Tehran time. Fictional data only.
+
+**Status:** first version (step 3, 2026-12-10). Runs locally against Coolify `clinic_demo`; Coolify deploy: see below.
 
 ## Pages
-- Queue: requests sorted by priority, then waiting time; take, answer, close. Shows A3 flags and how often staff lowered this patient's priority before. Staff can change a priority only with a reason (kept in `requests.original_priority`, `priority_changed_*`).
-- Calendar: slots and appointments; confirm proposed bookings
-- Conversations and calls: full history per patient, transcripts, call outcomes
-- Follow-up board: each surgical patient, stage, status
-- Agents: on/off and options per agent (`agent_settings`)
+- `/` Queue: open requests sorted by priority, then waiting time. P2 waiting over 1 hour is marked. Shows A3 flags and how often staff lowered this patient's priority before. Open call-backs with "called" / "no answer".
+- `/requests/<id>`: summary, red flags, flags, patient message and conversation, suggested reply; take, set status, call-back; change priority only with a reason (kept in `original_priority`, `priority_changed_*`); A4 slot proposals with "book and confirm"; confirm or cancel the patient's appointments.
+- `/calendar?day=YYYY-MM-DD`: one day per provider, free / proposed / confirmed slots, urgent slots marked; confirm or cancel. Friday skipped.
+- `/agents`: agents on/off (`agent_settings`) and A4 auto-confirm for P4.
+- `/login`: one shared password (`PANEL_PASSWORD`) and the staff member picks their name. Every action is logged in `staff_actions` under that name.
 
 ## API
-- A1 phone tools (see `docs/contracts.md`), protected by `x-tools-secret`
-- A4 scheduler logic
-- Health check for monitoring
+- `POST /api/tools/<tool>` for A1 (header `x-tools-secret` = `PHONE_TOOLS_SECRET`): `lookup_patient`, `find_slots`, `book_slot`, `reschedule`, `create_callback`, `log_call_outcome`. Shapes in `docs/contracts.md`. Agent bookings stay `proposed`.
+- `GET /api/health`: database check, for monitoring.
 
-Persian (RTL) first, English second.
+## Code
+| File | What |
+|---|---|
+| `lib/scheduler.js` | A4 rules (`a4-scheduler/README.md`); used by pages and tools |
+| `lib/db.js` | Postgres pool; `query` and `tx` |
+| `lib/auth.js` | Session cookie (HMAC-signed staff id) |
+| `lib/actions.js` | Server actions for all forms |
+| `lib/format.js` | Jalali dates, Persian labels |
+
+## Run locally
+```
+cd panel
+npm install
+npm run build && npm start        # http://localhost:3100 — reads ../.env
+npm test                          # A4 tests (PGlite)
+```
+
+## Deploy on Coolify
+1. Coolify → project `clinic-desk` → **+ New → Application → GitHub** (private repo `MaNagent15/clinic-desk`), branch `main`.
+2. Build pack **Dockerfile**, base directory `/panel`, port `3000`.
+3. Environment: `DATABASE_URL` (internal URL: container name, port 5432), `PANEL_PASSWORD`, `PHONE_TOOLS_SECRET`.
+4. Domain, for example `https://clinic-demo.mangorope.ir`; health check path `/api/health`.
+
+## Not yet
+Patient records cannot be created or edited in the panel yet (agents and A1 `book_slot` create them). Conversations page per patient and the follow-up board come in step 6.

@@ -1,0 +1,210 @@
+// A4 Scheduler: picks slots by priority and waiting time. Plain code, no LLM.
+// Rules: a4-scheduler/README.md. Every function takes `db` with
+//   db.query(sql, params) → { rows }   and   db.tx(async (tx) => ...) for a transaction.
+// The panel passes a pg Pool wrapper (lib/db.js); the tests pass PGlite.
+
+export const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
+const LEAD = "interval '2 hours'";          // normal slots: not sooner than 2 hours from now
+const TODAY = "(now() AT TIME ZONE 'Asia/Tehran')::date";
+const SLOT_DAY = "(fs.starts_at AT TIME ZONE 'Asia/Tehran')::date";
+
+// Which appointment type fits a triaged request
+export function appointmentTypeFor(request) {
+  if (request.priority === 'P2') return 'urgent_review';
+  if (request.type === 'post_op') return 'post_op_check';
+  if (request.type === 'new_appointment') return 'new_consultation';
+  return 'follow_up';
+}
+
+async function typeInfo(db, appointmentType) {
+  const { rows } = await db.query('SELECT id, minutes, provider_role FROM appointment_types WHERE id = $1', [appointmentType]);
+  if (!rows[0]) throw new Error('unknown appointment type: ' + appointmentType);
+  return rows[0];
+}
+
+// Post-op checks go to the patient's own surgeon first
+async function preferredProvider(db, patientId, appointmentType) {
+  if (!patientId || !['post_op_check', 'urgent_review'].includes(appointmentType)) return null;
+  const { rows } = await db.query(
+    `SELECT surgeon_id FROM patient_care WHERE patient_id = $1 AND status <> 'completed'
+     ORDER BY surgery_date DESC LIMIT 1`, [patientId]);
+  return rows[0] ? rows[0].surgeon_id : null;
+}
+
+async function querySlots(db, { where, params, preferred, limit }) {
+  const sql = `
+    SELECT fs.id AS slot_id, fs.starts_at AS start, fs.provider, fs.provider_id, fs.kind, fs.minutes
+    FROM free_slots fs
+    WHERE ${where.join(' AND ')}
+    ORDER BY (fs.provider_id = $${params.length + 1}) DESC NULLS LAST, fs.starts_at
+    LIMIT ${Number(limit)}`;
+  const { rows } = await db.query(sql, [...params, preferred]);
+  return rows.map(r => ({ ...r, start: new Date(r.start).toISOString() }));
+}
+
+/**
+ * Find up to `limit` free slots for a request.
+ * Returns { options, status: 'proposed' | 'callback' | 'waitlist' | 'none', reason }
+ * (shape from docs/contracts.md, "Booking (A4)"). Reasons are in Persian for staff.
+ */
+export async function findSlots(db, { priority, appointmentType, patientId = null, area = null, preferredTimes = null, limit = 3 }) {
+  if (!PRIORITIES.includes(priority)) throw new Error('priority must be P1–P4');
+  if (priority === 'P1') {
+    return { options: [], status: 'none', reason: 'P1: نوبت داده نمی‌شود؛ بیمار باید با ۱۱۵ تماس بگیرد.' };
+  }
+  appointmentType = appointmentType || (priority === 'P2' ? 'urgent_review' : 'new_consultation');
+  const t = await typeInfo(db, appointmentType);
+  const preferred = await preferredProvider(db, patientId, appointmentType);
+
+  const base = ['fs.role = $1', 'fs.minutes >= $2'];
+  const params = [t.provider_role, t.minutes];
+  if (area) { params.push(area); base.push(`$${params.length} = ANY (fs.areas)`); }
+
+  const withTimes = (where, p) => {
+    if (!preferredTimes || !preferredTimes.length) return null;
+    const ors = preferredTimes.map((pt, i) => {
+      p.push(pt.from, pt.to);
+      return `(fs.starts_at >= $${p.length - 1}::timestamptz AND fs.starts_at < $${p.length}::timestamptz)`;
+    });
+    return [...where, '(' + ors.join(' OR ') + ')'];
+  };
+
+  const run = async (extra, note) => {
+    const where = [...base, ...extra];
+    const p = [...params];
+    const timed = withTimes(where, p);
+    if (timed) {
+      const hit = await querySlots(db, { where: timed, params: p, preferred, limit });
+      if (hit.length) return { options: hit, note: note + ' در بازه‌ی زمانی دلخواه بیمار' };
+    }
+    const all = await querySlots(db, { where, params, preferred, limit });
+    return { options: all, note: timed ? note + ' (در بازه‌ی دلخواه بیمار وقتی نبود)' : note };
+  };
+
+  if (priority === 'P2') {
+    // Today's urgent slots (held for P2), then any other free slot today. Never a far-away day.
+    let r = await run([`fs.kind = 'urgent'`, `${SLOT_DAY} = ${TODAY}`, 'fs.starts_at > now()'], 'وقت فوری امروز');
+    if (!r.options.length) {
+      r = await run([`fs.kind = 'normal'`, `${SLOT_DAY} = ${TODAY}`, "fs.starts_at > now() + interval '30 minutes'"], 'وقت عادی خالی امروز');
+    }
+    if (r.options.length) return { options: r.options, status: 'proposed', reason: 'P2: ' + r.note };
+    return { options: [], status: 'callback', reason: 'P2: وقت امروز نمانده؛ همکاران باید ظرف ۱ ساعت با بیمار تماس بگیرند.' };
+  }
+
+  const open = [`(fs.kind = 'normal' OR fs.release_at <= now())`, `fs.starts_at > now() + ${LEAD}`];
+  if (priority === 'P3') {
+    const r = await run([...open, "fs.starts_at < now() + interval '7 days'"], 'اولین وقت‌های خالی در ۷ روز آینده');
+    if (r.options.length) return { options: r.options, status: 'proposed', reason: 'P3: ' + r.note };
+    return { options: [], status: 'waitlist', reason: 'P3: در ۷ روز آینده وقت خالی نیست؛ بیمار در لیست انتظار قرار می‌گیرد.' };
+  }
+  const r = await run(open, 'اولین وقت‌های خالی');
+  if (r.options.length) return { options: r.options, status: 'proposed', reason: 'P4: ' + r.note };
+  return { options: [], status: 'waitlist', reason: 'P4: وقت خالی پیدا نشد؛ لیست انتظار.' };
+}
+
+async function logAction(db, staffId, action, table, id, note = null) {
+  if (!staffId) return;
+  await db.query(
+    'INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, $2, $3, $4, $5)',
+    [staffId, action, table, id, note]);
+}
+
+async function autoConfirmP4(db) {
+  const { rows } = await db.query(`SELECT enabled, options FROM agent_settings WHERE agent = 'a4'`);
+  return !!(rows[0] && rows[0].options && rows[0].options.auto_confirm_p4);
+}
+
+/**
+ * Book a slot. Staff bookings are confirmed at once (a human decided).
+ * Agent bookings stay 'proposed' until staff confirm, unless a4.options.auto_confirm_p4 and priority P4.
+ * Double booking is blocked by the unique index one_booking_per_slot → { ok: false, error: 'slot_taken' }.
+ */
+export async function bookSlot(db, { slotId, patientId, appointmentType, requestId = null, createdBy = 'agent', staffId = null, priority = null }) {
+  const t = await typeInfo(db, appointmentType);
+  const { rows: s } = await db.query(
+    `SELECT sl.id, sl.minutes, sl.starts_at <= now() AS past, st.role FROM slots sl JOIN staff st ON st.id = sl.provider_id WHERE sl.id = $1`, [slotId]);
+  if (!s[0]) return { ok: false, error: 'slot_not_found' };
+  if (s[0].past) return { ok: false, error: 'slot_in_past' };
+  if (s[0].minutes < t.minutes || s[0].role !== t.provider_role) return { ok: false, error: 'slot_does_not_fit_type' };
+
+  let status = 'proposed';
+  if (createdBy === 'staff') status = 'confirmed';
+  else if (priority === 'P4' && await autoConfirmP4(db)) status = 'confirmed';
+
+  try {
+    return await db.tx(async tx => {
+      const { rows } = await tx.query(
+        `INSERT INTO appointments (slot_id, patient_id, request_id, type, status, created_by, confirmed_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, status`,
+        [slotId, patientId, requestId, appointmentType, status, createdBy, status === 'confirmed' ? staffId : null]);
+      if (requestId) {
+        await tx.query(`UPDATE requests SET status = 'in_progress' WHERE id = $1 AND status IN ('new', 'waitlist', 'waiting_patient')`, [requestId]);
+      }
+      await logAction(tx, staffId, 'book_appointment', 'appointments', rows[0].id, status);
+      return { ok: true, appointment_id: rows[0].id, status: rows[0].status };
+    });
+  } catch (e) {
+    if (e.code === '23505' || /one_booking_per_slot|duplicate key/.test(e.message)) return { ok: false, error: 'slot_taken' };
+    throw e;
+  }
+}
+
+export async function confirmAppointment(db, { appointmentId, staffId }) {
+  const { rows } = await db.query(
+    `UPDATE appointments SET status = 'confirmed', confirmed_by = $2 WHERE id = $1 AND status = 'proposed' RETURNING id`,
+    [appointmentId, staffId]);
+  if (rows[0]) await logAction(db, staffId, 'confirm_appointment', 'appointments', appointmentId);
+  return { ok: !!rows[0] };
+}
+
+export async function cancelAppointment(db, { appointmentId, staffId = null, note = null }) {
+  const { rows } = await db.query(
+    `UPDATE appointments SET status = 'cancelled' WHERE id = $1 AND status IN ('proposed', 'confirmed') RETURNING id`,
+    [appointmentId]);
+  if (rows[0]) await logAction(db, staffId, 'cancel_appointment', 'appointments', appointmentId, note);
+  return { ok: !!rows[0] };
+}
+
+// Move an appointment to a new slot: the new booking and the cancel happen together or not at all.
+export async function reschedule(db, { appointmentId, newSlotId, createdBy = 'agent', staffId = null }) {
+  const { rows } = await db.query(
+    `SELECT id, patient_id, request_id, type, status FROM appointments WHERE id = $1`, [appointmentId]);
+  const old = rows[0];
+  if (!old || !['proposed', 'confirmed'].includes(old.status)) return { ok: false, error: 'appointment_not_active' };
+  try {
+    return await db.tx(async tx => {
+      await tx.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [appointmentId]);
+      const r = await bookSlot(tx, { slotId: newSlotId, patientId: old.patient_id, appointmentType: old.type,
+                                      requestId: old.request_id, createdBy, staffId });
+      if (!r.ok) throw Object.assign(new Error(r.error), { bookError: r.error });
+      await logAction(tx, staffId, 'reschedule_appointment', 'appointments', r.appointment_id, 'from ' + appointmentId);
+      return { ...r, old_appointment_id: appointmentId };
+    });
+  } catch (e) {
+    if (e.bookError) return { ok: false, error: e.bookError };
+    throw e;
+  }
+}
+
+// Staff call-back. P1 now, P2 within 1 hour, P3 within a day, P4 within two days.
+export async function createCallback(db, { phone, reason, priority, requestId = null, patientId = null }) {
+  const due = { P1: '0 minutes', P2: '1 hour', P3: '24 hours', P4: '48 hours' }[priority];
+  if (!due) throw new Error('priority must be P1–P4');
+  const { rows } = await db.query(
+    `INSERT INTO callbacks (request_id, patient_id, phone, reason, priority, due_at)
+     VALUES ($1, $2, $3, $4, $5, now() + $6::interval) RETURNING id, due_at`,
+    [requestId, patientId, phone, reason, priority, due]);
+  return { ok: true, callback_id: rows[0].id, due_at: new Date(rows[0].due_at).toISOString() };
+}
+
+// For a triaged request: what A4 offers, and the call-back or waitlist when there is no slot.
+export async function proposeForRequest(db, requestId) {
+  const { rows } = await db.query(
+    `SELECT r.id, r.priority, r.type, r.patient_id, p.phone FROM requests r LEFT JOIN patients p ON p.id = r.patient_id WHERE r.id = $1`,
+    [requestId]);
+  const r = rows[0];
+  if (!r) throw new Error('request not found');
+  const appointmentType = appointmentTypeFor(r);
+  const result = await findSlots(db, { priority: r.priority, appointmentType, patientId: r.patient_id });
+  return { ...result, appointment_type: appointmentType };
+}

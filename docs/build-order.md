@@ -7,7 +7,7 @@ One step at a time. Each step ends with tests, an updated HANDOFF.md, and a comm
 | 0 | Structure and base docs | ✅ 2026-12-09 |
 | 1 | `database/`: final schema + fictional seed on `clinic_demo` | ✅ 2026-12-10 (Tehran seed) |
 | 2 | `a3-triage/`: rules + LLM, 40 test cases | ✅ 2026-12-10, 0 P1/P2 missed (on Groq; re-run on OpenRouter) |
-| 3 | `a4-scheduler/` + `panel/` first version (queue, calendar, tools API) | A4 tests pass; panel shows seed data |
+| 3 | `a4-scheduler/` + `panel/` first version (queue, calendar, tools API) | ✅ 2026-12-10 (local; Coolify deploy pending) |
 | 4 | `a2-instagram/`: Zernio webhook → n8n → A3 → reply | A2 scenarios pass on a test Instagram account |
 | 5 | `a1-phone/`: assistant + tools, English first | A1 scenarios pass; latency target met |
 | 6 | `a5-followup/` + `a6-notify/` + follow-up board | A5/A6 scenarios pass |

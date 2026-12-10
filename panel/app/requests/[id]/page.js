@@ -1,0 +1,200 @@
+import { notFound } from 'next/navigation';
+import { db } from '@/lib/db.js';
+import { requireStaff } from '@/lib/auth.js';
+import { proposeForRequest } from '@/lib/scheduler.js';
+import { takeRequest, setRequestStatus, bookForRequest, callbackForRequest, confirmAppt, cancelAppt } from '@/lib/actions.js';
+import {
+  dateTime, waiting, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL, RED_FLAG_LABEL,
+  APPT_TYPE_LABEL, APPT_STATUS_LABEL,
+} from '@/lib/format.js';
+import PriorityForm from './PriorityForm.js';
+
+export const dynamic = 'force-dynamic';
+
+const ERRORS = {
+  slot_taken: 'این وقت همین الان رزرو شد. وقت دیگری انتخاب کنید.',
+  slot_in_past: 'این وقت گذشته است.',
+  slot_does_not_fit_type: 'این وقت برای این نوع نوبت مناسب نیست.',
+  no_phone: 'شماره‌ی تلفن بیمار ثبت نشده است.',
+};
+
+export default async function RequestPage({ params, searchParams }) {
+  await requireStaff();
+  const { id } = await params;
+  const { error } = await searchParams;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const { rows: [r] } = await db.query(`
+    SELECT r.*, e.channel, e.text AS event_text, e.language, e.conversation_id, e.received_at,
+           p.first_name, p.last_name, p.phone, p.date_of_birth, p.instagram_username, p.language AS patient_language,
+           s.name AS assigned_to_name, c.name AS changed_by_name
+    FROM requests r JOIN events e ON e.id = r.event_id
+    LEFT JOIN patients p ON p.id = r.patient_id
+    LEFT JOIN staff s ON s.id = r.assigned_to
+    LEFT JOIN staff c ON c.id = r.priority_changed_by
+    WHERE r.id = $1`, [id]);
+  if (!r) notFound();
+
+  const [{ rows: messages }, { rows: appts }, { rows: care }, { rows: callbacks }] = await Promise.all([
+    r.conversation_id
+      ? db.query('SELECT direction, sender, text, sent_at FROM messages WHERE conversation_id = $1 ORDER BY sent_at', [r.conversation_id])
+      : { rows: [] },
+    r.patient_id
+      ? db.query(`SELECT a.id, a.type, a.status, a.created_by, a.request_id, sl.starts_at, st.name AS provider
+                  FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id
+                  WHERE a.patient_id = $1 AND (sl.starts_at > now() OR a.request_id = $2) AND a.status <> 'cancelled'
+                  ORDER BY sl.starts_at`, [r.patient_id, id])
+      : { rows: [] },
+    r.patient_id
+      ? db.query(`SELECT pc.procedure_id, pc.surgery_date, pc.status, pc.current_stage, pr.name, st.name AS surgeon
+                  FROM patient_care pc JOIN procedures pr ON pr.id = pc.procedure_id LEFT JOIN staff st ON st.id = pc.surgeon_id
+                  WHERE pc.patient_id = $1 ORDER BY pc.surgery_date DESC`, [r.patient_id])
+      : { rows: [] },
+    db.query(`SELECT id, due_at, status FROM callbacks WHERE request_id = $1 ORDER BY created_at`, [id]),
+  ]);
+
+  const open = r.status !== 'done';
+  const hasBooking = appts.some(a => a.request_id === id && ['proposed', 'confirmed'].includes(a.status));
+  const a4 = open && r.patient_id && !hasBooking ? await proposeForRequest(db, id) : null;
+  const back = `/requests/${id}`;
+
+  return (
+    <>
+      <p className="small"><a href="/">← صف</a></p>
+      <h1>
+        <span className={'badge ' + r.priority}>{r.priority} · {PRIORITY_LABEL[r.priority]}</span>{' '}
+        {r.first_name ? `${r.first_name} ${r.last_name || ''}` : 'فرستنده‌ی ناشناس'}
+      </h1>
+      <p className="sub">
+        {TYPE_LABEL[r.type]} · {CHANNEL_LABEL[r.channel]} · {dateTime(r.created_at)} · انتظار {waiting(r.created_at)} · {STATUS_LABEL[r.status]}
+        {r.assigned_to_name && ` · مسئول: ${r.assigned_to_name}`}
+      </p>
+      {error && <div className="alert">{ERRORS[error] || error}</div>}
+
+      <div className="grid">
+        <div>
+          <div className="card stack">
+            <h2>خلاصه برای همکاران</h2>
+            <p style={{ margin: 0 }}>{r.summary}</p>
+            {r.red_flags.length > 0 && (
+              <div className="chips">{r.red_flags.map(f => <span key={f} className="badge P1">{RED_FLAG_LABEL[f] || f}</span>)}</div>
+            )}
+            {r.flags.length > 0 && (
+              <div className="chips">{r.flags.map(f => <span key={f} className="badge flag">⚠ {FLAG_LABEL[f]}</span>)}</div>
+            )}
+            {r.flags.length > 0 && <p className="small muted" style={{ margin: 0 }}>علامت‌ها فقط برای اطلاع همکاران است و اولویت را تغییر نمی‌دهد.</p>}
+            {r.original_priority && (
+              <p className="small" style={{ margin: 0 }}>
+                اولویت از <b>{r.original_priority}</b> به <b>{r.priority}</b> تغییر کرد ({r.changed_by_name}، {dateTime(r.priority_changed_at)}): {r.priority_change_reason}
+              </p>
+            )}
+            {r.missing.length > 0 && <p className="small" style={{ margin: 0 }}>اطلاعات ناقص: {r.missing.join('، ')}</p>}
+          </div>
+
+          <div className="card">
+            <h2>پیام بیمار</h2>
+            <div className="quote" dir="auto">{r.event_text}</div>
+            {messages.length > 0 && (
+              <>
+                <h2 style={{ marginTop: 16 }}>گفتگو</h2>
+                {messages.map((m, i) => (
+                  <div key={i} className={'msg ' + m.sender}>
+                    <div className="meta">{{ patient: 'بیمار', agent: 'دستیار خودکار', staff: 'همکار' }[m.sender]} · {dateTime(m.sent_at)}</div>
+                    <div dir="auto">{m.text}</div>
+                  </div>
+                ))}
+              </>
+            )}
+            {r.suggested_reply && (
+              <>
+                <h2 style={{ marginTop: 16 }}>پاسخ پیشنهادی</h2>
+                <div className="quote" dir="auto">{r.suggested_reply}</div>
+              </>
+            )}
+          </div>
+
+          {open && r.priority === 'P1' && (
+            <div className="card"><h2>نوبت</h2><p className="error" style={{ margin: 0 }}>P1: نوبت داده نمی‌شود. به بیمار گفته شده با ۱۱۵ تماس بگیرد.</p></div>
+          )}
+          {a4 && r.priority !== 'P1' && (
+            <div className="card">
+              <h2>پیشنهاد نوبت (A4) · {APPT_TYPE_LABEL[a4.appointment_type]}</h2>
+              <p className="small muted">{a4.reason}</p>
+              {a4.options.map(o => (
+                <form key={o.slot_id} className="slot" action={bookForRequest.bind(null, id, r.patient_id, a4.appointment_type, o.slot_id)}>
+                  <span className="t">{dateTime(o.start)}</span>
+                  <span>{o.provider}</span>
+                  {o.kind === 'urgent' && <span className="badge P2">وقت فوری</span>}
+                  <button className="primary" type="submit" style={{ marginInlineStart: 'auto' }}>رزرو و تأیید</button>
+                </form>
+              ))}
+              {a4.status === 'callback' && (
+                <form action={callbackForRequest.bind(null, id)}><button className="primary" type="submit">ثبت تماس برگشتی (ظرف ۱ ساعت)</button></form>
+              )}
+              {a4.status === 'waitlist' && (
+                <form action={setRequestStatus.bind(null, id)}><input type="hidden" name="status" value="waitlist" /><button type="submit">قرار دادن در لیست انتظار</button></form>
+              )}
+            </div>
+          )}
+          {open && !r.patient_id && <div className="card small muted">بیمار ناشناس است؛ اول پرونده‌ی بیمار را بسازید (نسخه‌ی بعدی پنل) یا تماس بگیرید.</div>}
+        </div>
+
+        <div>
+          <div className="card stack">
+            <h2>کارها</h2>
+            {open && <form action={takeRequest.bind(null, id)}><button type="submit">برداشتن این درخواست</button></form>}
+            <form className="inline" action={setRequestStatus.bind(null, id)}>
+              <select name="status" defaultValue={r.status}>
+                {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <button type="submit">ثبت وضعیت</button>
+            </form>
+            {open && r.phone && !callbacks.some(c => c.status === 'open') && (
+              <form action={callbackForRequest.bind(null, id)}><button type="submit">ثبت تماس برگشتی</button></form>
+            )}
+            {callbacks.map(c => <p key={c.id} className="small" style={{ margin: 0 }}>تماس برگشتی: {dateTime(c.due_at)} · {c.status === 'open' ? 'باز' : c.status === 'done' ? 'انجام شد' : 'جواب نداد'}</p>)}
+          </div>
+
+          <div className="card">
+            <h2>تغییر اولویت</h2>
+            <PriorityForm requestId={id} current={r.priority} />
+          </div>
+
+          <div className="card">
+            <h2>بیمار</h2>
+            {r.patient_id ? (
+              <dl className="kv">
+                <dt>تلفن</dt><dd dir="ltr" style={{ textAlign: 'end' }}>{r.phone || '—'}</dd>
+                <dt>تاریخ تولد</dt><dd>{r.date_of_birth ? new Date(r.date_of_birth).toLocaleDateString('fa-IR-u-ca-persian') : '—'}</dd>
+                <dt>اینستاگرام</dt><dd dir="ltr" style={{ textAlign: 'end' }}>{r.instagram_username || '—'}</dd>
+                <dt>زبان</dt><dd>{r.patient_language === 'fa' ? 'فارسی' : 'انگلیسی'}</dd>
+              </dl>
+            ) : <p className="muted" style={{ margin: 0 }}>در پرونده‌ها پیدا نشد.</p>}
+            {care.map(c => (
+              <p key={c.procedure_id + c.surgery_date} className="small" style={{ marginBottom: 0 }}>
+                {c.name} · {new Date(c.surgery_date).toLocaleDateString('fa-IR-u-ca-persian')} · {c.surgeon} · {c.current_stage || '—'} · <b>{c.status}</b>
+              </p>
+            ))}
+          </div>
+
+          <div className="card">
+            <h2>نوبت‌ها</h2>
+            {appts.length === 0 && <p className="muted" style={{ margin: 0 }}>نوبتی نیست.</p>}
+            {appts.map(a => (
+              <div key={a.id} className={'slot ' + a.status}>
+                <span className="t">{dateTime(a.starts_at)}</span>
+                <span className="small">{a.provider} · {APPT_TYPE_LABEL[a.type]} · {APPT_STATUS_LABEL[a.status]}{a.created_by === 'agent' ? ' (دستیار)' : ''}</span>
+                {a.status === 'proposed' && (
+                  <form className="inline" action={confirmAppt.bind(null, a.id, back)}><button className="primary" type="submit">تأیید</button></form>
+                )}
+                {['proposed', 'confirmed'].includes(a.status) && (
+                  <form className="inline" action={cancelAppt.bind(null, a.id, back)}><button className="danger" type="submit">لغو</button></form>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -18,9 +18,13 @@ Added (2026-12-10): checking what patients tell us (`docs/priority-rules.md`). A
 
 Step 2 done (2026-12-10): A3 triage live in n8n as `mango · clinic · a3-triage` (webhook `clinic-a3-triage`). 40 tests: 0 P1/P2 missed. See `a3-triage/README.md`.
 
-Next: step 3 (A4 scheduler + panel first version).
+Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) and panel first version (queue, request page, calendar, agents, A1 tools API). Runs locally on http://localhost:3100 against Coolify `clinic_demo`. `.env` now has `PANEL_PASSWORD` and `PHONE_TOOLS_SECRET` (generated).
+
+Next: deploy the panel on Coolify (`panel/README.md`, needs Mari), then step 4 (A2 Instagram).
 
 ## Open decisions (Mari)
+
+- Panel on Coolify: create the app and pick a domain (`panel/README.md`, "Deploy on Coolify").
 
 - OpenRouter has no credit ("Payment required"): add credit, then re-run `a3-triage/tests/run-workflow.mjs`. Until then A3 runs on Groq.
 - GapGPT answered "Forbidden" after a few calls: check credit or rate limit in the GapGPT panel.
