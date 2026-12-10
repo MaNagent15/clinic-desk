@@ -12,9 +12,9 @@ The demo now targets a fictional clinic in Tehran (Mari, 2026-12-10). Docs, prom
 - Tehran time, Saturday–Thursday (Thursday half day), Friday closed.
 - Hours are a placeholder: Saturday–Wednesday 09:00–17:00, Thursday 09:00–13:00.
 - Persian first, English second. Emergency: 115. Staff alerts: Telegram.
-- The Tehran seed passes on PGlite. **The Coolify database still holds the Ontario seed.** Next: with Mari's OK, run `reset.sql`, load schema + seed, run checks.
+- The Tehran seed is loaded on Coolify `clinic_demo`; all checks pass.
 
-Then: step 2 (A3 triage).
+Next: step 2 (A3 triage).
 
 ## Open decisions (Mari)
 

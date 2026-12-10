@@ -7,6 +7,7 @@
 - Step 1 done: loaded on Coolify `clinic_demo`, all checks pass.
 - `docs/privacy.md`: secrets and database access checklist before real data.
 - Target changed to a fictional clinic in Tehran: Tehran time, Saturday–Thursday (Thursday half day), Persian first, emergency 115. Updated CLAUDE.md, clinic profile, priority rules, prompts, agent READMEs, ACL care plan (Persian text), schema default language `fa`, seed (Iranian names, +98 phones, Persian stories), checks.
+- Coolify `clinic_demo` reloaded with the Tehran seed; all checks pass.
 
 ## 2026-12-09
 - Folder structure for A1–A6, database, shared, panel, docs, portfolio-export.
