@@ -1,20 +1,60 @@
--- Clinic Desk: draft schema (step 0). Fictional data only.
+-- Clinic Desk: schema (step 1). Fictional data only.
 -- Postgres 13+ (gen_random_uuid is built in).
+-- All times are stored as timestamptz (UTC) and shown in America/Toronto.
+-- Load into an empty database. To start again, run reset.sql first.
+
+-- ---------------------------------------------------------------
+-- Clinic setup
+-- ---------------------------------------------------------------
 
 CREATE TABLE staff (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
   role text NOT NULL CHECK (role IN ('surgeon','physio','front_desk','admin')),
+  areas text[] NOT NULL DEFAULT '{}',   -- e.g. {knee,hip}; used to match providers
   telegram_chat_id text,
   active boolean NOT NULL DEFAULT true
 );
+
+CREATE TABLE appointment_types (
+  id text PRIMARY KEY,                  -- e.g. 'new_consultation'
+  name text NOT NULL,
+  minutes int NOT NULL CHECK (minutes > 0),
+  provider_role text NOT NULL CHECK (provider_role IN ('surgeon','physio'))
+);
+
+CREATE TABLE procedures (
+  id text PRIMARY KEY,                  -- e.g. 'acl_reconstruction'
+  name text NOT NULL
+);
+
+CREATE TABLE care_plan_steps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  procedure_id text NOT NULL REFERENCES procedures(id),
+  day int NOT NULL CHECK (day >= 0),
+  stage text NOT NULL,
+  message_en text NOT NULL,
+  message_fa text,
+  questions jsonb NOT NULL DEFAULT '[]',
+  UNIQUE (procedure_id, day)
+);
+
+CREATE TABLE agent_settings (
+  agent text PRIMARY KEY CHECK (agent IN ('a1','a2','a3','a4','a5','a6')),
+  enabled boolean NOT NULL DEFAULT false,
+  options jsonb NOT NULL DEFAULT '{}'
+);
+
+-- ---------------------------------------------------------------
+-- Patients and conversations
+-- ---------------------------------------------------------------
 
 CREATE TABLE patients (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   first_name text,
   last_name text,
   date_of_birth date,
-  phone text UNIQUE,
+  phone text UNIQUE,                    -- E.164, e.g. +14165550101
   instagram_username text UNIQUE,
   language text NOT NULL DEFAULT 'en' CHECK (language IN ('en','fa')),
   created_at timestamptz NOT NULL DEFAULT now()
@@ -24,7 +64,7 @@ CREATE TABLE conversations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   patient_id uuid REFERENCES patients(id),
   channel text NOT NULL CHECK (channel IN ('phone','instagram','web','sms','followup')),
-  external_ref text,               -- Zernio conversation id, etc.
+  external_ref text,                    -- Zernio conversation id, etc.
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','waiting_staff','closed')),
   last_patient_message_at timestamptz,  -- for the 24-hour Instagram window
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -37,92 +77,116 @@ CREATE TABLE messages (
   direction text NOT NULL CHECK (direction IN ('incoming','outgoing')),
   sender text NOT NULL CHECK (sender IN ('patient','agent','staff')),
   text text,
-  external_id text UNIQUE,         -- provider message id, for de-duplication
+  external_id text UNIQUE,              -- provider message id, for de-duplication
   sent_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX messages_by_conversation ON messages (conversation_id, sent_at);
 
 CREATE TABLE calls (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id uuid REFERENCES conversations(id),
   patient_id uuid REFERENCES patients(id),
   from_phone text,
-  external_id text UNIQUE,         -- phone platform call id
+  external_id text UNIQUE,              -- phone platform call id
   started_at timestamptz,
   ended_at timestamptz,
   outcome text CHECK (outcome IN ('booked','answered','callback','emergency','dropped','missed','transferred')),
   transcript text,
   summary text,
-  callback_sent_at timestamptz
+  callback_sent_at timestamptz,
+  CHECK (ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at)
 );
+
+-- ---------------------------------------------------------------
+-- Events, triage, requests (docs/contracts.md)
+-- ---------------------------------------------------------------
 
 CREATE TABLE events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  channel text NOT NULL,
-  direction text NOT NULL,
+  channel text NOT NULL CHECK (channel IN ('phone','instagram','web','sms','followup')),
+  direction text NOT NULL CHECK (direction IN ('incoming','outgoing')),
   patient_id uuid REFERENCES patients(id),
   conversation_id uuid REFERENCES conversations(id),
   text text,
-  language text,
-  source_ref text,
+  language text CHECK (language IN ('en','fa')),
+  source_ref text,                      -- provider id (Zernio message id, call id)
   received_at timestamptz NOT NULL DEFAULT now(),
-  triaged_at timestamptz
+  triaged_at timestamptz,
+  UNIQUE (channel, source_ref)          -- same webhook twice → one event
 );
+-- A3 picks up incoming events that are not triaged yet
+CREATE INDEX events_to_triage ON events (received_at) WHERE triaged_at IS NULL AND direction = 'incoming';
 
 CREATE TABLE requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   event_id uuid NOT NULL REFERENCES events(id),
   patient_id uuid REFERENCES patients(id),
-  type text NOT NULL,
+  type text NOT NULL CHECK (type IN ('new_appointment','reschedule','cancel','question','post_op','complaint','urgent','other')),
   priority text NOT NULL CHECK (priority IN ('P1','P2','P3','P4')),
   red_flags text[] NOT NULL DEFAULT '{}',
   rule_hits text[] NOT NULL DEFAULT '{}',
   summary text,
   missing text[] NOT NULL DEFAULT '{}',
-  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_progress','waiting_patient','done')),
+  suggested_reply text,
+  model_confidence numeric(3,2) CHECK (model_confidence BETWEEN 0 AND 1),
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_progress','waiting_patient','waitlist','done')),
   assigned_to uuid REFERENCES staff(id),
   created_at timestamptz NOT NULL DEFAULT now(),
-  done_at timestamptz
+  done_at timestamptz,
+  CHECK ((status = 'done') = (done_at IS NOT NULL))
 );
 CREATE INDEX requests_queue ON requests (status, priority, created_at);
+
+-- Staff call-backs (A1 create_callback, A4 when no urgent slot is left)
+CREATE TABLE callbacks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  request_id uuid REFERENCES requests(id),
+  patient_id uuid REFERENCES patients(id),
+  phone text NOT NULL,
+  reason text NOT NULL,
+  priority text NOT NULL CHECK (priority IN ('P1','P2','P3','P4')),
+  due_at timestamptz NOT NULL,          -- P2: within 1 hour
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','no_answer')),
+  done_by uuid REFERENCES staff(id),
+  done_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX callbacks_open ON callbacks (due_at) WHERE status = 'open';
+
+-- ---------------------------------------------------------------
+-- Scheduling (A4)
+-- ---------------------------------------------------------------
 
 CREATE TABLE slots (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   provider_id uuid NOT NULL REFERENCES staff(id),
   starts_at timestamptz NOT NULL,
-  minutes int NOT NULL,
+  minutes int NOT NULL CHECK (minutes > 0),
   kind text NOT NULL DEFAULT 'normal' CHECK (kind IN ('normal','urgent')),
-  release_at timestamptz,          -- urgent slots open to everyone after this time
-  UNIQUE (provider_id, starts_at)
+  release_at timestamptz,               -- urgent slots open to everyone after this time
+  UNIQUE (provider_id, starts_at),
+  CHECK (kind = 'urgent' OR release_at IS NULL)
 );
+CREATE INDEX slots_by_time ON slots (starts_at);
 
 CREATE TABLE appointments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slot_id uuid NOT NULL REFERENCES slots(id),
   patient_id uuid NOT NULL REFERENCES patients(id),
   request_id uuid REFERENCES requests(id),
-  type text NOT NULL,
+  type text NOT NULL REFERENCES appointment_types(id),
   status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','confirmed','cancelled','done','no_show')),
   created_by text NOT NULL CHECK (created_by IN ('agent','staff')),
+  confirmed_by uuid REFERENCES staff(id),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 -- One live appointment per slot (stops double booking)
-CREATE UNIQUE INDEX one_booking_per_slot ON appointments (slot_id) WHERE status IN ('proposed','confirmed');
+CREATE UNIQUE INDEX one_booking_per_slot ON appointments (slot_id) WHERE status IN ('proposed','confirmed','done','no_show');
+CREATE INDEX appointments_by_patient ON appointments (patient_id);
 
-CREATE TABLE procedures (
-  id text PRIMARY KEY,             -- e.g. 'acl_reconstruction'
-  name text NOT NULL
-);
-
-CREATE TABLE care_plan_steps (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  procedure_id text NOT NULL REFERENCES procedures(id),
-  day int NOT NULL,
-  stage text NOT NULL,
-  message_en text NOT NULL,
-  message_fa text,
-  questions jsonb NOT NULL DEFAULT '[]',
-  UNIQUE (procedure_id, day)
-);
+-- ---------------------------------------------------------------
+-- Post-surgery follow-up (A5)
+-- ---------------------------------------------------------------
 
 CREATE TABLE patient_care (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -131,7 +195,8 @@ CREATE TABLE patient_care (
   surgery_date date NOT NULL,
   surgeon_id uuid REFERENCES staff(id),
   status text NOT NULL DEFAULT 'on_track' CHECK (status IN ('on_track','needs_attention','urgent','completed')),
-  current_stage text
+  current_stage text,
+  UNIQUE (patient_id, procedure_id, surgery_date)
 );
 
 CREATE TABLE checkins (
@@ -146,13 +211,19 @@ CREATE TABLE checkins (
   UNIQUE (patient_care_id, step_id)
 );
 
+-- ---------------------------------------------------------------
+-- Alerts and audit (A6, panel)
+-- ---------------------------------------------------------------
+
 CREATE TABLE notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   request_id uuid REFERENCES requests(id),
   kind text NOT NULL CHECK (kind IN ('alert','reminder','daily_summary')),
-  channel text NOT NULL,
+  channel text NOT NULL CHECK (channel IN ('telegram','sms','email')),
+  text text,                            -- summary only, no full medical text (docs/privacy.md)
   sent_at timestamptz NOT NULL DEFAULT now(),
-  acknowledged_at timestamptz
+  acknowledged_at timestamptz,
+  acknowledged_by uuid REFERENCES staff(id)
 );
 
 CREATE TABLE staff_actions (
@@ -165,9 +236,46 @@ CREATE TABLE staff_actions (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE agent_settings (
-  agent text PRIMARY KEY CHECK (agent IN ('a1','a2','a3','a4','a5','a6')),
-  enabled boolean NOT NULL DEFAULT false,
-  options jsonb NOT NULL DEFAULT '{}'  -- e.g. {"auto_confirm_p4": false}
-);
-INSERT INTO agent_settings (agent) VALUES ('a1'),('a2'),('a3'),('a4'),('a5'),('a6');
+-- ---------------------------------------------------------------
+-- Views for the panel
+-- ---------------------------------------------------------------
+
+-- Open requests: priority first, then oldest first (docs/priority-rules.md)
+CREATE VIEW queue AS
+SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.created_at,
+       now() - r.created_at AS waiting,
+       p.id AS patient_id, p.first_name, p.last_name, p.phone,
+       e.channel,
+       s.name AS assigned_to_name,
+       (r.priority = 'P2' AND r.status = 'new' AND r.created_at < now() - interval '1 hour') AS overdue
+FROM requests r
+JOIN events e ON e.id = r.event_id
+LEFT JOIN patients p ON p.id = r.patient_id
+LEFT JOIN staff s ON s.id = r.assigned_to
+WHERE r.status <> 'done'
+ORDER BY r.priority, r.created_at;
+
+-- Slots with no live appointment, from now on
+CREATE VIEW free_slots AS
+SELECT sl.id, sl.provider_id, st.name AS provider, st.role, st.areas,
+       sl.starts_at, sl.minutes, sl.kind, sl.release_at
+FROM slots sl
+JOIN staff st ON st.id = sl.provider_id
+WHERE sl.starts_at > now()
+  AND st.active
+  AND NOT EXISTS (
+    SELECT 1 FROM appointments a
+    WHERE a.slot_id = sl.id AND a.status IN ('proposed','confirmed','done','no_show')
+  );
+
+-- ---------------------------------------------------------------
+-- Default settings: every agent off until switched on in the panel
+-- ---------------------------------------------------------------
+
+INSERT INTO agent_settings (agent, options) VALUES
+  ('a1', '{}'),
+  ('a2', '{}'),
+  ('a3', '{}'),
+  ('a4', '{"auto_confirm_p4": false}'),
+  ('a5', '{}'),
+  ('a6', '{}');
