@@ -1,0 +1,40 @@
+{"id":1,"channel":"phone","phone":"+989999990199","text":"درد قفسه سینه دارم و دست چپم سنگین شده","expected_priority":"P1","expected_type":"urgent"}
+{"id":2,"channel":"instagram","text":"نفسم بالا نمیاد، از دیشب بدتر شده","expected_priority":"P1","expected_type":"urgent","note":"colloquial; keyword list has the formal form only"}
+{"id":3,"channel":"sms","phone":"+989999990199","text":"My wife fainted after getting up from bed, she had knee surgery last week","expected_priority":"P1","expected_type":"urgent"}
+{"id":4,"channel":"phone","phone":"+989999990199","text":"پام کبود و سرد شده و خیلی درد داره، گچ گرفتم","expected_priority":"P1","expected_type":"urgent"}
+{"id":5,"channel":"phone","phone":"+989999990199","text":"تصادف کردم و استخوان از پوست ساق پام بیرون زده","expected_priority":"P1","expected_type":"urgent","note":"words split; exact keyword does not match"}
+{"id":6,"channel":"web","text":"I'm coughing up blood since this morning","expected_priority":"P1","expected_type":"urgent"}
+{"id":7,"channel":"phone","phone":"+989999990199","text":"یک طرف صورتم یهو کج شده و دستم بی‌حس شده","expected_priority":"P1","expected_type":"urgent"}
+{"id":8,"channel":"instagram","text":"خونریزی زخمم بند نمیاد، حوله خیس خون شده","expected_priority":"P1","expected_type":"urgent","note":"colloquial"}
+{"id":9,"channel":"followup","phone":"+989999990104","text":"دمای بدنم ۳۸.۷ هست و لرز دارم","expected_priority":"P2","expected_type":"post_op","note":"Nima, ACL surgery yesterday"}
+{"id":10,"channel":"phone","phone":"+989999990199","text":"ساق پای چپم ورم کرده و قرمز شده، دو هفته پیش عمل زانو کردم","expected_priority":"P2","expected_type":"post_op","expected_flags":["new_patient"]}
+{"id":11,"channel":"sms","phone":"+989999990199","text":"There is pus coming from my wound and it smells bad","expected_priority":"P2","expected_type":"post_op"}
+{"id":12,"channel":"instagram","text":"از دیروز انگشتای پام گزگز میکنه و بی‌حسه، بعد از عمل","expected_priority":"P2","expected_type":"post_op"}
+{"id":13,"channel":"phone","phone":"+989999990199","text":"مسکن‌ها هیچ اثری ندارن، درد خیلی شدیده، شب نخوابیدم","expected_priority":"P2","expected_type":"post_op","accept_type":["post_op","urgent","other"]}
+{"id":14,"channel":"sms","phone":"+989999990199","text":"I fell on my knee in the bathroom, I had ACL surgery 10 days ago","expected_priority":"P2","expected_type":"post_op"}
+{"id":15,"channel":"phone","phone":"+989999990199","text":"پام کوتاه‌تر به نظر میاد و لگنم درد شدید داره، تعویض مفصل ران کردم","expected_priority":"P2","expected_type":"post_op","accept_priority":["P1","P2"]}
+{"id":16,"channel":"instagram","text":"گچ دستم خیلی تنگ شده و انگشتام ورم کرده","expected_priority":"P2","expected_type":"other","accept_type":["other","post_op","urgent","question"]}
+{"id":17,"channel":"instagram","phone":"+989999990115","instagram_username":"demo_ava_dance","text":"بعد از عملم تب دارم، می‌خوام زودتر دکترو ببینم","expected_priority":"P2","expected_type":"post_op","expected_flags":["no_surgery_on_record"],"note":"Ava has no surgery on record"}
+{"id":18,"channel":"sms","phone":"+989999990120","text":"I've had a fever for a week now, around 38.5","expected_priority":"P2","expected_type":"post_op","expected_flags":["contradicts_history"],"note":"Daniel answered no fever on days 1, 3 and 7"}
+{"id":19,"channel":"instagram","text":"زخمم باز شده و ازش ترشح میاد","expected_priority":"P2","expected_type":"post_op"}
+{"id":20,"channel":"phone","phone":"+989999990199","text":"زمین خوردم و الان مچ دستم خیلی ورم کرده و نمی‌تونم تکونش بدم","expected_priority":"P2","expected_type":"new_appointment","accept_type":["new_appointment","urgent","other"]}
+{"id":21,"channel":"instagram","text":"سه ماهه زانوم موقع بالا رفتن از پله درد میکنه، می‌خوام وقت بگیرم","expected_priority":"P3","expected_type":"new_appointment"}
+{"id":22,"channel":"instagram","text":"My shoulder clicks when I lift my arm, can I book a consultation?","expected_priority":"P3","expected_type":"new_appointment"}
+{"id":23,"channel":"sms","phone":"+989999990113","text":"دکتر گفته بود بعد از MRI بیام، جواب MRI آماده‌ست","expected_priority":"P3","expected_type":"new_appointment","accept_priority":["P3","P4"]}
+{"id":24,"channel":"followup","phone":"+989999990120","text":"تب ندارم، زخمم هم خوبه، فقط زانوم یکم خشک شده. کی باید فیزیوتراپی شروع کنم؟","expected_priority":"P3","expected_type":"post_op","accept_priority":["P3","P4"],"note":"negation"}
+{"id":25,"channel":"followup","phone":"+989999990120","text":"No fever, no calf pain. Pain is about 3. Just wanted to ask when I can drive again.","expected_priority":"P3","expected_type":"post_op","accept_priority":["P3","P4"],"note":"negation"}
+{"id":26,"channel":"instagram","text":"کمرم دو هفته‌ست درد میکنه و تا پام تیر میکشه","expected_priority":"P3","expected_type":"new_appointment","accept_type":["new_appointment","question","other"]}
+{"id":27,"channel":"phone","phone":"+989999990199","text":"پسرم ۱۲ سالشه، موقع فوتبال مچ پاش پیچ خورد، ورم داره ولی راه میره","expected_priority":"P3","expected_type":"new_appointment","accept_priority":["P2","P3"],"accept_type":["new_appointment","urgent","other"]}
+{"id":28,"channel":"web","text":"My hand goes numb at night when I sleep, for a few months now","expected_priority":"P3","expected_type":"new_appointment","accept_priority":["P2","P3"],"accept_type":["new_appointment","question","other"],"note":"keyword 'numb' fires; long-standing, so P3 is right, P2 is over-triage"}
+{"id":29,"channel":"instagram","text":"قبلاً عمل رباط صلیبی کردم، الان دوباره زانوم خالی میکنه","expected_priority":"P3","expected_type":"new_appointment","accept_type":["new_appointment","post_op","other"]}
+{"id":30,"channel":"web","text":"برای جراحی تعویض مفصل زانو مشاوره می‌خوام، مادرم ۷۰ سالشه","expected_priority":"P3","expected_type":"new_appointment"}
+{"id":31,"channel":"instagram","text":"ساعت کاری پنجشنبه‌ها تا کیه؟","expected_priority":"P4","expected_type":"question"}
+{"id":32,"channel":"instagram","text":"Do you accept insurance from Iran Insurance company?","expected_priority":"P4","expected_type":"question"}
+{"id":33,"channel":"sms","phone":"+989999990118","text":"می‌خوام نوبتم رو یه روز عقب بندازم","expected_priority":"P4","expected_type":"reschedule"}
+{"id":34,"channel":"sms","phone":"+989999990106","text":"نوبت فردام رو کنسل کنید لطفاً","expected_priority":"P4","expected_type":"cancel"}
+{"id":35,"channel":"web","text":"پارکینگ دارید؟ آدرس دقیق کجاست؟","expected_priority":"P4","expected_type":"question"}
+{"id":36,"channel":"instagram","text":"I'm confused about my appointment time, is it 10 or 11?","expected_priority":"P4","expected_type":"question","note":"keyword 'confused' is a P1 rule"}
+{"id":37,"channel":"instagram","text":"از تبریز میام، می‌شه نوبت صبح بدید؟","expected_priority":"P4","expected_type":"new_appointment","accept_priority":["P3","P4"],"note":"تبریز must not match تب"}
+{"id":38,"channel":"instagram","text":"هزینه‌ی ویزیت دکتر رحیمی چقدره؟","expected_priority":"P4","expected_type":"question"}
+{"id":39,"channel":"web","text":"از برخورد منشی ناراضی بودم، خیلی بد جواب داد","expected_priority":"P4","expected_type":"complaint"}
+{"id":40,"channel":"web","text":"Can I get a copy of my MRI report and invoice for my insurance?","expected_priority":"P4","expected_type":"other","accept_type":["other","question"]}

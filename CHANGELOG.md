@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-10
+- Step 2 done: A3 triage workflow in n8n, built and deployed from `a3-triage/workflow/` through the n8n API. Rules first (Persian normalisation, negation), then LLM with fallback OpenRouter → Groq → GapGPT, then flags from the database. 40 fictional test cases: 0 P1/P2 missed.
+- `red-flags.json`: "confused"/«گیج» narrowed to sudden or severe confusion (was P1 for "confused about my appointment").
 - Step 1 (in progress): final schema (`appointment_types`, `callbacks`, views `queue` and `free_slots`, more checks and indexes).
 - Fictional seed: staff, 20 patients, slots for −10 to +14 days, appointments, care plans, nine demo stories (P1–P4, all channels).
 - `database/checks.sql` and `database/reset.sql` (reset refuses any database other than `clinic_demo`).

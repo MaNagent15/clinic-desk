@@ -16,9 +16,14 @@ The demo now targets a fictional clinic in Tehran (Mari, 2026-12-10). Docs, prom
 
 Added (2026-12-10): checking what patients tell us (`docs/priority-rules.md`). A3 adds `flags` (never changes priority); staff can lower a priority only with a reason; `patient_downgrades` view. Loaded on Coolify `clinic_demo`; all checks pass.
 
-Next: step 2 (A3 triage).
+Step 2 done (2026-12-10): A3 triage live in n8n as `mango · clinic · a3-triage` (webhook `clinic-a3-triage`). 40 tests: 0 P1/P2 missed. See `a3-triage/README.md`.
+
+Next: step 3 (A4 scheduler + panel first version).
 
 ## Open decisions (Mari)
+
+- OpenRouter has no credit ("Payment required"): add credit, then re-run `a3-triage/tests/run-workflow.mjs`. Until then A3 runs on Groq.
+- GapGPT answered "Forbidden" after a few calls: check credit or rate limit in the GapGPT panel.
 
 - Clinic hours (placeholder now).
 - Phone for the demo: Vapi or Retell; foreign number or web call. An Iranian number needs an Iranian SIP provider plus a legal check.

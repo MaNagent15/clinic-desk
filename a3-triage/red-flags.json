@@ -5,7 +5,7 @@
     { "id": "breathing", "priority": "P1", "en": ["can't breathe", "short of breath", "trouble breathing"], "fa": ["نفسم بالا نمی‌آید", "تنگی نفس", "نمی‌توانم نفس بکشم"] },
     { "id": "coughing_blood", "priority": "P1", "en": ["coughing blood", "coughing up blood"], "fa": ["سرفه خونی", "خون سرفه"] },
     { "id": "heavy_bleeding", "priority": "P1", "en": ["bleeding won't stop", "heavy bleeding"], "fa": ["خونریزی بند نمی‌آید", "خونریزی شدید"] },
-    { "id": "fainting_confusion", "priority": "P1", "en": ["fainted", "passed out", "confused"], "fa": ["غش کردم", "بیهوش شد", "گیج"] },
+    { "id": "fainting_confusion", "priority": "P1", "en": ["fainted", "passed out", "suddenly confused", "very confused", "confused and drowsy"], "fa": ["غش کردم", "بیهوش شد", "ناگهان گیج", "گیج و منگ", "گیج و خواب‌آلود"] },
     { "id": "one_side_weakness", "priority": "P1", "en": ["one side of my body", "face drooping", "can't move my arm suddenly"], "fa": ["یک طرف بدنم", "صورتم کج شده"] },
     { "id": "cold_blue_limb", "priority": "P1", "en": ["cold and blue", "foot is blue", "hand is blue", "pale and numb"], "fa": ["کبود و سرد", "پایم کبود", "دستم کبود"] },
     { "id": "open_fracture", "priority": "P1", "en": ["bone sticking out", "bone through the skin"], "fa": ["استخوان بیرون زده"] },
