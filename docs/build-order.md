@@ -8,7 +8,8 @@ One step at a time. Each step ends with tests, an updated HANDOFF.md, and a comm
 | 1 | `database/`: final schema + fictional seed on `clinic_demo` | ✅ 2026-12-10 (Tehran seed) |
 | 2 | `a3-triage/`: rules + LLM, 40 test cases | ✅ 2026-12-10, 0 P1/P2 missed (on Groq; re-run on OpenRouter) |
 | 3 | `a4-scheduler/` + `panel/` first version (queue, calendar, tools API) | ✅ 2026-12-10 (local; Coolify deploy pending) |
-| 4 | `a2-instagram/`: Zernio webhook → n8n → A3 → reply | A2 scenarios pass on a test Instagram account |
+| 3b | Panel v2, stages 1–2 (`docs/panel-v2-plan.md`): safety fixes, new look, inbox, live phone screen with simulator | Planned 2026-12-10; waiting for Mari |
+| 4 | `a2-instagram/`: Zernio webhook → n8n → A3 → reply, plus approved answers and keyword replies (panel v2, stage 3) | A2 scenarios pass on a test Instagram account |
 | 5 | `a1-phone/`: assistant + tools, English first | A1 scenarios pass; latency target met |
 | 6 | `a5-followup/` + `a6-notify/` + follow-up board | A5/A6 scenarios pass |
 | 7 | `portfolio-export/` package for the MangoRope site | Package complete, fictional data only |

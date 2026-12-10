@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-10
+- Panel v2 plan saved in `docs/panel-v2-plan.md` (approved by Mari, not started): panel review findings, call path with no lost calls, live phone screen, smart Instagram, five stages. Phone line: Javantel for now. Instagram: Zernio.
 - Step 3 done: A4 scheduler in `panel/lib/scheduler.js` with 14 tests on PGlite. Panel first version (Next.js 16, Persian RTL, Jalali dates): login, queue with call-backs, request page (flags, priority change with reason, A4 proposals, booking), day calendar, agents page; A1 phone tools API and health check; Dockerfile for Coolify.
 - Step 2 done: A3 triage workflow in n8n, built and deployed from `a3-triage/workflow/` through the n8n API. Rules first (Persian normalisation, negation), then LLM with fallback OpenRouter → Groq → GapGPT, then flags from the database. 40 fictional test cases: 0 P1/P2 missed.
 - `red-flags.json`: "confused"/«گیج» narrowed to sudden or severe confusion (was P1 for "confused about my appointment").
