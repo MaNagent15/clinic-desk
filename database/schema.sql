@@ -1,6 +1,6 @@
 -- Clinic Desk: schema (step 1). Fictional data only.
 -- Postgres 13+ (gen_random_uuid is built in).
--- All times are stored as timestamptz (UTC) and shown in America/Toronto.
+-- All times are stored as timestamptz (UTC) and shown in Asia/Tehran.
 -- Load into an empty database. To start again, run reset.sql first.
 
 -- ---------------------------------------------------------------
@@ -54,9 +54,9 @@ CREATE TABLE patients (
   first_name text,
   last_name text,
   date_of_birth date,
-  phone text UNIQUE,                    -- E.164, e.g. +14165550101
+  phone text UNIQUE,                    -- E.164, e.g. +989121234567
   instagram_username text UNIQUE,
-  language text NOT NULL DEFAULT 'en' CHECK (language IN ('en','fa')),
+  language text NOT NULL DEFAULT 'fa' CHECK (language IN ('en','fa')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 

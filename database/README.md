@@ -8,8 +8,8 @@ Postgres on the Coolify server, database `clinic_demo`, own user (not the MangoR
 |---|---|
 | `schema.sql` | Tables, indexes, views `queue` and `free_slots`, default `agent_settings` (all agents off) |
 | `seed/01_setup.sql` | Staff, appointment types, procedures, ACL care plan |
-| `seed/02_patients.sql` | 20 fictional patients (phones in the fictional 555-01xx range) |
-| `seed/03_slots.sql` | Weekday slots from 10 days ago to 14 days ahead |
+| `seed/02_patients.sql` | 20 fictional patients (phones +98 999 999 01xx; never send to them) |
+| `seed/03_slots.sql` | Slots from 10 days ago to 14 days ahead; Friday closed, Thursday half day (Tehran time) |
 | `seed/04_activity.sql` | Appointments, care plans, check-ins, conversations, calls, requests, alerts |
 | `checks.sql` | SQL checks; ends with the notice `all checks passed` |
 | `reset.sql` | Drops everything. Refuses to run on any database other than `clinic_demo` |
@@ -39,27 +39,31 @@ Start again: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f reset.sql`, then load.
 
 ## Demo stories in the seed
 
+Fictional clinic in Tehran. Patient and staff text is Persian, except English-speaking patients.
+
 | Patient | Channel | Priority | Shows |
 |---|---|---|---|
-| Ava Wilson | follow-up | P2 | Day-3 fever after ACL surgery; staff alert; care status `urgent` |
-| Sara Moradi | Instagram (Persian) | P3 | Knee consult; slot proposed by the agent |
-| Ethan Brown | phone, 02:00 | P3 | Night call; slot proposed |
-| Chloe Nguyen | phone | P3 | Dropped call; text sent; call-back open |
-| Daniel Kowalski | phone | P1 | Chest pain; "call 911"; alert acknowledged; closed |
+| Parisa Nouri | follow-up | P2 | Day-3 fever after ACL surgery; staff alert; care status `urgent` |
+| Sara Moradi | Instagram | P3 | Knee consult; slot proposed by the agent |
+| Babak Ebrahimi | phone, 02:00 | P3 | Night call; slot proposed |
+| Leila Hashemi | phone | P3 | Dropped call; text sent; call-back open |
+| Mehdi Kazemi | phone | P1 | Chest pain; "call 115"; alert acknowledged; closed |
 | Kian Rostami | SMS | P4 | Reschedule request |
-| Arjun Patel | web | P4 | Billing complaint, assigned to admin |
-| Mia Fortin | Instagram | P4 | Message older than 24 hours; staff only |
-| Olivia Tremblay | Instagram | P4 | Opening hours; answered and closed |
-| Noah Singh | — | — | ACL surgery yesterday; day-1 message not sent yet (A5 test 1) |
+| Arash Ghasemi | web | P4 | Billing complaint, assigned to admin |
+| Ava Farahani | Instagram | P4 | Message older than 24 hours; staff only |
+| Emily Clarke | Instagram (English) | P4 | Opening hours; answered and closed |
+| Nima Sadri | — | — | ACL surgery yesterday; day-1 message not sent yet (A5 test 1) |
 
 ## Notes
 
 - `one_booking_per_slot` blocks a second live booking for a slot. `done` and `no_show` also hold the slot; `cancelled` frees it.
 - `events` has `UNIQUE (channel, source_ref)` so a repeated webhook makes one event.
-- Surgeon slots are 30 minutes; 15- and 20-minute types use a 30-minute slot. Two urgent slots (13:00, 13:30) per surgeon per day, held for P2 until 12:00.
+- Surgeon slots are 30 minutes; 15- and 20-minute types use a 30-minute slot. Two urgent slots per surgeon per day: 14:00 and 14:30 held until 12:00; Thursday 12:00 and 12:30 held until 11:00.
+- Clinic hours are a placeholder. To change them, edit `seed/03_slots.sql` and `checks.sql`, then reload.
 - Only the ACL care plan has steps. Total knee and rotator cuff plans come in step 6.
 
 ## Test status
 
 - 2026-12-10: schema + seed + checks pass on PGlite (Postgres 16.4 in memory).
-- 2026-12-10: loaded on Coolify `clinic_demo` (Postgres 17.12): all checks passed. 20 patients, 798 slots, 16 appointments, 9 requests.
+- 2026-12-10: Ontario version loaded on Coolify `clinic_demo` (Postgres 17.12): all checks passed.
+- 2026-12-10: Tehran version passes on PGlite for every day of the week (03:00, 10:00, 21:00). 750 slots, 16 appointments, 9 requests.

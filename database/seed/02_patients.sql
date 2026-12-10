@@ -1,25 +1,27 @@
 -- Seed 02: 20 fictional patients.
--- Phones use the 555-01xx range, which is reserved for fiction in North America.
+-- Phones use +98 999 999 01xx. Iran has no number range reserved for fiction,
+-- so agents must never send to seed numbers: in demo mode, sending is limited
+-- to an allowlist of test numbers (see HANDOFF.md).
 -- Instagram usernames are made up and start with "demo_".
 
 INSERT INTO patients (first_name, last_name, date_of_birth, phone, instagram_username, language) VALUES
-  ('Olivia',  'Tremblay',  '1988-03-14', '+14165550101', 'demo_olivia_t',   'en'),
-  ('Liam',    'MacDonald', '1975-07-02', '+14165550102', NULL,              'en'),
-  ('Sara',    'Moradi',    '1992-11-23', '+14165550103', 'demo_sara.m',     'fa'),
-  ('Noah',    'Singh',     '2001-01-30', '+14165550104', 'demo_noah_runs',  'en'),
-  ('Emma',    'Gagnon',    '1966-05-09', '+14165550105', NULL,              'en'),
-  ('Reza',    'Karimi',    '1959-09-17', '+14165550106', NULL,              'fa'),
-  ('Ava',     'Wilson',    '1995-12-04', '+14165550107', 'demo_ava_climbs', 'en'),
-  ('Lucas',   'Roy',       '1983-08-21', '+14165550108', NULL,              'en'),
-  ('Maryam',  'Ahmadi',    '1979-02-11', '+14165550109', 'demo_maryam_a',   'fa'),
-  ('Ethan',   'Brown',     '1990-06-27', '+14165550110', NULL,              'en'),
-  ('Chloe',   'Nguyen',    '1987-10-15', '+14165550111', 'demo_chloe_ng',   'en'),
-  ('Daniel',  'Kowalski',  '1970-04-03', '+14165550112', NULL,              'en'),
-  ('Zahra',   'Hosseini',  '1998-07-19', '+14165550113', 'demo_zahra_h',    'fa'),
-  ('Benjamin','Clarke',    '1962-03-28', '+14165550114', NULL,              'en'),
-  ('Mia',     'Fortin',    '2003-09-08', '+14165550115', 'demo_mia_dance',  'en'),
-  ('Arjun',   'Patel',     '1985-01-12', '+14165550116', NULL,              'en'),
-  ('Grace',   'Campbell',  '1954-11-01', '+14165550117', NULL,              'en'),
-  ('Kian',    'Rostami',   '1993-05-25', '+14165550118', 'demo_kian_r',     'fa'),
-  ('Isabella','Rossi',     '1976-08-30', '+14165550119', NULL,              'en'),
-  ('Owen',    'Murphy',    '1999-02-17', '+14165550120', 'demo_owen_m',     'en');
+  ('Emily',   'Clarke',    '1988-03-14', '+989999990101', 'demo_emily_c',      'en'),
+  ('Ali',     'Mohammadi', '1975-07-02', '+989999990102', NULL,                'fa'),
+  ('Sara',    'Moradi',    '1992-11-23', '+989999990103', 'demo_sara.m',       'fa'),
+  ('Nima',    'Sadri',     '2001-01-30', '+989999990104', 'demo_nima_runs',    'fa'),
+  ('Fatemeh', 'Jafari',    '1966-05-09', '+989999990105', NULL,                'fa'),
+  ('Reza',    'Karimi',    '1959-09-17', '+989999990106', NULL,                'fa'),
+  ('Parisa',  'Nouri',     '1995-12-04', '+989999990107', 'demo_parisa_climbs','fa'),
+  ('Hamed',   'Rezaei',    '1983-08-21', '+989999990108', NULL,                'fa'),
+  ('Maryam',  'Ahmadi',    '1979-02-11', '+989999990109', 'demo_maryam_a',     'fa'),
+  ('Babak',   'Ebrahimi',  '1990-06-27', '+989999990110', NULL,                'fa'),
+  ('Leila',   'Hashemi',   '1987-10-15', '+989999990111', 'demo_leila_h',      'fa'),
+  ('Mehdi',   'Kazemi',    '1970-04-03', '+989999990112', NULL,                'fa'),
+  ('Zahra',   'Hosseini',  '1998-07-19', '+989999990113', 'demo_zahra_h',      'fa'),
+  ('Behrouz', 'Salehi',    '1962-03-28', '+989999990114', NULL,                'fa'),
+  ('Ava',     'Farahani',  '2003-09-08', '+989999990115', 'demo_ava_dance',    'fa'),
+  ('Arash',   'Ghasemi',   '1985-01-12', '+989999990116', NULL,                'fa'),
+  ('Mahin',   'Abbasi',    '1954-11-01', '+989999990117', NULL,                'fa'),
+  ('Kian',    'Rostami',   '1993-05-25', '+989999990118', 'demo_kian_r',       'fa'),
+  ('Shirin',  'Navabi',    '1976-08-30', '+989999990119', NULL,                'fa'),
+  ('Daniel',  'Walker',    '1999-02-17', '+989999990120', 'demo_daniel_w',     'en');

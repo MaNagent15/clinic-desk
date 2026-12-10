@@ -1,6 +1,6 @@
 # A6 Notify
 
-**Job:** tell staff at once about P1, P2 and red flags; re-send if nobody acts within 1 hour; send a daily summary at 07:30 Toronto time.
+**Job:** tell staff at once about P1, P2 and red flags; re-send if nobody acts within 1 hour; send a daily summary at 07:30 Tehran time. Alert text in Persian.
 
 **Status:** not started (step 6).
 

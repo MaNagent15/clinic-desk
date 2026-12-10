@@ -25,7 +25,7 @@ Instagram DM ► [A2 Zernio + n8n] ─────┼─► events ─► [A3 Tr
 
 1. A channel receives a message or call and writes an `event` (and `messages` or `calls`).
 2. A3 reads the event and writes a `request`: type, priority, red flags, missing fields.
-3. P1 → reply "call 911" + A6 alert. No booking.
+3. P1 → reply "call 115" + A6 alert. No booking.
 4. P2 → A6 alert + A4 offers a same-day urgent slot or a staff call-back.
 5. P3/P4 → A4 proposes a slot; staff confirm in the panel (unless auto-confirm is on).
 6. Every step is logged in `staff_actions` or `events`, so the panel can show the full story.

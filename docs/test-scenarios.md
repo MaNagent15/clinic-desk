@@ -6,12 +6,12 @@ Each agent's `tests/` folder points back here. Mark each scenario pass/fail with
 1. Call at 02:00 asking for a new knee consult → books a proposed slot, confirms by text.
 2. Caller hangs up mid-call → callback created, text sent.
 3. Unanswered or dropped call → text back within 1 minute. Target: zero calls with no follow-up.
-4. Caller says chest pain → "call 911", A6 alert, call logged P1.
+4. Caller says chest pain → "call 115", A6 alert, call logged P1.
 5. Existing patient wants to move an appointment → reschedule works.
 6. Latency: median reply delay under 1 second over 10 test calls.
 
 ## A2 Instagram (Zernio)
-1. English DM asking for hours → answer, no booking.
+1. Persian DM asking for hours → answer in written Persian, no booking. English DM → answer in English.
 2. Persian DM asking for a consult → answer in written Persian, slot proposed.
 3. Same webhook sent twice → one reply only.
 4. Bad signature → rejected, nothing stored.
@@ -33,4 +33,4 @@ Each agent's `tests/` folder points back here. Mark each scenario pass/fail with
 
 ## A6 Notify
 1. P1 → alert within 10 seconds.
-2. Daily summary at 07:30 Toronto time.
+2. Daily summary at 07:30 Tehran time.

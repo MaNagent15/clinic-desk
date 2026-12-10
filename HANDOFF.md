@@ -5,30 +5,30 @@ Last update: 2026-12-10
 ## Where we are
 
 Step 0 done (structure and base docs).
-Step 1 done (2026-12-10): schema + fictional seed loaded on Coolify `clinic_demo` (Postgres 17.12), all checks pass. See `database/README.md`.
-GitHub: `MaNagent15/clinic-desk`. `.env` has `DATABASE_URL` (public TCP proxy, port 5433).
+Step 1 done (2026-12-10): schema + fictional seed + checks. See `database/README.md`.
+GitHub: `MaNagent15/clinic-desk`. `.env` has `DATABASE_URL` (Coolify public TCP proxy, port 5433).
 
-Next: answer the Iran questions below, then switch docs and seed to Iran (`reset.sql` + reload), then step 2 (A3 triage).
+The demo now targets a fictional clinic in Tehran (Mari, 2026-12-10). Docs, prompts and seed are switched:
+- Tehran time, Saturday–Thursday (Thursday half day), Friday closed.
+- Hours are a placeholder: Saturday–Wednesday 09:00–17:00, Thursday 09:00–13:00.
+- Persian first, English second. Emergency: 115. Staff alerts: Telegram.
+- The Tehran seed passes on PGlite. **The Coolify database still holds the Ontario seed.** Next: with Mari's OK, run `reset.sql`, load schema + seed, run checks.
 
-## Change of target (2026-12-10)
-
-The demo will now be tested with an Iranian phone number, for a clinic in Iran. The docs and seed still describe the Ontario clinic. Before step 2, agree with Mari and then update:
-- `docs/clinic-profile.md`: city, Tehran time (`Asia/Tehran`), work week (Saturday–Wednesday/Thursday), hours, provider names.
-- Emergency wording: 115 (ambulance) instead of 911, in `docs/priority-rules.md`, `a3-triage/red-flags.json`, `shared/prompts/`.
-- Language: Persian first.
-- Seed: +98 phone format, Iranian fictional names, slots on Iranian working days.
-- Services: phone platform with an Iranian number, SMS provider, staff alerts (Telegram is filtered in Iran).
-- `docs/privacy.md`: Iranian rules instead of PHIPA/PIPEDA; check sanctions rules for the services used (Mari is Canadian and mostly in the US).
+Then: step 2 (A3 triage).
 
 ## Open decisions (Mari)
 
-- Phone platform: Vapi or Retell.
-- Canadian phone number (monthly cost).
+- Clinic hours (placeholder now).
+- Phone for the demo: Vapi or Retell; foreign number or web call. An Iranian number needs an Iranian SIP provider plus a legal check.
 - Bookings: always staff-approved, or auto-confirm for P4?
-- Patient languages for the demo: English only first, Persian later?
 - `agent-creator/` is untracked: add it to `.gitignore`?
+
+## Must do before agents send anything
+
+- Seed phones (+98 999 999 01xx) are not reserved for fiction. A1, A5 and A6 send only to an allowlist of test numbers in demo mode (add the setting in step 5/6).
 
 ## Notes
 
 - Red-flag list and care plans are demo content, not clinically checked. A clinician at the real clinic must review them before any real use.
-- Schema changes in step 1: added `appointment_types`, `callbacks`, views `queue` and `free_slots`; type and channel checks on `events` and `requests`; `requests.suggested_reply` and `model_confidence` (from `docs/contracts.md`); request status `waitlist`.
+- Sanctions: Mari is Canadian and mostly in the US; the clinic is in Iran. Legal check before any real use or contract (`docs/privacy.md`).
+- Telegram is filtered in Iran; staff need a working connection for alerts.

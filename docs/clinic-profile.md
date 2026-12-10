@@ -2,11 +2,16 @@
 
 Used for seed data, prompts and the demo. Every name here is invented.
 
-- Name: Lakeview Orthopaedic Clinic (fictional)
-- City: Toronto, Ontario (Eastern Time)
-- Hours: Mon–Fri 08:00–17:00. Phone agent answers 24/7.
-- Providers: Dr. A. Rahimi (knee, hip), Dr. L. Chen (shoulder, hand), N. Bouchard (physiotherapist)
-- Urgent slots: 2 per surgeon per day, held for P2 until 12:00, then released
+- Name: Sarv Orthopaedic Clinic (fictional) — کلینیک ارتوپدی سرو
+- City: Tehran, Iran (`Asia/Tehran`)
+- Languages: Persian first, English second
+- Work week: Saturday–Thursday; Thursday half day; Friday closed
+- Hours (placeholder until Mari decides): Saturday–Wednesday 09:00–17:00 with lunch 13:00–14:00; Thursday 09:00–13:00. Phone agent answers 24/7.
+- Providers: Dr. A. Rahimi (knee, hip), Dr. L. Sadeghi (shoulder, hand), N. Bahrami (physiotherapist)
+- Staff: S. Javadi (front desk), M. Tavakoli (admin)
+- Urgent slots: 2 per surgeon per day, held for P2 until 12:00 (Thursday 11:00), then released
+- Emergency number: 115
+- Staff alerts: Telegram
 
 ## Appointment types
 

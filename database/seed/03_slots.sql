@@ -1,47 +1,60 @@
--- Seed 03: slots from 10 days ago to 14 days ahead, weekdays only.
+-- Seed 03: slots from 10 days ago to 14 days ahead, working days only.
 -- Dates are relative to the day the seed runs, so the demo always looks current.
--- Clinic hours 08:00–17:00 Toronto time, lunch 12:00–13:00.
+-- Tehran time. Hours are a placeholder until Mari decides (docs/clinic-profile.md):
+--   Saturday–Wednesday 09:00–17:00, lunch 13:00–14:00
+--   Thursday 09:00–13:00 (half day)
+--   Friday closed
 --
--- Surgeons: 30-minute normal slots 08:00–12:00 and 14:00–17:00,
---           2 urgent slots (13:00, 13:30) held for P2 until 12:00 that day.
--- Physio:   45-minute slots 08:00–11:45 and 13:00–16:45.
+-- Surgeons, full day: 30-minute normal slots 09:00–13:00 and 15:00–17:00,
+--                     2 urgent slots (14:00, 14:30) held for P2 until 12:00.
+-- Surgeons, Thursday: normal 09:00–12:00, urgent 12:00 and 12:30 held until 11:00.
+-- Physio: 45-minute slots 09:00–12:45, and 14:00–17:00 on full days.
 -- A 30-minute slot also holds 15- and 20-minute appointment types.
 
 WITH days AS (
-  SELECT d::date AS day
+  SELECT d::date AS day,
+         CASE WHEN extract(isodow FROM d) = 4 THEN 'half' ELSE 'full' END AS day_type
   FROM generate_series(
-         (now() AT TIME ZONE 'America/Toronto')::date - 10,
-         (now() AT TIME ZONE 'America/Toronto')::date + 14,
+         (now() AT TIME ZONE 'Asia/Tehran')::date - 10,
+         (now() AT TIME ZONE 'Asia/Tehran')::date + 14,
          interval '1 day') AS d
-  WHERE extract(isodow FROM d) < 6
+  WHERE extract(isodow FROM d) <> 5          -- Friday closed
 ),
-surgeon_times(t, kind) AS (
-  SELECT t::time, 'normal' FROM generate_series(timestamp '2000-01-01 08:00', timestamp '2000-01-01 11:30', interval '30 min') AS t
+surgeon_times(day_type, t, kind) AS (
+  SELECT 'full', t::time, 'normal' FROM generate_series(timestamp '2000-01-01 09:00', timestamp '2000-01-01 12:30', interval '30 min') AS t
   UNION ALL
-  SELECT t::time, 'normal' FROM generate_series(timestamp '2000-01-01 14:00', timestamp '2000-01-01 16:30', interval '30 min') AS t
+  SELECT 'full', t::time, 'normal' FROM generate_series(timestamp '2000-01-01 15:00', timestamp '2000-01-01 16:30', interval '30 min') AS t
   UNION ALL
-  VALUES (time '13:00', 'urgent'), (time '13:30', 'urgent')
+  VALUES ('full', time '14:00', 'urgent'), ('full', time '14:30', 'urgent')
+  UNION ALL
+  SELECT 'half', t::time, 'normal' FROM generate_series(timestamp '2000-01-01 09:00', timestamp '2000-01-01 11:30', interval '30 min') AS t
+  UNION ALL
+  VALUES ('half', time '12:00', 'urgent'), ('half', time '12:30', 'urgent')
 ),
-physio_times(t) AS (
-  SELECT t::time FROM generate_series(timestamp '2000-01-01 08:00', timestamp '2000-01-01 11:00', interval '45 min') AS t
+physio_times(day_type, t) AS (
+  SELECT dt, t::time
+  FROM generate_series(timestamp '2000-01-01 09:00', timestamp '2000-01-01 12:00', interval '45 min') AS t,
+       (VALUES ('full'), ('half')) AS x(dt)
   UNION ALL
-  SELECT t::time FROM generate_series(timestamp '2000-01-01 13:00', timestamp '2000-01-01 16:00', interval '45 min') AS t
+  SELECT 'full', t::time FROM generate_series(timestamp '2000-01-01 14:00', timestamp '2000-01-01 16:15', interval '45 min') AS t
 )
 INSERT INTO slots (provider_id, starts_at, minutes, kind, release_at)
 SELECT s.id,
-       (d.day + st.t) AT TIME ZONE 'America/Toronto',
+       (d.day + st.t) AT TIME ZONE 'Asia/Tehran',
        30,
        st.kind,
-       CASE WHEN st.kind = 'urgent' THEN (d.day + time '12:00') AT TIME ZONE 'America/Toronto' END
+       CASE WHEN st.kind = 'urgent' THEN
+         (d.day + CASE d.day_type WHEN 'half' THEN time '11:00' ELSE time '12:00' END) AT TIME ZONE 'Asia/Tehran'
+       END
 FROM days d
-CROSS JOIN surgeon_times st
+JOIN surgeon_times st ON st.day_type = d.day_type
 JOIN staff s ON s.role = 'surgeon'
 UNION ALL
 SELECT s.id,
-       (d.day + pt.t) AT TIME ZONE 'America/Toronto',
+       (d.day + pt.t) AT TIME ZONE 'Asia/Tehran',
        45,
        'normal',
        NULL
 FROM days d
-CROSS JOIN physio_times pt
+JOIN physio_times pt ON pt.day_type = d.day_type
 JOIN staff s ON s.role = 'physio';

@@ -19,18 +19,20 @@ BEGIN
   SELECT count(*) INTO n FROM patient_care WHERE status <> 'completed';
   IF n < 3 THEN RAISE EXCEPTION 'expected some active care plans, found %', n; END IF;
 
-  -- Slots: two weeks ahead, weekdays only, inside 08:00–17:00 Toronto
-  SELECT count(DISTINCT (starts_at AT TIME ZONE 'America/Toronto')::date) INTO n
+  -- Slots: two weeks ahead, no Fridays, inside clinic hours (Tehran):
+  -- Saturday–Wednesday 09:00–17:00, Thursday 09:00–13:00
+  SELECT count(DISTINCT (starts_at AT TIME ZONE 'Asia/Tehran')::date) INTO n
   FROM slots WHERE starts_at > now();
   IF n < 9 THEN RAISE EXCEPTION 'expected about two weeks of future slot days, found %', n; END IF;
 
   SELECT count(*) INTO n FROM slots
-  WHERE extract(isodow FROM starts_at AT TIME ZONE 'America/Toronto') > 5;
-  IF n > 0 THEN RAISE EXCEPTION '% slots on a weekend', n; END IF;
+  WHERE extract(isodow FROM starts_at AT TIME ZONE 'Asia/Tehran') = 5;
+  IF n > 0 THEN RAISE EXCEPTION '% slots on a Friday', n; END IF;
 
   SELECT count(*) INTO n FROM slots
-  WHERE (starts_at AT TIME ZONE 'America/Toronto')::time < time '08:00'
-     OR (starts_at AT TIME ZONE 'America/Toronto')::time + make_interval(mins => minutes) > time '17:00';
+  WHERE (starts_at AT TIME ZONE 'Asia/Tehran')::time < time '09:00'
+     OR (starts_at AT TIME ZONE 'Asia/Tehran')::time + make_interval(mins => minutes)
+        > CASE WHEN extract(isodow FROM starts_at AT TIME ZONE 'Asia/Tehran') = 4 THEN time '13:00' ELSE time '17:00' END;
   IF n > 0 THEN RAISE EXCEPTION '% slots outside clinic hours', n; END IF;
 
   -- No overlapping slots for one provider
@@ -40,15 +42,18 @@ BEGIN
    AND b.starts_at < a.starts_at + make_interval(mins => a.minutes);
   IF n > 0 THEN RAISE EXCEPTION '% overlapping slot pairs', n; END IF;
 
-  -- Urgent slots: 2 per surgeon per day, released at 12:00
+  -- Urgent slots: 2 per surgeon per day, released at 12:00 (Thursday 11:00)
   SELECT count(*) INTO n FROM (
-    SELECT provider_id, (starts_at AT TIME ZONE 'America/Toronto')::date
+    SELECT provider_id, (starts_at AT TIME ZONE 'Asia/Tehran')::date
     FROM slots WHERE kind = 'urgent' GROUP BY 1, 2 HAVING count(*) <> 2) x;
   IF n > 0 THEN RAISE EXCEPTION '% surgeon-days without exactly 2 urgent slots', n; END IF;
 
   SELECT count(*) INTO n FROM slots
-  WHERE kind = 'urgent' AND (release_at AT TIME ZONE 'America/Toronto')::time <> time '12:00';
-  IF n > 0 THEN RAISE EXCEPTION '% urgent slots not released at 12:00', n; END IF;
+  WHERE kind = 'urgent'
+    AND ((release_at AT TIME ZONE 'Asia/Tehran')::time
+         <> CASE WHEN extract(isodow FROM starts_at AT TIME ZONE 'Asia/Tehran') = 4 THEN time '11:00' ELSE time '12:00' END
+         OR release_at >= starts_at);
+  IF n > 0 THEN RAISE EXCEPTION '% urgent slots with a wrong release time', n; END IF;
 
   -- Appointments fit their slot and the right kind of provider
   SELECT count(*) INTO n FROM appointments a
@@ -102,7 +107,7 @@ BEGIN
     AND NOT EXISTS (SELECT 1 FROM notifications x WHERE x.request_id = r.id AND x.kind = 'alert');
   IF n > 0 THEN RAISE EXCEPTION '% P1/P2 requests without an alert', n; END IF;
 
-  -- No P1 request ever has an appointment (P1 = 911, no booking)
+  -- No P1 request ever has an appointment (P1 = call 115, no booking)
   SELECT count(*) INTO n FROM appointments a JOIN requests r ON r.id = a.request_id WHERE r.priority = 'P1';
   IF n > 0 THEN RAISE EXCEPTION '% P1 requests with a booking', n; END IF;
 
@@ -117,9 +122,9 @@ BEGIN
   SELECT count(*) INTO n FROM queue;
   IF n = 0 THEN RAISE EXCEPTION 'queue view is empty'; END IF;
 
-  -- Fictional data only: every phone in the 555-01xx range
-  SELECT count(*) INTO n FROM patients WHERE phone !~ '^\+1\d{3}55501\d{2}$';
-  IF n > 0 THEN RAISE EXCEPTION '% patient phones outside the fictional 555-01xx range', n; END IF;
+  -- Fictional data only: every phone in the seed range +98 999 999 01xx
+  SELECT count(*) INTO n FROM patients WHERE phone !~ '^\+9899999901\d{2}$';
+  IF n > 0 THEN RAISE EXCEPTION '% patient phones outside the seed range +98 999 999 01xx', n; END IF;
 
   -- All agents start switched off
   SELECT count(*) INTO n FROM agent_settings WHERE enabled;

@@ -5,7 +5,7 @@ One step at a time. Each step ends with tests, an updated HANDOFF.md, and a comm
 | Step | What | Done when |
 |---|---|---|
 | 0 | Structure and base docs | ✅ 2026-12-09 |
-| 1 | `database/`: final schema + fictional seed on `clinic_demo` | ✅ 2026-12-10 (Ontario seed; Iran version pending) |
+| 1 | `database/`: final schema + fictional seed on `clinic_demo` | ✅ 2026-12-10 (Tehran seed) |
 | 2 | `a3-triage/`: rules + LLM, 40 test cases | No P1/P2 missed |
 | 3 | `a4-scheduler/` + `panel/` first version (queue, calendar, tools API) | A4 tests pass; panel shows seed data |
 | 4 | `a2-instagram/`: Zernio webhook → n8n → A3 → reply | A2 scenarios pass on a test Instagram account |
@@ -17,5 +17,5 @@ One step at a time. Each step ends with tests, an updated HANDOFF.md, and a comm
 1. Private GitHub repo `clinic-desk`; push this folder.
 2. Coolify: database `clinic_demo` with its own user; put the URL in `.env`.
 3. Zernio account; connect a test Instagram Business account; API key + webhook secret in `.env`.
-4. Choose Vapi or Retell and a Canadian number (before step 5).
+4. Choose Vapi or Retell, and a foreign number or web call for the demo (before step 5).
 5. A Telegram chat for staff alerts (before step 6).

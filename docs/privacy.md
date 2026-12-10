@@ -2,7 +2,7 @@
 
 This is a demo with fictional data. Before any real patient data:
 
-1. Legal review for Ontario PHIPA and federal PIPEDA; HIPAA if any US patients or US clinic.
+1. Legal review in Iran (medical confidentiality and Ministry of Health rules, personal data rules). Also check sanctions rules for every foreign service used, and Mari's own obligations as a Canadian living mostly in the US.
 2. A data processing agreement with every service that sees messages or voice: phone platform, Zernio, the LLM provider, hosting.
 3. Check where each service stores data (country) and for how long.
 4. Consent wording at the start of calls ("This call is answered by an automated assistant and recorded…") and in DMs.
@@ -19,6 +19,7 @@ Lessons from the demo setup (2026-12-10):
 - Close the public database port (Coolify "Public through TCP proxy" off). Reach the database from a laptop only through an SSH tunnel (`database/README.md`).
 - Services on the same server (n8n, panel) use the internal URL (container name, port 5432), not the public one.
 - Change every API key and secret used during the demo before going live.
+- Seed phone numbers (+98 999 999 01xx) are not reserved for fiction. In demo mode, agents that send texts or calls (A1, A5, A6) send only to an allowlist of test numbers.
 
 ## What goes where (demo)
 
