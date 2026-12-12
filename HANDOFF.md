@@ -22,6 +22,8 @@ Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) a
 
 **Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
 
+A2 test (2026-12-12): workflow live, webhook registered; waiting for a real DM that starts with `CLINIC-TEST` sent from another Instagram account to `https://ig.me/m/mango.rope`. The account also receives real DMs; they are dropped unread. Not yet done: A6 Telegram alert for P1/P2, use A3's suggested reply, keyword rules, approved answers.
+
 Stage 2 part 1 (2026-12-12): new look (sidebar, inbox cards) and public `/demo` call simulator built; Mari to review. Needs from Mari: generate the 8 images in `docs/design/image-prompts.md`; Zernio keys in `.env` (`ZERNIO_API_KEY`, `ZERNIO_WEBHOOK_SECRET`, `ZERNIO_ACCOUNT_ID` are empty now) for the Instagram test. Public link for `/demo` needs a deploy (Coolify) or a tunnel; not done. Not built yet from Stage 2: live phone page for staff, `call_events`, danger check during a call.
 
 Stage 1 notes: agent switches now matter. A1 and A4 are off in the database, so the phone tools API answers 403 `agent_off` until an admin switches them on in the panel. `checks.sql` on Coolify fails "3 appointments with a status that does not match their time" because the seed is two days old (past appointments still confirmed); a reload of the seed fixes it (asks Mari first).

@@ -1,0 +1,384 @@
+{
+  "name": "mango · clinic · a2-instagram",
+  "nodes": [
+    {
+      "name": "In",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6f0c8a52-3b1e-4c47-9a7e-a2a2a2a20001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clinic-a2-instagram",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// HMAC-SHA256 in plain JS (no require), so it runs inside an n8n Code node where 'crypto' may be blocked.\n// Input: Uint8Array or string. Output: lowercase hex. Tested against node:crypto in tests/hmac.test.mjs.\nfunction hmacSha256Hex(keyInput, msgInput) {\n  const enc = s => (typeof s === 'string' ? Uint8Array.from(Buffer.from(s, 'utf8')) : Uint8Array.from(s));\n  const primes = [];\n  for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);\n  const K = primes.map(p => Math.floor((Math.cbrt(p) % 1) * 4294967296) >>> 0);\n  const H0 = primes.slice(0, 8).map(p => Math.floor((Math.sqrt(p) % 1) * 4294967296) >>> 0);\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  function sha(bytes) {\n    const len = bytes.length;\n    const total = (((len + 9 + 63) >> 6) << 6);\n    const m = new Uint8Array(total);\n    m.set(bytes); m[len] = 0x80;\n    const dv = new DataView(m.buffer);\n    dv.setUint32(total - 8, Math.floor((len * 8) / 4294967296)); dv.setUint32(total - 4, (len * 8) >>> 0);\n    const H = H0.slice(); const w = new Array(64);\n    for (let off = 0; off < total; off += 64) {\n      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);\n      for (let i = 16; i < 64; i++) {\n        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);\n        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);\n        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;\n      }\n      let [a, b, c, d, e, f, g, h] = H;\n      for (let i = 0; i < 64; i++) {\n        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);\n        const ch = (e & f) ^ (~e & g);\n        const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;\n        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);\n        const maj = (a & b) ^ (a & c) ^ (b & c);\n        const t2 = (S0 + maj) >>> 0;\n        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;\n      }\n      [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });\n    }\n    const out = new Uint8Array(32); const odv = new DataView(out.buffer);\n    H.forEach((v, i) => odv.setUint32(i * 4, v));\n    return out;\n  }\n  let key = enc(keyInput);\n  if (key.length > 64) key = sha(key);\n  const ipad = new Uint8Array(64).fill(0x36), opad = new Uint8Array(64).fill(0x5c);\n  key.forEach((b, i) => { ipad[i] ^= b; opad[i] ^= b; });\n  const msg = enc(msgInput);\n  const inner = sha(Uint8Array.from([...ipad, ...msg]));\n  const outer = sha(Uint8Array.from([...opad, ...inner]));\n  return Array.from(outer, b => b.toString(16).padStart(2, '0')).join('');\n}\n\n\nconst SECRET = '__ZERNIO_WEBHOOK_SECRET__';\nlet raw = '';\ntry { raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'); } catch (e) { raw = ''; }\nconst headers = $json.headers || {};\nconst sent = String(headers['x-zernio-signature'] || headers['x-late-signature'] || '').toLowerCase();\nconst want = raw ? hmacSha256Hex(SECRET, raw) : '';\nlet same = sent.length === want.length && want.length > 0;\nlet diff = 0;\nfor (let i = 0; i < Math.max(sent.length, want.length); i++) diff |= (sent.charCodeAt(i) || 0) ^ (want.charCodeAt(i) || 0);\nsame = same && diff === 0;\nreturn [{ json: { ok: same, raw: same ? raw : '' } }];"
+      }
+    },
+    {
+      "name": "Signature OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "SignatureOK1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Reject",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"error\":\"bad_signature\"}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "name": "Accept",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "name": "Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Only Instagram DMs to our account, and (for the test period) only messages that start with the test phrase.\n// Anything else is dropped here: nothing is stored and nobody gets a reply.\nlet p; try { p = JSON.parse($json.raw); } catch (e) { return []; }\nconst m = p.message || {};\nif (p.event !== 'message.received' || m.direction !== 'incoming' || m.platform !== 'instagram') return [];\nif (p.test || p.metadata?.standby) return [];\nif (((p.account || {}).accountId || '') !== '__ZERNIO_ACCOUNT_ID__') return [];\nlet text = String(m.text || '');\nif (true) {\n  const re = new RegExp(\"^\\\\s*clinic[\\\\s_-]*test[\\\\s:,.\\\\-]*\", 'i');\n  if (!re.test(text)) return [];\n  text = text.replace(re, '');\n}\ntext = text.trim().slice(0, 4000);\nif (!text || !m.conversationId || !m.platformMessageId || !(m.sender || {}).id) return [];\nreturn [{ json: { text, conversation_id: String(m.conversationId), message_id: String(m.platformMessageId), sender_id: String(m.sender.id) } }];"
+      }
+    },
+    {
+      "name": "Save",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH inp AS (SELECT $1::jsonb AS j),\np AS (\n  INSERT INTO patients (instagram_username, language)\n  SELECT 'ig_test_' || right(j->>'sender_id', 6), 'fa' FROM inp\n  ON CONFLICT (instagram_username) DO UPDATE SET instagram_username = EXCLUDED.instagram_username\n  RETURNING id\n),\ncv AS (\n  INSERT INTO conversations (patient_id, channel, external_ref, last_patient_message_at)\n  SELECT p.id, 'instagram', j->>'conversation_id', now() FROM p, inp\n  ON CONFLICT (channel, external_ref) DO UPDATE SET last_patient_message_at = now()\n  RETURNING id\n),\nm AS (\n  INSERT INTO messages (conversation_id, direction, sender, text, external_id)\n  SELECT cv.id, 'incoming', 'patient', j->>'text', j->>'message_id' FROM cv, inp\n  ON CONFLICT (external_id) DO NOTHING\n  RETURNING id\n),\nev AS (\n  INSERT INTO events (channel, direction, patient_id, conversation_id, text, language, source_ref)\n  SELECT 'instagram', 'incoming', p.id, cv.id, j->>'text', 'fa', j->>'message_id' FROM p, cv, inp\n  WHERE EXISTS (SELECT 1 FROM m)\n  ON CONFLICT (channel, source_ref) DO NOTHING\n  RETURNING id\n)\nSELECT (SELECT id FROM ev) AS event_id, (SELECT id FROM p) AS patient_id, (SELECT id FROM cv) AS conversation_id;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rQKlJCOBBm69PJV3",
+          "name": "Postgres clinic"
+        }
+      }
+    },
+    {
+      "name": "New message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Newmessage1",
+              "leftValue": "={{ !!$json.event_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "A3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "__A3_URL__",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: 'instagram', text: $('Gate').first().json.text, language: 'fa', event_id: $json.event_id, patient_id: $json.patient_id, conversation_id: $json.conversation_id }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__A3_CREDENTIAL_ID__",
+          "name": "clinic · a3 webhook"
+        }
+      }
+    },
+    {
+      "name": "Pick reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = {\"P1\":\"لطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید. همکاران کلینیک هم همین الان مطلع شدند.\",\"P2\":\"پیام شما رسید و فوراً به همکاران ما اطلاع داده شد. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.\",\"other\":\"پیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند.\",\"fallback\":\"پیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.\"};\nconst a3 = $json.error ? null : $json;\nconst pr = a3 && a3.priority;\nconst text = pr === 'P1' ? r.P1 : pr === 'P2' ? r.P2 : pr ? r.other : r.fallback;\nconst s = $('Save').first().json;\nreturn [{ json: { text, priority: pr || null, conversation_id: s.conversation_id, request_id: a3 && a3.request_id || null } }];"
+      }
+    },
+    {
+      "name": "Send reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://zernio.com/api/v1/inbox/conversations/' + encodeURIComponent($('Gate').first().json.conversation_id) + '/messages' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ accountId: '__ZERNIO_ACCOUNT_ID__', message: $json.text }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ZERNIO_CREDENTIAL_ID__",
+          "name": "clinic · zernio"
+        }
+      }
+    },
+    {
+      "name": "Log reply",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2420,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH inp AS (SELECT $1::jsonb AS j),\nm AS (\n  INSERT INTO messages (conversation_id, direction, sender, text, external_id)\n  SELECT NULLIF(j->>'conversation_id', '')::uuid, 'outgoing', 'agent', j->>'text', NULLIF(j->>'external_id', '') FROM inp\n  ON CONFLICT (external_id) DO NOTHING RETURNING id\n)\nUPDATE conversations SET status = CASE WHEN (SELECT j->>'priority' FROM inp) IN ('P1','P2') THEN 'waiting_staff' ELSE status END\nWHERE id = (SELECT NULLIF(j->>'conversation_id', '')::uuid FROM inp)\nRETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ conversation_id: $('Pick reply').first().json.conversation_id, text: $('Pick reply').first().json.text, priority: $('Pick reply').first().json.priority, external_id: ($json.data && $json.data.messageId) || '' }) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rQKlJCOBBm69PJV3",
+          "name": "Postgres clinic"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "In": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Signature OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature OK?": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept": {
+      "main": [
+        [
+          {
+            "node": "Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "New message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New message?": {
+      "main": [
+        [
+          {
+            "node": "A3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A3": {
+      "main": [
+        [
+          {
+            "node": "Pick reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick reply": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reply": {
+      "main": [
+        [
+          {
+            "node": "Log reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

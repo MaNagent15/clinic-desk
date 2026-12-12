@@ -2,7 +2,10 @@
 
 **Job:** read Instagram DMs, answer simple questions, collect details and propose a slot. Anything unclear goes to staff.
 
-**Status:** not started (step 4).
+**Status:** test version live in n8n (2026-12-12), id `2UfaHR5ocY2A7qtm`. It only handles messages that start with the test phrase `CLINIC-TEST`; everything else is dropped before anything is stored or answered (the connected account `mango.rope` also receives real DMs). Replies are fixed texts, no medical advice: P1 → "call 115", P2 → "team informed", other → "received". Test link: `https://ig.me/m/mango.rope`.
+
+Files: `workflow/build.mjs` (builds the n8n JSON), `workflow/deploy.mjs` (publishes it, fills secrets inside n8n only), `workflow/register-webhook.mjs` (registers the Zernio webhook, event `message.received`, this account only), `workflow/hmac.js` (HMAC-SHA256 in plain JS for the Code node), `tests/hmac.test.mjs`, `tests/fake-webhooks.mjs` (13 signed fake webhooks against the live workflow, cleans up after itself). n8n keeps no data of successful runs. To go live for everyone: set `require_test_phrase` to false in `workflow/config.json` and redeploy, only after the real clinic account is used.
+
 
 | | |
 |---|---|
@@ -26,4 +29,4 @@
 - Price (checked 2026-12-09): first 2 connected accounts free; incoming messages free; first 10,000 sent messages a month free.
 
 ## Setup (Mari)
-Zernio account → connect test Instagram Business account → API key and webhook secret in `.env` → webhook URL = the n8n workflow's production URL, event `message.received`.
+`.env` needs `ZERNIO_API_KEY`, `ZERNIO_ACCOUNT_ID`; `deploy.mjs` creates `ZERNIO_WEBHOOK_SECRET` and `ZERNIO_WEBHOOK_URL`. Then `node a2-instagram/workflow/deploy.mjs` and `node a2-instagram/workflow/register-webhook.mjs`.

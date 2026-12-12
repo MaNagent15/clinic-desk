@@ -1,0 +1,17 @@
+{
+  "workflow_name": "mango · clinic · a2-instagram",
+  "webhook_path": "clinic-a2-instagram",
+  "webhook_id": "6f0c8a52-3b1e-4c47-9a7e-a2a2a2a20001",
+  "zernio_credential_name": "clinic · zernio",
+  "a3_credential_name": "clinic · a3 webhook",
+  "a3_url_env": "A3_WEBHOOK_URL",
+  "test_phrase_regex": "^\\s*clinic[\\s_-]*test[\\s:,.\\-]*",
+  "require_test_phrase": true,
+  "postgres_credential": { "id": "rQKlJCOBBm69PJV3", "name": "Postgres clinic" },
+  "replies": {
+    "P1": "لطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید. همکاران کلینیک هم همین الان مطلع شدند.",
+    "P2": "پیام شما رسید و فوراً به همکاران ما اطلاع داده شد. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.",
+    "other": "پیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند.",
+    "fallback": "پیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند. در شرایط اورژانسی با ۱۱۵ تماس بگیرید."
+  }
+}
