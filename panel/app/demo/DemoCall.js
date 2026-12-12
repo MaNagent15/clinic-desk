@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 // All names, numbers and events below are fictional. Nothing here talks to a server.
 const SCENARIOS = [
   {
-    id: 'book', label: 'گرفتن نوبت', icon: '📅',
+    id: 'book', avatar: 1, label: 'گرفتن نوبت', icon: '📅',
     caller: 'ندا کریمی', number: '۰۹۱۲ ۰۰۰ ۰۰۰۱',
     lines: [
       ['agent', 'سلام، با کلینیک ارتوپدی سرو تماس گرفته‌اید. من دستیار هوشمند پذیرش هستم. چطور کمک کنم؟', 'تماس پاسخ داده شد'],
@@ -19,7 +19,7 @@ const SCENARIOS = [
     result: { tone: 'ok', priority: 'P3', title: 'نوبت پیشنهاد شد', summary: 'مشاوره‌ی درد زانو، شنبه ساعت ۱۰.', outcome: 'منتظر تأیید پذیرش. تا تأیید یک انسان، نوبت قطعی نیست.', why: null },
   },
   {
-    id: 'danger', label: 'علامت خطر', icon: '🚨',
+    id: 'danger', avatar: 2, label: 'علامت خطر', icon: '🚨',
     caller: 'کیان رضایی', number: '۰۹۱۲ ۰۰۰ ۰۰۰۲',
     lines: [
       ['agent', 'سلام، با کلینیک ارتوپدی سرو تماس گرفته‌اید. من دستیار هوشمند پذیرش هستم. چطور کمک کنم؟', 'تماس پاسخ داده شد'],
@@ -29,7 +29,7 @@ const SCENARIOS = [
     result: { tone: 'danger', priority: 'P1', title: 'اورژانس، بدون نوبت', summary: 'بعد از جراحی: درد قفسه سینه و تنگی نفس.', outcome: 'به بیمار گفته شد با ۱۱۵ تماس بگیرد. هشدار برای پذیرش و جراح رفت. نوبت داده نشد.', why: ['قانون: «درد قفسه سینه» و «تنگی نفس» در فهرست علائم خطر', 'این تشخیص با کد ثابت انجام شد، نه با حدس مدل زبانی', 'دستیار هیچ توصیه‌ی پزشکی نکرد'] },
   },
   {
-    id: 'drop', label: 'تماس قطع شد', icon: '📵',
+    id: 'drop', avatar: 5, label: 'تماس قطع شد', icon: '📵',
     caller: 'شماره‌ی ناشناس', number: '۰۹۳۵ ۰۰۰ ۰۰۰۳',
     lines: [
       ['agent', 'سلام، با کلینیک ارتوپدی سرو تماس گرفته‌اید. من دستیار هوشمند پذیرش هستم. چطور کمک کنم؟', 'تماس پاسخ داده شد'],
@@ -39,7 +39,7 @@ const SCENARIOS = [
     result: { tone: 'warn', priority: 'P3', title: 'گم نشد: تماس برگشتی ساخته شد', summary: 'تماس ناتمام از یک شماره‌ی ناشناس.', outcome: 'خودکار: تماس برگشتی برای پذیرش ثبت شد و ظرف ۱ دقیقه پیامک می‌رود. هیچ تماسی بدون نتیجه نمی‌ماند.', why: null },
   },
   {
-    id: 'human', label: 'درخواست انسان', icon: '🧑‍💼',
+    id: 'human', avatar: 3, label: 'درخواست انسان', icon: '🧑‍💼',
     caller: 'مریم احمدی', number: '۰۹۱۲ ۰۰۰ ۰۰۰۴',
     lines: [
       ['agent', 'سلام، با کلینیک ارتوپدی سرو تماس گرفته‌اید. من دستیار هوشمند پذیرش هستم. چطور کمک کنم؟', 'تماس پاسخ داده شد'],
@@ -102,8 +102,8 @@ export default function DemoCall() {
 
   return (
     <div className="demo">
-      <header className="demo-head">
-        <span className="brand-mark">⚕</span>
+      <header className="demo-head hero">
+        <img className="brand-mark" src="/images/logo.png" alt="" />
         <div>
           <h1>دستیار هوشمند پذیرش، نمونه‌ی زنده</h1>
           <p className="sub">یک کلینیک ارتوپدی خیالی. یکی از ۴ حالت را انتخاب کنید و تماس را شروع کنید. در سمت چپ می‌بینید پذیرش همزمان چه چیزی روی صفحه‌اش دارد.</p>
@@ -119,6 +119,7 @@ export default function DemoCall() {
       <div className="demo-grid">
         <section className="phone" aria-label="تماس">
           <div className={'phone-top ' + phase}>
+            {phase !== 'idle' && <img className="avatar" src={`/images/avatar-${sc.avatar}.png`} alt="" />}
             <div className="caller">{phase === 'idle' ? 'آماده‌ی تماس' : sc.caller}</div>
             <div className="small">{phase === 'idle' ? 'کلینیک ارتوپدی سرو' : sc.number}</div>
             <div className="state">
@@ -147,7 +148,7 @@ export default function DemoCall() {
         <section className={'board' + (danger ? ' danger' : '')} aria-label="صفحه‌ی پذیرش">
           <h2>آنچه پذیرش همزمان می‌بیند</h2>
           {danger && <div className="alarm">🚨 علامت خطر: «درد شدید قفسه سینه». هشدار فوری ارسال شد.</div>}
-          {phase === 'idle' && <div className="empty small">هنوز تماسی نیست.</div>}
+          {phase === 'idle' && <div className="empty small"><img src="/images/empty-phone.png" alt="" />هنوز تماسی نیست.</div>}
           {phase !== 'idle' && (
             <>
               <div className="timeline">

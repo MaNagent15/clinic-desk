@@ -6,6 +6,7 @@ import { dateTime, waiting, faNum, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHA
 export const dynamic = 'force-dynamic';
 
 const CHANNEL_ICON = { phone: '📞', instagram: '📷', web: '🌐', sms: '💬', followup: '🩹' };
+const avatarOf = r => ([...(r.first_name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) + 1;
 function todoFor(r) {
   if (r.unreachable_at) return 'بیمار در دسترس نیست؛ راه دیگری برای رسیدن به او پیدا کنید';
   if (r.priority === 'P1') return 'همین الان با بیمار تماس بگیرید';
@@ -37,7 +38,7 @@ export default async function QueuePage({ searchParams }) {
 
   const Item = ({ r }) => (
     <a className={'item' + (r.overdue ? ' overdue' : '') + (r.priority === 'P1' ? ' p1' : r.priority === 'P2' ? ' p2' : '')} href={`/requests/${r.id}`}>
-      <span className="ch" title={CHANNEL_LABEL[r.channel]}>{CHANNEL_ICON[r.channel] || '•'}</span>
+      <span className="av" title={CHANNEL_LABEL[r.channel]}><img src={`/images/avatar-${avatarOf(r)}.png`} alt="" /><i>{CHANNEL_ICON[r.channel] || '•'}</i></span>
       <span className="main">
         <span className="who-line">{r.first_name ? `${r.first_name} ${r.last_name || ''}` : 'ناشناس'}</span>{' '}
         <span className={'badge ' + r.priority}>{PRIORITY_LABEL[r.priority]}</span>{' '}
@@ -78,7 +79,7 @@ export default async function QueuePage({ searchParams }) {
       </div>
 
       <div className={'group-title' + (urgent.length ? ' hot' : '')}>الان باید رسیدگی شود <span className="n">{faNum(urgent.length)}</span></div>
-      {urgent.length === 0 && <div className="empty">مورد فوری نداریم. همه‌چیز رسیدگی شده.</div>}
+      {urgent.length === 0 && <div className="empty"><img src="/images/empty-inbox.png" alt="" />مورد فوری نداریم. همه‌چیز رسیدگی شده.</div>}
       {urgent.map(r => <Item key={r.id} r={r} />)}
 
       <div className="group-title">بقیه‌ی درخواست‌ها <span className="n">{faNum(rest.length)}</span></div>

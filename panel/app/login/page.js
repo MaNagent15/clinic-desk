@@ -10,10 +10,10 @@ export default async function LoginPage() {
   if (await currentStaff()) redirect('/');
   const { rows: staff } = await db.query('SELECT id, name, role FROM staff WHERE active ORDER BY role, name');
   return (
-    <div className="login card">
+    <div className="login-wrap"><div className="login card"><img className="logo-lg" src="/images/logo.png" alt="" />
       <h1>ورود به پنل</h1>
       <p className="sub">کلینیک ارتوپدی سرو · نسخه‌ی نمایشی با داده‌ی خیالی</p>
       <LoginForm staff={staff.map(s => ({ id: s.id, label: `${s.name} (${ROLE_LABEL[s.role]})` }))} />
-    </div>
+    </div></div>
   );
 }

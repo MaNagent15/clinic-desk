@@ -8,7 +8,11 @@ import Nav from './Nav.js';
 
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
 
-export const metadata = { title: 'میز پذیرش کلینیک', description: 'Clinic Desk demo panel (fictional data)' };
+export const metadata = {
+  title: 'میز پذیرش کلینیک', description: 'Clinic Desk demo panel (fictional data)',
+  icons: { icon: '/images/logo.png' },
+  openGraph: { title: 'دستیار هوشمند پذیرش کلینیک', description: 'نمونه‌ی نمایشی با داده‌ی خیالی', images: ['/images/share-card.jpg'] },
+};
 
 export default async function RootLayout({ children }) {
   const me = await currentStaff();
@@ -19,7 +23,7 @@ export default async function RootLayout({ children }) {
           <div className="shell">
             <aside className="side">
               <div className="brand">
-                <span className="brand-mark">⚕</span>
+                <img className="brand-mark" src="/images/logo.png" alt="" />
                 <span>کلینیک ارتوپدی سرو<small>نسخه‌ی نمایشی · داده‌ی خیالی</small></span>
               </div>
               <Nav />
