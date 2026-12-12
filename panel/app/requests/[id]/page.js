@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { proposeForRequest } from '@/lib/scheduler.js';
-import { takeRequest, setRequestStatus, bookForRequest, callbackForRequest, confirmAppt, cancelAppt } from '@/lib/actions.js';
+import { takeRequest, setRequestStatus, bookForRequest, callbackForRequest, confirmAppt, cancelAppt, rescheduleForRequest } from '@/lib/actions.js';
+import CancelBox from '../../CancelBox.js';
 import {
   dateTime, waiting, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL, RED_FLAG_LABEL,
   APPT_TYPE_LABEL, APPT_STATUS_LABEL,
@@ -16,6 +17,11 @@ const ERRORS = {
   slot_in_past: 'این وقت گذشته است.',
   slot_does_not_fit_type: 'این وقت برای این نوع نوبت مناسب نیست.',
   no_phone: 'شماره‌ی تلفن بیمار ثبت نشده است.',
+  cancel_reason: 'برای لغو نوبت، دلیل را بنویسید.',
+  move_pending: 'برای این نوبت یک جابه‌جایی منتظر تأیید است. اول آن را تأیید یا لغو کنید.',
+  appointment_not_active: 'این نوبت دیگر فعال نیست.',
+  urgent_slot_held: 'این وقت فوری هنوز برای P2 نگه داشته شده است.',
+  p1_no_booking: 'برای P1 نوبت داده نمی‌شود.',
 };
 
 export default async function RequestPage({ params, searchParams }) {
@@ -40,7 +46,7 @@ export default async function RequestPage({ params, searchParams }) {
       ? db.query('SELECT direction, sender, text, sent_at FROM messages WHERE conversation_id = $1 ORDER BY sent_at', [r.conversation_id])
       : { rows: [] },
     r.patient_id
-      ? db.query(`SELECT a.id, a.type, a.status, a.created_by, a.request_id, sl.starts_at, st.name AS provider
+      ? db.query(`SELECT a.id, a.type, a.status, a.created_by, a.request_id, a.replaces_id, sl.starts_at, st.name AS provider
                   FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id
                   WHERE a.patient_id = $1 AND (sl.starts_at > now() OR a.request_id = $2) AND a.status <> 'cancelled'
                   ORDER BY sl.starts_at`, [r.patient_id, id])
@@ -50,7 +56,7 @@ export default async function RequestPage({ params, searchParams }) {
                   FROM patient_care pc JOIN procedures pr ON pr.id = pc.procedure_id LEFT JOIN staff st ON st.id = pc.surgeon_id
                   WHERE pc.patient_id = $1 ORDER BY pc.surgery_date DESC`, [r.patient_id])
       : { rows: [] },
-    db.query(`SELECT id, due_at, status FROM callbacks WHERE request_id = $1 ORDER BY created_at`, [id]),
+    db.query(`SELECT id, due_at, status, attempts FROM callbacks WHERE request_id = $1 ORDER BY created_at`, [id]),
   ]);
 
   const open = r.status !== 'done';
@@ -69,7 +75,12 @@ export default async function RequestPage({ params, searchParams }) {
         {TYPE_LABEL[r.type]} · {CHANNEL_LABEL[r.channel]} · {dateTime(r.created_at)} · انتظار {waiting(r.created_at)} · {STATUS_LABEL[r.status]}
         {r.assigned_to_name && ` · مسئول: ${r.assigned_to_name}`}
       </p>
-      {error && <div className="alert">{ERRORS[error] || error}</div>}
+      {error === 'taken_by_other' ? (
+        <div className="warn">
+          این درخواست را الان {r.assigned_to_name} برداشته است. مطمئنید می‌خواهید جایش را بگیرید؟
+          <form action={takeRequest.bind(null, id)}><input type="hidden" name="force" value="1" /><button type="submit">برداشتن به هر حال</button></form>
+        </div>
+      ) : error && <div className="alert">{ERRORS[error] || error}</div>}
 
       <div className="grid">
         <div>
@@ -89,6 +100,7 @@ export default async function RequestPage({ params, searchParams }) {
               </p>
             )}
             {r.missing.length > 0 && <p className="small" style={{ margin: 0 }}>اطلاعات ناقص: {r.missing.join('، ')}</p>}
+            {r.unreachable_at && <p className="error small" style={{ margin: 0 }}>سه بار تماس برگشتی بی‌پاسخ ماند ({dateTime(r.unreachable_at)}). با پیامک یا راه دیگر پیگیری کنید و بعد درخواست را ببندید.</p>}
           </div>
 
           <div className="card">
@@ -116,16 +128,21 @@ export default async function RequestPage({ params, searchParams }) {
           {open && r.priority === 'P1' && (
             <div className="card"><h2>نوبت</h2><p className="error" style={{ margin: 0 }}>P1: نوبت داده نمی‌شود. به بیمار گفته شده با ۱۱۵ تماس بگیرد.</p></div>
           )}
-          {a4 && r.priority !== 'P1' && (
+          {open && r.type === 'cancel' && (
+            <div className="card"><h2>لغو نوبت</h2><p className="small muted" style={{ margin: 0 }}>نوبتی پیشنهاد نمی‌شود. نوبت‌های بیمار را در کادر «نوبت‌ها» با دلیل لغو کنید و بعد درخواست را ببندید.</p></div>
+          )}
+          {a4 && a4.status !== 'none' && r.priority !== 'P1' && (
             <div className="card">
-              <h2>پیشنهاد نوبت (A4) · {APPT_TYPE_LABEL[a4.appointment_type]}</h2>
+              <h2>{a4.moving ? 'جابه‌جایی نوبت' : 'پیشنهاد نوبت'} (A4) · {APPT_TYPE_LABEL[a4.appointment_type]}</h2>
+              {a4.moving && <p className="small" style={{ margin: 0 }}>نوبت فعلی بیمار: <b>{dateTime(a4.moving.starts_at)}</b>. با انتخاب وقت جدید، نوبت قبلی لغو می‌شود.</p>}
               <p className="small muted">{a4.reason}</p>
               {a4.options.map(o => (
-                <form key={o.slot_id} className="slot" action={bookForRequest.bind(null, id, r.patient_id, a4.appointment_type, o.slot_id)}>
+                <form key={o.slot_id} className="slot"
+                  action={a4.moving ? rescheduleForRequest.bind(null, id, a4.moving.id, o.slot_id) : bookForRequest.bind(null, id, r.patient_id, a4.appointment_type, o.slot_id)}>
                   <span className="t">{dateTime(o.start)}</span>
                   <span>{o.provider}</span>
                   {o.kind === 'urgent' && <span className="badge P2">وقت فوری</span>}
-                  <button className="primary" type="submit" style={{ marginInlineStart: 'auto' }}>رزرو و تأیید</button>
+                  <button className="primary" type="submit" style={{ marginInlineStart: 'auto' }}>{a4.moving ? 'جابه‌جایی به این وقت' : 'رزرو و تأیید'}</button>
                 </form>
               ))}
               {a4.status === 'callback' && (
@@ -142,7 +159,7 @@ export default async function RequestPage({ params, searchParams }) {
         <div>
           <div className="card stack">
             <h2>کارها</h2>
-            {open && <form action={takeRequest.bind(null, id)}><button type="submit">برداشتن این درخواست</button></form>}
+            {open && <form action={takeRequest.bind(null, id)}><button type="submit">برداشتن این درخواست</button>{r.assigned_to_name && <span className="small muted"> · الان: {r.assigned_to_name}</span>}</form>}
             <form className="inline" action={setRequestStatus.bind(null, id)}>
               <select name="status" defaultValue={r.status}>
                 {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -152,7 +169,7 @@ export default async function RequestPage({ params, searchParams }) {
             {open && r.phone && !callbacks.some(c => c.status === 'open') && (
               <form action={callbackForRequest.bind(null, id)}><button type="submit">ثبت تماس برگشتی</button></form>
             )}
-            {callbacks.map(c => <p key={c.id} className="small" style={{ margin: 0 }}>تماس برگشتی: {dateTime(c.due_at)} · {c.status === 'open' ? 'باز' : c.status === 'done' ? 'انجام شد' : 'جواب نداد'}</p>)}
+            {callbacks.map(c => <p key={c.id} className="small" style={{ margin: 0 }}>تماس برگشتی: {dateTime(c.due_at)} · {c.status === 'open' ? 'باز' : c.status === 'done' ? 'انجام شد' : 'جواب نداد'}{c.attempts > 0 && ` · ${c.attempts} بار بی‌پاسخ`}</p>)}
           </div>
 
           <div className="card">
@@ -187,9 +204,8 @@ export default async function RequestPage({ params, searchParams }) {
                 {a.status === 'proposed' && (
                   <form className="inline" action={confirmAppt.bind(null, a.id, back)}><button className="primary" type="submit">تأیید</button></form>
                 )}
-                {['proposed', 'confirmed'].includes(a.status) && (
-                  <form className="inline" action={cancelAppt.bind(null, a.id, back)}><button className="danger" type="submit">لغو</button></form>
-                )}
+                {['proposed', 'confirmed'].includes(a.status) && <CancelBox action={cancelAppt.bind(null, a.id, back)} />}
+                {a.replaces_id && <span className="small muted">جایگزین نوبت قبلی؛ با تأیید، نوبت قبلی لغو می‌شود</span>}
               </div>
             ))}
           </div>

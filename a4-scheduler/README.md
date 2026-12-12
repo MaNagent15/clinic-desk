@@ -15,11 +15,16 @@
 - Match slot length to the appointment type (`docs/clinic-profile.md`).
 - Prefer the patient's surgeon for post-op checks and urgent reviews.
 - Staff bookings from the panel are confirmed at once (a human decided). Agent bookings stay `proposed`.
-- Reschedule = new booking + cancel old, in one transaction: if the new slot is taken, nothing changes.
+- Reschedule: staff move = new booking confirmed and old one cancelled together. Agent move = new booking `proposed`, old one stays until staff confirm (`appointments.replaces_id`); confirming cancels the old one in the same transaction. If the new slot is taken, nothing changes. An agent can only move its own patient's appointment, and only one move can wait per appointment.
+- Agent bookings are checked on the server: no booking for P1; urgent slots held for P2 are refused for any other priority.
+- Only booking-type requests (new appointment, reschedule, post-op, urgent, or any P2) get slot offers. A reschedule request offers times for the patient's next appointment instead of a second booking.
+- Call-back "no answer": retry later (P1 15 min, P2 30 min, P3 4 h, P4 24 h); after 3 tries the call-back closes and the request is marked unreachable (`requests.unreachable_at`) and stays in the queue.
+- Overdue (queue): P1 after 5 minutes, P2 after 1 hour, until there is an outcome (proposed or confirmed appointment, or a done call-back). Taking a request is not an outcome.
 - Call-back due: P1 now, P2 1 hour, P3 24 hours, P4 48 hours.
 - Status `proposed` until staff confirm, unless `agent_settings.a4.options.auto_confirm_p4` is true.
 - Double booking is blocked by the unique index `one_booking_per_slot`.
 - All times stored in UTC, shown in Tehran time. Friday closed, Thursday half day (`docs/clinic-profile.md`).
 
 ## Test results
+- 2026-12-12: 20/20 pass (6 new: agent move waits for staff, staff move, ownership, P1 and held urgent slots, three no-answer tries, overdue rules, slot offers by type).
 - 2026-12-10: 14/14 pass (`tests/scheduler.test.mjs`, PGlite with the real schema and seed, clock fixed to Saturday). Covers A4 scenarios 1–4 from `docs/test-scenarios.md`, plus: P1 no slot, urgent slots not given to P3 before release, slot length and provider role, own surgeon first, staff vs agent booking, auto-confirm P4, reschedule, call-back due time.

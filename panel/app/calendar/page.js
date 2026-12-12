@@ -1,6 +1,7 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { confirmAppt, cancelAppt } from '@/lib/actions.js';
+import CancelBox from '../CancelBox.js';
 import { dateLong, time, tehranDay, faNum, APPT_TYPE_LABEL, APPT_STATUS_LABEL, ROLE_LABEL } from '@/lib/format.js';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,7 @@ function shiftDay(day, n) {
 export default async function CalendarPage({ searchParams }) {
   await requireStaff();
   const sp = await searchParams;
+  const error = sp.error;
   const today = tehranDay(new Date());
   const day = /^\d{4}-\d{2}-\d{2}$/.test(sp.day || '') ? sp.day : today;
   const back = `/calendar?day=${day}`;
@@ -41,6 +43,7 @@ export default async function CalendarPage({ searchParams }) {
         <a className="btn" href="/calendar">امروز</a>
         <a className="btn" href={`/calendar?day=${shiftDay(day, -1)}`}>→ روز قبل</a>
       </div>
+      {error === 'cancel_reason' && <div className="alert">برای لغو نوبت، دلیل را بنویسید.</div>}
       {isFriday && <div className="card muted">جمعه کلینیک تعطیل است.</div>}
       <div className="cal">
         {providers.map(pr => {
@@ -63,7 +66,7 @@ export default async function CalendarPage({ searchParams }) {
                         <form className="inline" action={confirmAppt.bind(null, s.appt_id, back)}><button className="primary" type="submit">تأیید</button></form>
                       )}
                       {['proposed', 'confirmed'].includes(s.status) && new Date(s.starts_at) > new Date() && (
-                        <form className="inline" action={cancelAppt.bind(null, s.appt_id, back)}><button className="danger" type="submit">لغو</button></form>
+                        <CancelBox action={cancelAppt.bind(null, s.appt_id, back)} />
                       )}
                     </>
                   ) : <span className="small">خالی · {faNum(s.minutes)} دقیقه</span>}

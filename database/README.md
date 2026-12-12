@@ -11,6 +11,7 @@ Postgres on the Coolify server, database `clinic_demo`, own user (not the MangoR
 | `seed/02_patients.sql` | 20 fictional patients (phones +98 999 999 01xx; never send to them) |
 | `seed/03_slots.sql` | Slots from 10 days ago to 14 days ahead; Friday closed, Thursday half day (Tehran time) |
 | `seed/04_activity.sql` | Appointments, care plans, check-ins, conversations, calls, requests, alerts |
+| `migrations/` | Changes for a database loaded earlier (`001_safety.sql`, 2026-12-12: new columns and the new `queue` view; adds only, safe to run twice). `schema.sql` already has them |
 | `checks.sql` | SQL checks; ends with the notice `all checks passed` |
 | `reset.sql` | Drops everything. Refuses to run on any database other than `clinic_demo` |
 

@@ -141,6 +141,7 @@ CREATE TABLE requests (
   assigned_to uuid REFERENCES staff(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   done_at timestamptz,
+  unreachable_at timestamptz,           -- set when three call-backs got no answer; the request stays open
   CHECK ((status = 'done') = (done_at IS NOT NULL)),
   CHECK ((original_priority IS NULL) = (priority_changed_by IS NULL)
      AND (original_priority IS NULL) = (priority_change_reason IS NULL)
@@ -158,6 +159,7 @@ CREATE TABLE callbacks (
   priority text NOT NULL CHECK (priority IN ('P1','P2','P3','P4')),
   due_at timestamptz NOT NULL,          -- P2: within 1 hour
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','no_answer')),
+  attempts int NOT NULL DEFAULT 0,      -- "no answer" tries so far; after 3 the call-back closes
   done_by uuid REFERENCES staff(id),
   done_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -189,6 +191,7 @@ CREATE TABLE appointments (
   status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','confirmed','cancelled','done','no_show')),
   created_by text NOT NULL CHECK (created_by IN ('agent','staff')),
   confirmed_by uuid REFERENCES staff(id),
+  replaces_id uuid REFERENCES appointments(id),   -- agent move: the old appointment stays until staff confirm this one
   created_at timestamptz NOT NULL DEFAULT now()
 );
 -- One live appointment per slot (stops double booking)
@@ -261,6 +264,8 @@ WHERE original_priority IS NOT NULL
 GROUP BY patient_id;
 
 -- Open requests: priority first, then oldest first (docs/priority-rules.md)
+-- overdue: P1 after 5 minutes, P2 after 1 hour, until there is an outcome
+-- (a proposed or confirmed appointment, or a call-back that was done). Taking a request is not an outcome.
 CREATE VIEW queue AS
 SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.flags,
        r.original_priority, r.priority_change_reason, r.created_at,
@@ -269,7 +274,13 @@ SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.flags,
        e.channel,
        s.name AS assigned_to_name,
        coalesce(d.downgrades_90d, 0) AS patient_downgrades_90d,
-       (r.priority = 'P2' AND r.status = 'new' AND r.created_at < now() - interval '1 hour') AS overdue
+       (
+         ((r.priority = 'P1' AND r.created_at < now() - interval '5 minutes')
+           OR (r.priority = 'P2' AND r.created_at < now() - interval '1 hour'))
+         AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.request_id = r.id AND a.status IN ('proposed','confirmed'))
+         AND NOT EXISTS (SELECT 1 FROM callbacks c WHERE c.request_id = r.id AND c.status = 'done')
+       ) AS overdue,
+       r.unreachable_at
 FROM requests r
 JOIN events e ON e.id = r.event_id
 LEFT JOIN patients p ON p.id = r.patient_id

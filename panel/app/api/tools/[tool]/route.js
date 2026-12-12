@@ -15,16 +15,31 @@ function authorised(req) {
   return want.length > 0 && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
 
+// Which agent switch (agent_settings) each tool belongs to. Off → 403 and the assistant hands over to staff.
+// log_call_outcome has no switch: a call is always recorded.
+const TOOL_AGENT = { lookup_patient: 'a1', create_callback: 'a1', find_slots: 'a4', book_slot: 'a4', reschedule: 'a4' };
+
+// Same name with Persian/Arabic letter variants and spacing ignored
+const norm = s => String(s || '').replace(/\u064A/g, 'ی').replace(/\u0643/g, 'ک').replace(/[\u200c\u200b]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
 const tools = {
+  // Caller ID alone is not proof of identity: appointments and surgery details come back only when the
+  // date of birth matches too (verified: true). Otherwise the assistant asks for the date of birth.
   async lookup_patient(b) {
     let rows;
-    if (b.phone) ({ rows } = await db.query('SELECT id, first_name, last_name, language FROM patients WHERE phone = $1', [b.phone]));
+    const cols = `id, first_name, last_name, language, to_char(date_of_birth, 'YYYY-MM-DD') AS dob`;
+    if (b.phone) ({ rows } = await db.query(`SELECT ${cols} FROM patients WHERE phone = $1`, [b.phone]));
     else if (b.name && b.date_of_birth) ({ rows } = await db.query(
-      `SELECT id, first_name, last_name, language FROM patients
+      `SELECT ${cols} FROM patients
        WHERE lower(first_name || ' ' || last_name) = lower($1) AND date_of_birth = $2::date`, [b.name.trim(), b.date_of_birth]));
     else return bad('phone, or name + date_of_birth, is required');
     const p = rows[0];
     if (!p) return Response.json({ found: false });
+    const verified = !!(p.dob && b.date_of_birth && String(b.date_of_birth).slice(0, 10) === p.dob);
+    if (!verified) {
+      return Response.json({ found: true, verified: false, patient_id: p.id, name: p.first_name, language: p.language,
+                             note: 'Ask for the date of birth and call again before saying anything about appointments or care.' });
+    }
     const [{ rows: upcoming }, { rows: care }] = await Promise.all([
       db.query(`SELECT a.id AS appointment_id, a.type, a.status, sl.starts_at AS start, st.name AS provider
                 FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id
@@ -32,7 +47,7 @@ const tools = {
       db.query(`SELECT procedure_id, surgery_date, status, current_stage FROM patient_care
                 WHERE patient_id = $1 AND status <> 'completed'`, [p.id]),
     ]);
-    return Response.json({ found: true, patient_id: p.id, name: `${p.first_name} ${p.last_name}`, language: p.language,
+    return Response.json({ found: true, verified: true, patient_id: p.id, name: `${p.first_name} ${p.last_name}`, language: p.language,
                            upcoming_appointments: upcoming, active_care: care });
   },
 
@@ -49,12 +64,28 @@ const tools = {
     let patientId = UUID.test(b.patient_id || '') ? b.patient_id : null;
     if (!patientId && b.patient && b.patient.phone) {
       const p = b.patient;
-      const { rows } = await db.query(
-        `INSERT INTO patients (first_name, last_name, date_of_birth, phone, language)
-         VALUES ($1, $2, $3::date, $4, coalesce($5, 'fa'))
-         ON CONFLICT (phone) DO UPDATE SET phone = EXCLUDED.phone RETURNING id`,
-        [p.first_name || null, p.last_name || null, p.date_of_birth || null, p.phone, p.language || null]);
-      patientId = rows[0].id;
+      const { rows: have } = await db.query(
+        `SELECT id, first_name, last_name, to_char(date_of_birth, 'YYYY-MM-DD') AS dob FROM patients WHERE phone = $1`, [p.phone]);
+      const ex = have[0];
+      if (ex) {
+        // The phone is already on a record. A different name or date of birth (a parent calling for a child, a wrong
+        // number, a made-up story) never books on that record: staff call back instead.
+        const differs = (given, known) => !!given && !!known && norm(given) !== norm(known);
+        if (differs(p.first_name, ex.first_name) || differs(p.last_name, ex.last_name)
+            || (p.date_of_birth && ex.dob && String(p.date_of_birth).slice(0, 10) !== ex.dob)) {
+          const cb = await createCallback(db, {
+            phone: p.phone, reason: 'نام یا تاریخ تولد با پرونده‌ی این شماره نمی‌خواند؛ نوبت ثبت نشد',
+            priority: ['P2', 'P3', 'P4'].includes(b.priority) ? b.priority : 'P3', patientId: ex.id });
+          return Response.json({ ok: false, error: 'name_mismatch', callback_id: cb.callback_id }, { status: 409 });
+        }
+        patientId = ex.id;
+      } else {
+        const { rows } = await db.query(
+          `INSERT INTO patients (first_name, last_name, date_of_birth, phone, language)
+           VALUES ($1, $2, $3::date, $4, coalesce($5, 'fa')) RETURNING id`,
+          [p.first_name || null, p.last_name || null, p.date_of_birth || null, p.phone, p.language || null]);
+        patientId = rows[0].id;
+      }
     }
     if (!patientId) return bad('patient_id, or patient with phone, is required');
     const r = await bookSlot(db, { slotId: b.slot_id, patientId, appointmentType: b.appointment_type || 'new_consultation',
@@ -63,9 +94,13 @@ const tools = {
   },
 
   async reschedule(b) {
-    if (!UUID.test(b.appointment_id || '') || !UUID.test(b.new_slot_id || '')) return bad('appointment_id and new_slot_id are required');
-    const r = await reschedule(db, { appointmentId: b.appointment_id, newSlotId: b.new_slot_id, createdBy: 'agent' });
-    return Response.json(r, { status: r.ok ? 200 : 409 });
+    if (!UUID.test(b.appointment_id || '') || !UUID.test(b.new_slot_id || '') || !UUID.test(b.patient_id || '')) {
+      return bad('appointment_id, new_slot_id and patient_id are required');
+    }
+    // The old appointment stays until staff confirm the new one (reschedule() in lib/scheduler.js)
+    const r = await reschedule(db, { appointmentId: b.appointment_id, newSlotId: b.new_slot_id, patientId: b.patient_id,
+                                      priority: b.priority || null, createdBy: 'agent' });
+    return Response.json(r, { status: r.ok ? 200 : r.error === 'not_your_appointment' ? 403 : 409 });
   },
 
   async create_callback(b) {
@@ -91,6 +126,11 @@ export async function POST(req, { params }) {
   if (!authorised(req)) return bad('unauthorised', 401);
   const { tool } = await params;
   if (!tools[tool]) return bad('unknown tool: ' + tool, 404);
+  const agent = TOOL_AGENT[tool];
+  if (agent) {
+    const { rows } = await db.query('SELECT enabled FROM agent_settings WHERE agent = $1', [agent]);
+    if (!rows[0] || !rows[0].enabled) return Response.json({ error: 'agent_off', agent, message: 'This agent is switched off in the panel. Hand the caller to staff.' }, { status: 403 });
+  }
   let body;
   try { body = await req.json(); } catch { return bad('body must be JSON'); }
   const started = Date.now();

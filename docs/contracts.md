@@ -53,14 +53,14 @@ Output:
 
 ## A1 phone tools (HTTP, served by `panel/` API)
 
-All need header `x-tools-secret`. Each must answer in under 500 ms.
+All need header `x-tools-secret`. Each must answer in under 500 ms. A tool of a switched-off agent (`agent_settings`: `lookup_patient` and `create_callback` need A1, `find_slots`, `book_slot` and `reschedule` need A4) answers 403 `agent_off`: the assistant hands the caller to staff. `log_call_outcome` always works.
 
 | Tool | Input | Output |
 |---|---|---|
-| `lookup_patient` | phone, or name + date of birth | patient id, name, upcoming appointments, active care plan |
+| `lookup_patient` | phone (+ date of birth), or name + date of birth | patient id, name, `verified`. Appointments and care plan only when `verified` is true (date of birth matches); otherwise ask for it and call again |
 | `find_slots` | appointment_type, priority, preferred_times | up to 3 options |
-| `book_slot` | patient (id or new details), slot_id, reason | appointment id, status |
-| `reschedule` | appointment id, new slot_id | new status |
+| `book_slot` | patient (id or new details), slot_id, priority | appointment id, status. Errors: `slot_taken`, `p1_no_booking`, `urgent_slot_held` (held urgent slots only for P2), `name_mismatch` (the phone is on a record with another name or date of birth: nothing is booked, a call-back is created) |
+| `reschedule` | appointment id, new slot_id, patient_id (must own the appointment) | new status `proposed`; the old appointment stays until staff confirm (`old_kept_until_confirmed`). Errors: `not_your_appointment`, `move_pending` |
 | `create_callback` | phone, reason, priority | callback id |
 | `log_call_outcome` | call id, outcome, summary | ok |
 

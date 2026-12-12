@@ -3,6 +3,7 @@ import './globals.css';
 import { currentStaff } from '@/lib/auth.js';
 import { logout } from '@/lib/actions.js';
 import { ROLE_LABEL } from '@/lib/format.js';
+import Live from './Live.js';
 
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
 
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }) {
             </div>
           </header>
         )}
+        {me && <Live />}
         <main>{children}</main>
       </body>
     </html>

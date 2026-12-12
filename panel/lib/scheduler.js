@@ -16,6 +16,13 @@ export function appointmentTypeFor(request) {
   return 'follow_up';
 }
 
+// Only these requests get slot offers. Cancels, questions, complaints and other chat get none (P1 never does).
+const SLOT_REQUEST_TYPES = ['new_appointment', 'reschedule', 'post_op', 'urgent'];
+export function offersSlots(request) {
+  if (request.priority === 'P1') return false;
+  return request.priority === 'P2' || SLOT_REQUEST_TYPES.includes(request.type);
+}
+
 async function typeInfo(db, appointmentType) {
   const { rows } = await db.query('SELECT id, minutes, provider_role FROM appointment_types WHERE id = $1', [appointmentType]);
   if (!rows[0]) throw new Error('unknown appointment type: ' + appointmentType);
@@ -122,9 +129,16 @@ async function autoConfirmP4(db) {
 export async function bookSlot(db, { slotId, patientId, appointmentType, requestId = null, createdBy = 'agent', staffId = null, priority = null }) {
   const t = await typeInfo(db, appointmentType);
   const { rows: s } = await db.query(
-    `SELECT sl.id, sl.minutes, sl.starts_at <= now() AS past, st.role FROM slots sl JOIN staff st ON st.id = sl.provider_id WHERE sl.id = $1`, [slotId]);
+    `SELECT sl.id, sl.minutes, sl.starts_at <= now() AS past, st.role, sl.kind,
+            (sl.release_at IS NOT NULL AND sl.release_at > now()) AS held
+     FROM slots sl JOIN staff st ON st.id = sl.provider_id WHERE sl.id = $1`, [slotId]);
   if (!s[0]) return { ok: false, error: 'slot_not_found' };
   if (s[0].past) return { ok: false, error: 'slot_in_past' };
+  // Agents follow the priority rules on the server too; staff may book anything.
+  if (createdBy === 'agent') {
+    if (priority === 'P1') return { ok: false, error: 'p1_no_booking' };
+    if (s[0].kind === 'urgent' && s[0].held && priority !== 'P2') return { ok: false, error: 'urgent_slot_held' };
+  }
   if (s[0].minutes < t.minutes || s[0].role !== t.provider_role) return { ok: false, error: 'slot_does_not_fit_type' };
 
   let status = 'proposed';
@@ -149,12 +163,22 @@ export async function bookSlot(db, { slotId, patientId, appointmentType, request
   }
 }
 
+// Confirming an agent's move also cancels the appointment it replaces, in the same transaction.
 export async function confirmAppointment(db, { appointmentId, staffId }) {
-  const { rows } = await db.query(
-    `UPDATE appointments SET status = 'confirmed', confirmed_by = $2 WHERE id = $1 AND status = 'proposed' RETURNING id`,
-    [appointmentId, staffId]);
-  if (rows[0]) await logAction(db, staffId, 'confirm_appointment', 'appointments', appointmentId);
-  return { ok: !!rows[0] };
+  return db.tx(async tx => {
+    const { rows } = await tx.query(
+      `UPDATE appointments SET status = 'confirmed', confirmed_by = $2 WHERE id = $1 AND status = 'proposed' RETURNING id, replaces_id`,
+      [appointmentId, staffId]);
+    if (!rows[0]) return { ok: false };
+    await logAction(tx, staffId, 'confirm_appointment', 'appointments', appointmentId);
+    if (rows[0].replaces_id) {
+      const old = await tx.query(
+        `UPDATE appointments SET status = 'cancelled' WHERE id = $1 AND status IN ('proposed', 'confirmed') RETURNING id`,
+        [rows[0].replaces_id]);
+      if (old.rows[0]) await logAction(tx, staffId, 'cancel_replaced_appointment', 'appointments', rows[0].replaces_id, 'replaced by ' + appointmentId);
+    }
+    return { ok: true, replaced: !!rows[0].replaces_id };
+  });
 }
 
 export async function cancelAppointment(db, { appointmentId, staffId = null, note = null }) {
@@ -165,20 +189,31 @@ export async function cancelAppointment(db, { appointmentId, staffId = null, not
   return { ok: !!rows[0] };
 }
 
-// Move an appointment to a new slot: the new booking and the cancel happen together or not at all.
-export async function reschedule(db, { appointmentId, newSlotId, createdBy = 'agent', staffId = null }) {
+// Move an appointment to a new slot. The new booking and the change happen together or not at all.
+// Staff move: the new appointment is confirmed and the old one cancelled at once.
+// Agent move: the new appointment is proposed and the old one stays until staff confirm (replaces_id).
+// An agent may only move its own caller's appointment: pass patientId.
+export async function reschedule(db, { appointmentId, newSlotId, patientId = null, priority = null, requestId = null, createdBy = 'agent', staffId = null }) {
   const { rows } = await db.query(
     `SELECT id, patient_id, request_id, type, status FROM appointments WHERE id = $1`, [appointmentId]);
   const old = rows[0];
   if (!old || !['proposed', 'confirmed'].includes(old.status)) return { ok: false, error: 'appointment_not_active' };
+  if (createdBy === 'agent' && (!patientId || old.patient_id !== patientId)) return { ok: false, error: 'not_your_appointment' };
+  const { rows: pending } = await db.query(
+    `SELECT 1 FROM appointments WHERE replaces_id = $1 AND status = 'proposed'`, [appointmentId]);
+  if (pending[0]) return { ok: false, error: 'move_pending' };
   try {
     return await db.tx(async tx => {
-      await tx.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [appointmentId]);
       const r = await bookSlot(tx, { slotId: newSlotId, patientId: old.patient_id, appointmentType: old.type,
-                                      requestId: old.request_id, createdBy, staffId });
+                                      requestId: requestId || old.request_id, createdBy, staffId, priority });
       if (!r.ok) throw Object.assign(new Error(r.error), { bookError: r.error });
+      if (r.status === 'confirmed') {
+        await tx.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [appointmentId]);
+      } else {
+        await tx.query(`UPDATE appointments SET replaces_id = $1 WHERE id = $2`, [appointmentId, r.appointment_id]);
+      }
       await logAction(tx, staffId, 'reschedule_appointment', 'appointments', r.appointment_id, 'from ' + appointmentId);
-      return { ...r, old_appointment_id: appointmentId };
+      return { ...r, old_appointment_id: appointmentId, old_kept_until_confirmed: r.status !== 'confirmed' };
     });
   } catch (e) {
     if (e.bookError) return { ok: false, error: e.bookError };
@@ -197,14 +232,52 @@ export async function createCallback(db, { phone, reason, priority, requestId = 
   return { ok: true, callback_id: rows[0].id, due_at: new Date(rows[0].due_at).toISOString() };
 }
 
+export const MAX_CALLBACK_TRIES = 3;
+
+// "No answer": try again later (P1 15 min, P2 30 min, P3 4 hours, P4 24 hours). After 3 tries the call-back
+// closes and the request is marked unreachable; it stays in the queue until staff close it.
+export async function callbackNoAnswer(db, { callbackId, staffId = null }) {
+  return db.tx(async tx => {
+    const { rows } = await tx.query(
+      `UPDATE callbacks SET attempts = attempts + 1,
+         status = CASE WHEN attempts + 1 >= ${MAX_CALLBACK_TRIES} THEN 'no_answer' ELSE 'open' END,
+         due_at = CASE WHEN attempts + 1 >= ${MAX_CALLBACK_TRIES} THEN due_at ELSE now() +
+                  CASE priority WHEN 'P1' THEN interval '15 minutes' WHEN 'P2' THEN interval '30 minutes'
+                                WHEN 'P3' THEN interval '4 hours' ELSE interval '24 hours' END END,
+         done_by = CASE WHEN attempts + 1 >= ${MAX_CALLBACK_TRIES} THEN $2::uuid ELSE done_by END,
+         done_at = CASE WHEN attempts + 1 >= ${MAX_CALLBACK_TRIES} THEN now() ELSE done_at END
+       WHERE id = $1 AND status = 'open' RETURNING attempts, status, request_id, due_at`, [callbackId, staffId]);
+    const c = rows[0];
+    if (!c) return { ok: false, error: 'callback_not_open' };
+    const unreachable = c.status === 'no_answer';
+    if (unreachable && c.request_id) {
+      await tx.query(`UPDATE requests SET unreachable_at = now() WHERE id = $1 AND status <> 'done'`, [c.request_id]);
+    }
+    await logAction(tx, staffId, unreachable ? 'callback_unreachable' : 'callback_no_answer', 'callbacks', callbackId, 'try ' + c.attempts);
+    return { ok: true, attempts: Number(c.attempts), unreachable, due_at: new Date(c.due_at).toISOString() };
+  });
+}
+
 // For a triaged request: what A4 offers, and the call-back or waitlist when there is no slot.
+// A reschedule request offers times for the patient's next appointment (`moving`), not a second booking.
 export async function proposeForRequest(db, requestId) {
   const { rows } = await db.query(
     `SELECT r.id, r.priority, r.type, r.patient_id, p.phone FROM requests r LEFT JOIN patients p ON p.id = r.patient_id WHERE r.id = $1`,
     [requestId]);
   const r = rows[0];
   if (!r) throw new Error('request not found');
-  const appointmentType = appointmentTypeFor(r);
+  if (!offersSlots(r)) {
+    return { options: [], status: 'none', reason: 'این نوع درخواست نوبت نمی‌خواهد.', appointment_type: null, moving: null };
+  }
+  let moving = null;
+  if (r.type === 'reschedule' && r.patient_id) {
+    const { rows: m } = await db.query(
+      `SELECT a.id, a.type, sl.starts_at FROM appointments a JOIN slots sl ON sl.id = a.slot_id
+       WHERE a.patient_id = $1 AND a.status IN ('proposed', 'confirmed') AND sl.starts_at > now()
+       ORDER BY sl.starts_at LIMIT 1`, [r.patient_id]);
+    moving = m[0] || null;
+  }
+  const appointmentType = moving ? moving.type : appointmentTypeFor(r);
   const result = await findSlots(db, { priority: r.priority, appointmentType, patientId: r.patient_id });
-  return { ...result, appointment_type: appointmentType };
+  return { ...result, appointment_type: appointmentType, moving };
 }

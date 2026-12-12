@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-12
+- Panel v2 stage 1 (safety): call-back "no answer" retries 3 times then marks the request unreachable; reschedule requests move the existing appointment (no second booking); slot offers only for booking-type requests; agent moves keep the old appointment until staff confirm (`replaces_id`); phone tools refuse P1 bookings, held urgent slots, someone else's appointment and name mismatches; `lookup_patient` shows appointments and care only after date of birth matches; P1 overdue after 5 min, P2 after 1 h until an outcome; live alert banner, sound toggle, tab title and 20 s refresh; cancel asks for a reason; taking a colleague's request asks first; agent switches work for A1/A4 and only admins change them; login limited to 5 wrong passwords per 15 minutes. Migration `database/migrations/001_safety.sql`. Scheduler tests 20/20.
+
 ## 2026-12-10
 - Panel v2 plan saved in `docs/panel-v2-plan.md` (approved by Mari, not started): panel review findings, call path with no lost calls, live phone screen, smart Instagram, five stages. Phone line: Javantel for now. Instagram: Zernio.
 - Step 3 done: A4 scheduler in `panel/lib/scheduler.js` with 14 tests on PGlite. Panel first version (Next.js 16, Persian RTL, Jalali dates): login, queue with call-backs, request page (flags, priority change with reason, A4 proposals, booking), day calendar, agents page; A1 phone tools API and health check; Dockerfile for Coolify.

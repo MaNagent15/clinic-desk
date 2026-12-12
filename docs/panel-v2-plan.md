@@ -2,11 +2,9 @@
 
 ## Resume here (saved 2026-12-10)
 
-**Status:** plan approved and saved, nothing built yet. Mari asked to wait. Do not start any stage until they say "continue" («ادامه بده»). Then:
+**Status (2026-12-12):** Mari said "continue". Stage 1 is built, tested and migrated on Coolify (see HANDOFF.md). Stage 2 starts only after Mari has looked at Stage 1 and says so.
 
-1. Read this file first, then `HANDOFF.md`.
-2. Go through "To decide" below with Mari, briefly.
-3. Start Stage 1 after their OK.
+Decided on 2026-12-12: look = unified inbox, calm light style; alerts = panel (banner, sound, title) plus Telegram; Stage 1 migration allowed on Coolify (done).
 
 **Decided by Mari**
 - The panel stays local for now; work goes stage by stage.
@@ -16,11 +14,10 @@
 - They want to see the inbound call path, the SIP line, where calls connect, that no call is lost, and live phone data in the panel.
 
 **To decide (my recommendation first)**
-- Look: calm light style with a unified inbox. Proposed, not confirmed.
 - Voice assistant: Vapi with Azure Persian speech. Proposed, not confirmed.
 - Switchboard between the line and the assistant (Asterisk). Proposed, not confirmed.
-- Permission to run the Stage 1 migration on Coolify `clinic_demo`.
-- Alerts beyond Telegram, which is filtered in Iran: panel alert now, text message later.
+- Text-message alerts later, because Telegram is filtered in Iran.
+- Voice assistant and switchboard still need Mari's final OK before Stage 4.
 - Still open from before: clinic hours, automatic confirmation of P4 bookings, `agent-creator/` in `.gitignore`.
 
 **Mari prepares**

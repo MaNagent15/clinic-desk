@@ -8,7 +8,8 @@ Next.js 16 app (plain JavaScript), Persian (RTL) first, Jalali dates in Tehran t
 - `/` Queue: open requests sorted by priority, then waiting time. P2 waiting over 1 hour is marked. Shows A3 flags and how often staff lowered this patient's priority before. Open call-backs with "called" / "no answer".
 - `/requests/<id>`: summary, red flags, flags, patient message and conversation, suggested reply; take, set status, call-back; change priority only with a reason (kept in `original_priority`, `priority_changed_*`); A4 slot proposals with "book and confirm"; confirm or cancel the patient's appointments.
 - `/calendar?day=YYYY-MM-DD`: one day per provider, free / proposed / confirmed slots, urgent slots marked; confirm or cancel. Friday skipped.
-- `/agents`: agents on/off (`agent_settings`) and A4 auto-confirm for P4.
+- `/agents`: agents on/off (`agent_settings`) and A4 auto-confirm for P4. Only `admin` can change them. The A1 and A4 switches work (the tools API refuses their tools when off); the others show "not connected" until their agent is built.
+- Every page: alert banner and optional beep for a new P1/P2 (button at the bottom), count in the tab title, queue refreshes every 20 seconds (`app/Live.js`, `GET /api/alerts`). Cancelling an appointment asks for a reason. Taking a request that a colleague has asks first. Login: 5 wrong passwords per 15 minutes per address.
 - `/login`: one shared password (`PANEL_PASSWORD`) and the staff member picks their name. Every action is logged in `staff_actions` under that name.
 
 ## API

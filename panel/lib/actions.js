@@ -2,16 +2,31 @@
 // Server actions for the panel forms. Each one checks the session and logs to staff_actions.
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { db } from './db.js';
-import { passwordMatches, startSession, endSession, requireStaff } from './auth.js';
-import { bookSlot, confirmAppointment, cancelAppointment, createCallback } from './scheduler.js';
+import { passwordMatches, startSession, endSession, requireStaff, requireAdmin } from './auth.js';
+import { bookSlot, confirmAppointment, cancelAppointment, createCallback, reschedule, callbackNoAnswer } from './scheduler.js';
 
 const log = (staffId, action, table, id, note = null) => db.query(
   'INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, $2, $3, $4, $5)',
   [staffId, action, table, id, note]);
 
+// Wrong passwords: 5 tries per 15 minutes per address (kept in memory; enough for one server).
+const FAILS = globalThis.__loginFails || (globalThis.__loginFails = new Map());
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILS = 5;
+
 export async function login(_prev, formData) {
-  if (!passwordMatches(formData.get('password'))) return { error: 'رمز درست نیست.' };
+  const h = await headers();
+  const who = (h.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
+  const now = Date.now();
+  const recent = (FAILS.get(who) || []).filter(t => now - t < WINDOW_MS);
+  if (recent.length >= MAX_FAILS) return { error: 'تلاش‌های ناموفق زیاد بود. ۱۵ دقیقه بعد دوباره امتحان کنید.' };
+  if (!passwordMatches(formData.get('password'))) {
+    FAILS.set(who, [...recent, now]);
+    return { error: 'رمز درست نیست.' };
+  }
+  FAILS.delete(who);
   const staffId = formData.get('staff_id');
   const { rows } = await db.query('SELECT id FROM staff WHERE id = $1 AND active', [staffId]);
   if (!rows[0]) return { error: 'نام خود را انتخاب کنید.' };
@@ -24,8 +39,13 @@ export async function logout() {
   redirect('/login');
 }
 
-export async function takeRequest(requestId) {
+// Taking a request that a colleague already has needs force=1 (the page asks first).
+export async function takeRequest(requestId, formData) {
   const me = await requireStaff();
+  const { rows } = await db.query('SELECT assigned_to FROM requests WHERE id = $1', [requestId]);
+  if (rows[0] && rows[0].assigned_to && rows[0].assigned_to !== me.id && formData?.get('force') !== '1') {
+    redirect(`/requests/${requestId}?error=taken_by_other`);
+  }
   await db.query(`UPDATE requests SET assigned_to = $2, status = CASE WHEN status = 'new' THEN 'in_progress' ELSE status END WHERE id = $1`, [requestId, me.id]);
   await log(me.id, 'take_request', 'requests', requestId);
   revalidatePath('/'); revalidatePath(`/requests/${requestId}`);
@@ -77,9 +97,13 @@ export async function callbackForRequest(requestId) {
 
 export async function doneCallback(callbackId, formData) {
   const me = await requireStaff();
-  const status = formData.get('status') === 'no_answer' ? 'no_answer' : 'done';
-  await db.query(`UPDATE callbacks SET status = $2, done_by = $3, done_at = now() WHERE id = $1`, [callbackId, status, me.id]);
-  await log(me.id, 'callback_' + status, 'callbacks', callbackId);
+  if (formData.get('status') === 'no_answer') {
+    await callbackNoAnswer(db, { callbackId, staffId: me.id });   // tries again later; after 3 tries the request is marked unreachable
+  } else {
+    const { rows } = await db.query(
+      `UPDATE callbacks SET status = 'done', done_by = $2, done_at = now() WHERE id = $1 AND status = 'open' RETURNING id`, [callbackId, me.id]);
+    if (rows[0]) await log(me.id, 'callback_done', 'callbacks', callbackId);
+  }
   revalidatePath('/');
 }
 
@@ -89,14 +113,26 @@ export async function confirmAppt(appointmentId, back) {
   revalidatePath(back || '/calendar'); revalidatePath('/');
 }
 
-export async function cancelAppt(appointmentId, back) {
+// Cancelling needs a reason (kept in staff_actions).
+export async function cancelAppt(appointmentId, back, formData) {
   const me = await requireStaff();
-  await cancelAppointment(db, { appointmentId, staffId: me.id });
-  revalidatePath(back || '/calendar'); revalidatePath('/');
+  const page = back || '/calendar';
+  const reason = String(formData?.get('reason') || '').trim();
+  if (reason.length < 3) redirect(page + (page.includes('?') ? '&' : '?') + 'error=cancel_reason');
+  await cancelAppointment(db, { appointmentId, staffId: me.id, note: reason });
+  revalidatePath(page); revalidatePath('/');
+}
+
+// Staff move a patient's appointment to another time, from the request page.
+export async function rescheduleForRequest(requestId, appointmentId, slotId) {
+  const me = await requireStaff();
+  const r = await reschedule(db, { appointmentId, newSlotId: slotId, requestId, createdBy: 'staff', staffId: me.id });
+  revalidatePath('/'); revalidatePath(`/requests/${requestId}`); revalidatePath('/calendar');
+  if (!r.ok) redirect(`/requests/${requestId}?error=${r.error}`);
 }
 
 export async function setAgent(agent, formData) {
-  const me = await requireStaff();
+  const me = await requireAdmin();
   const enabled = formData.get('enabled') === 'on';
   await db.query('UPDATE agent_settings SET enabled = $2 WHERE agent = $1', [agent, enabled]);
   await log(me.id, enabled ? 'agent_on' : 'agent_off', 'agent_settings', null, agent);
@@ -104,7 +140,7 @@ export async function setAgent(agent, formData) {
 }
 
 export async function setAutoConfirm(formData) {
-  const me = await requireStaff();
+  const me = await requireAdmin();
   const on = formData.get('auto_confirm_p4') === 'on';
   await db.query(`UPDATE agent_settings SET options = jsonb_set(options, '{auto_confirm_p4}', to_jsonb($1::boolean)) WHERE agent = 'a4'`, [on]);
   await log(me.id, 'auto_confirm_p4_' + (on ? 'on' : 'off'), 'agent_settings', null, 'a4');

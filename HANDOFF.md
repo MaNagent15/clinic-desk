@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-10 (panel v2 plan saved)
+Last update: 2026-12-12 (panel v2 stage 1 done)
 
 ## Where we are
 
@@ -20,13 +20,18 @@ Step 2 done (2026-12-10): A3 triage live in n8n as `mango · clinic · a3-triage
 
 Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) and panel first version (queue, request page, calendar, agents, A1 tools API). Runs locally on http://localhost:3100 against Coolify `clinic_demo`. `.env` now has `PANEL_PASSWORD` and `PHONE_TOOLS_SECRET` (generated).
 
-**Panel v2 plan (2026-12-10): read `docs/panel-v2-plan.md` first.** Approved, nothing built yet. Waiting for Mari to say "continue". Five stages: (1) fix bugs that can lose or double-book a patient, (2) new look, unified inbox, live phone screen with a simulator, (3) smart Instagram with approved answers and keyword replies, (4) real phone, (5) follow-up and manager view. Decided by Mari: panel stays local for now; phone line from Javantel for now; Instagram through Zernio.
+**Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
+
+Stage 1 notes: agent switches now matter. A1 and A4 are off in the database, so the phone tools API answers 403 `agent_off` until an admin switches them on in the panel. `checks.sql` on Coolify fails "3 appointments with a status that does not match their time" because the seed is two days old (past appointments still confirmed); a reload of the seed fixes it (asks Mari first).
+
+Original plan summary: Five stages: (1) fix bugs that can lose or double-book a patient, (2) new look, unified inbox, live phone screen with a simulator, (3) smart Instagram with approved answers and keyword replies, (4) real phone, (5) follow-up and manager view. Decided by Mari: panel stays local for now; phone line from Javantel for now; Instagram through Zernio.
 
 Coolify deploy of the panel is on hold (Mari wants it local for now).
 
 ## Open decisions (Mari)
 
-- Panel v2: see "To decide" in `docs/panel-v2-plan.md` (look, voice assistant, switchboard, migration on Coolify, alerts beyond Telegram).
+- Panel v2: see "To decide" in `docs/panel-v2-plan.md` (voice assistant and switchboard before Stage 4; text-message alerts later). Decided 2026-12-12: unified inbox in a calm light style; panel alerts plus Telegram.
+- Seed on Coolify is two days old: reload it so `checks.sql` passes again (resets demo data; ask first).
 - Panel on Coolify: on hold; later create the app and pick a domain (`panel/README.md`, "Deploy on Coolify").
 
 - OpenRouter has no credit ("Payment required"): add credit, then re-run `a3-triage/tests/run-workflow.mjs`. Until then A3 runs on Groq.

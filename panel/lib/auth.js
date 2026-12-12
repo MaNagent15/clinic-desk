@@ -50,3 +50,10 @@ export async function requireStaff() {
   if (!s) redirect('/login');
   return s;
 }
+
+// Agent settings and similar changes: admin only.
+export async function requireAdmin() {
+  const s = await requireStaff();
+  if (s.role !== 'admin') redirect('/?error=admin_only');
+  return s;
+}

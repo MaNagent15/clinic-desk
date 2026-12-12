@@ -89,3 +89,13 @@ form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
 .login { max-width: 360px; margin: 10vh auto; }
 .login label { display: block; margin-bottom: 12px; }
 .login input, .login select { width: 100%; margin-top: 4px; }
+
+.alert-banner { position: sticky; top: 0; z-index: 20; display: flex; gap: 12px; align-items: center; padding: 10px 16px; font-weight: 600; border-bottom: 2px solid currentColor; }
+.alert-banner a { color: inherit; text-decoration: underline; flex: 1; }
+.sound-toggle { position: fixed; bottom: 12px; inset-inline-start: 12px; z-index: 10; font-size: 13px; }
+details.cancel { display: inline-block; }
+details.cancel summary { list-style: none; cursor: pointer; display: inline-block; }
+details.cancel summary::-webkit-details-marker { display: none; }
+details.cancel form { margin-top: 6px; }
+.warn { background: var(--flag-bg); color: var(--flag); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+.warn form { display: inline; margin-inline-start: 8px; }
