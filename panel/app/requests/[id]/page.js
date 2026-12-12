@@ -133,7 +133,7 @@ export default async function RequestPage({ params, searchParams }) {
           )}
           {a4 && a4.status !== 'none' && r.priority !== 'P1' && (
             <div className="card">
-              <h2>{a4.moving ? 'جابه‌جایی نوبت' : 'پیشنهاد نوبت'} (A4) · {APPT_TYPE_LABEL[a4.appointment_type]}</h2>
+              <h2>{a4.moving ? 'جابه‌جایی نوبت' : 'پیشنهاد نوبت'} · {APPT_TYPE_LABEL[a4.appointment_type]}</h2>
               {a4.moving && <p className="small" style={{ margin: 0 }}>نوبت فعلی بیمار: <b>{dateTime(a4.moving.starts_at)}</b>. با انتخاب وقت جدید، نوبت قبلی لغو می‌شود.</p>}
               <p className="small muted">{a4.reason}</p>
               {a4.options.map(o => (

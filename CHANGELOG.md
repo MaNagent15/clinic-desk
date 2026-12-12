@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-12
+- Panel v2 stage 2 (part 1, look and demo): sidebar layout in a calm light style; inbox page rewritten as cards grouped "needs attention now" / the rest / call-backs, each with a plain "what to do" line; "agents" renamed "assistants" without A1–A6 codes; new public page `/demo` (no login, no database): scripted call simulator with 4 fictional scenarios (booking, danger sign P1 with no booking, dropped call becomes a call-back, caller asks for a human) next to a live "what reception sees" board, plus an editable monthly cost estimate for the business owner. Image prompts in `docs/design/image-prompts.md`; images go to `panel/public/images/`.
 - Panel v2 stage 1 (safety): call-back "no answer" retries 3 times then marks the request unreachable; reschedule requests move the existing appointment (no second booking); slot offers only for booking-type requests; agent moves keep the old appointment until staff confirm (`replaces_id`); phone tools refuse P1 bookings, held urgent slots, someone else's appointment and name mismatches; `lookup_patient` shows appointments and care only after date of birth matches; P1 overdue after 5 min, P2 after 1 h until an outcome; live alert banner, sound toggle, tab title and 20 s refresh; cancel asks for a reason; taking a colleague's request asks first; agent switches work for A1/A4 and only admins change them; login limited to 5 wrong passwords per 15 minutes. Migration `database/migrations/001_safety.sql`. Scheduler tests 20/20.
 
 ## 2026-12-10

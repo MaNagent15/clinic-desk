@@ -4,6 +4,7 @@ import { currentStaff } from '@/lib/auth.js';
 import { logout } from '@/lib/actions.js';
 import { ROLE_LABEL } from '@/lib/format.js';
 import Live from './Live.js';
+import Nav from './Nav.js';
 
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
 
@@ -14,24 +15,27 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="fa" dir="rtl">
       <body className={font.className}>
-        {me && (
-          <header className="top">
-            <div className="top-in">
-              <span className="brand">کلینیک ارتوپدی سرو<small>نسخه‌ی نمایشی، داده‌ی خیالی</small></span>
-              <nav className="nav">
-                <a href="/">صف درخواست‌ها</a>
-                <a href="/calendar">تقویم</a>
-                <a href="/agents">عامل‌ها</a>
-              </nav>
-              <span className="who">
-                {me.name} · {ROLE_LABEL[me.role]}
+        {me ? (
+          <div className="shell">
+            <aside className="side">
+              <div className="brand">
+                <span className="brand-mark">⚕</span>
+                <span>کلینیک ارتوپدی سرو<small>نسخه‌ی نمایشی · داده‌ی خیالی</small></span>
+              </div>
+              <Nav />
+              <div className="who nav-gap">
+                <b>{me.name}</b>{ROLE_LABEL[me.role]}
                 <form action={logout}><button type="submit">خروج</button></form>
-              </span>
+              </div>
+            </aside>
+            <div className="content">
+              <Live />
+              <main>{children}</main>
             </div>
-          </header>
+          </div>
+        ) : (
+          <main>{children}</main>
         )}
-        {me && <Live />}
-        <main>{children}</main>
       </body>
     </html>
   );
