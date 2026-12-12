@@ -22,6 +22,18 @@ Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) a
 
 **Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
 
+**PAUSED 2026-12-12 at Mari's request: wait for "continue" («ادامه بده») before doing anything below.**
+
+Open items, in the order Mari should decide:
+1. **A3 safety gap (recommended first):** `a3-triage/rules.js` misses «درد شدید قفسه سینه دارم», «درد شدید در قفسه سینه», «قفسه سینه‌ام درد می‌کند» (only the exact phrase «درد قفسه سینه» hits). A live test message was P1 only because of the LLM, rule_hits was empty. Fix = match "pain" and "chest" words near each other, keep negation, rerun the 40 cases, redeploy A3. Needs Mari's OK.
+2. **Telegram alert (A6):** `TELEGRAM_BOT_TOKEN` and `TELEGRAM_STAFF_CHAT_ID` are empty in `.env`. Mari: create a bot with @BotFather, put the token in `.env`, add the bot to the staff chat and send a message; Claude then reads the chat id. Telegram is filtered in Iran, so keep the panel alert and add SMS later.
+3. **Hallux valgus (هالوکس والگوس) and booking answers:** nothing about it exists in the repo. The fictional clinic has no foot surgeon and only 3 procedures (ACL, knee replacement, rotator cuff). Waiting for Mari: (a) add it to the fictional clinic with a fictional foot surgeon? (b) who approves the text (Mari as demo "surgeon")? (c) which questions to answer (what is it, duration, how to book, what to bring, price, insurance). Then build: approved-answers file and table (`knowledge_items`), an A2 step that matches question → approved answer, fallback to staff, danger check always first, tests. Medical wording is never invented by Claude; every answer needs an approver and a date and ends with "your doctor gives the exact answer at the visit".
+4. Mari's question «کلینیک تست در پیام‌ها» was not clear: asked if she wants the clinic name in the replies, or a separate Instagram account for the fictional clinic. Unanswered.
+5. A real second Instagram account is still missing for more tests; Mari's first test DM (chest pain) worked end to end: stored, P1, reply delivered through Zernio.
+6. Public link for `/demo` (Coolify deploy or tunnel), and showing the demo to Javantel.
+7. `.env` has duplicate `ZERNIO_*` lines (same values, harmless); Telegram values empty.
+8. Older: reload the seed on Coolify (checks.sql fails on stale seed), A1/A4 switches are off, OpenRouter credit, GapGPT "Forbidden", clinic hours, P4 auto-confirm, `agent-creator/` in `.gitignore`, Javantel questions, sanctions advice.
+
 A2 test (2026-12-12): workflow live, webhook registered; waiting for a real DM that starts with `CLINIC-TEST` sent from another Instagram account to `https://ig.me/m/mango.rope`. The account also receives real DMs; they are dropped unread. Not yet done: A6 Telegram alert for P1/P2, use A3's suggested reply, keyword rules, approved answers.
 
 Stage 2 part 1 (2026-12-12): new look (sidebar, inbox cards) and public `/demo` call simulator built; Mari to review. Needs from Mari: generate the 8 images in `docs/design/image-prompts.md`; Zernio keys in `.env` (`ZERNIO_API_KEY`, `ZERNIO_WEBHOOK_SECRET`, `ZERNIO_ACCOUNT_ID` are empty now) for the Instagram test. Public link for `/demo` needs a deploy (Coolify) or a tunnel; not done. Not built yet from Stage 2: live phone page for staff, `call_events`, danger check during a call.
