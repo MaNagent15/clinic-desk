@@ -1,21 +1,60 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-const ITEMS = [
-  ['/', '📥', 'صندوق ورودی'],
-  ['/calendar', '📅', 'تقویم نوبت‌ها'],
-  ['/agents', '🤖', 'دستیارها'],
-  ['/demo', '📞', 'نمونه‌ی تماس'],
+// [href, icon, label, colour, key of the count badge]
+const GROUPS = [
+  ['کارهای امروز', [
+    ['/', '📥', 'صندوق ورودی', 'green'],
+    ['/?f=urgent', '🚨', 'فوری‌ها', 'red', 'urgent'],
+    ['/?f=mine', '🙋', 'کارهای من', 'teal'],
+    ['/callbacks', '📲', 'تماس برگشتی', 'orange', 'callbacks'],
+    ['/approvals', '✅', 'تأیید نوبت‌ها', 'blue', 'proposed'],
+  ]],
+  ['بیماران', [
+    ['/patients', '👥', 'پرونده‌ی بیماران', 'purple'],
+    ['/chats', '💬', 'گفتگوها', 'pink'],
+    ['/calls', '☎️', 'تماس‌ها', 'teal'],
+    ['/followup', '🩹', 'پیگیری بعد از عمل', 'orange'],
+  ]],
+  ['برنامه و گزارش', [
+    ['/calendar', '📅', 'تقویم نوبت‌ها', 'blue'],
+    ['/reports', '📊', 'گزارش‌ها', 'purple'],
+  ]],
+  ['دستیارها و نمایش', [
+    ['/agents', '🤖', 'دستیارها', 'green'],
+    ['/alerts', '🔔', 'هشدار به همکاران', 'red'],
+    ['/demo', '🎧', 'نمونه‌ی تماس', 'pink'],
+    ['/demo/alerts', '✈️', 'نمونه‌ی هشدار تلگرام', 'blue'],
+  ]],
 ];
 
-export default function Nav() {
+function Links({ counts }) {
   const path = usePathname();
-  const on = href => (href === '/' ? path === '/' || path.startsWith('/requests') : path.startsWith(href));
+  const f = useSearchParams().get('f');
+  const on = href => {
+    const [p, q] = href.split('?f=');
+    if (p === '/') return (path === '/' && (f || undefined) === q) || (!q && path.startsWith('/requests'));
+    if (p === '/demo') return path === '/demo';
+    return path.startsWith(p);
+  };
   return (
     <nav className="nav">
-      {ITEMS.map(([href, ic, label]) => (
-        <a key={href} href={href} className={on(href) ? 'on' : ''}><span className="ic">{ic}</span>{label}</a>
+      {GROUPS.map(([title, items]) => (
+        <div key={title} className="nav-group">
+          <div className="nav-title">{title}</div>
+          {items.map(([href, ic, label, tone, key]) => (
+            <a key={href} href={href} className={on(href) ? 'on' : ''}>
+              <span className={'ic tone-' + tone}>{ic}</span>{label}
+              {key && counts[key] > 0 && <span className="count">{new Intl.NumberFormat('fa-IR').format(counts[key])}</span>}
+            </a>
+          ))}
+        </div>
       ))}
     </nav>
   );
+}
+
+export default function Nav({ counts }) {
+  return <Suspense fallback={null}><Links counts={counts} /></Suspense>;
 }

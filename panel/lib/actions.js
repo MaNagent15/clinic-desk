@@ -104,7 +104,7 @@ export async function doneCallback(callbackId, formData) {
       `UPDATE callbacks SET status = 'done', done_by = $2, done_at = now() WHERE id = $1 AND status = 'open' RETURNING id`, [callbackId, me.id]);
     if (rows[0]) await log(me.id, 'callback_done', 'callbacks', callbackId);
   }
-  revalidatePath('/');
+  revalidatePath('/'); revalidatePath('/callbacks');
 }
 
 export async function confirmAppt(appointmentId, back) {

@@ -201,7 +201,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const r = {\"P1\":\"لطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید. همکاران کلینیک هم همین الان مطلع شدند.\",\"P2\":\"پیام شما رسید و فوراً به همکاران ما اطلاع داده شد. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.\",\"other\":\"پیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند.\",\"fallback\":\"پیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.\"};\nconst a3 = $json.error ? null : $json;\nconst pr = a3 && a3.priority;\nconst text = pr === 'P1' ? r.P1 : pr === 'P2' ? r.P2 : pr ? r.other : r.fallback;\nconst s = $('Save').first().json;\nreturn [{ json: { text, priority: pr || null, conversation_id: s.conversation_id, request_id: a3 && a3.request_id || null } }];"
+        "jsCode": "const r = {\"P1\":\"کلینیک ارتوپدی سرو:\\nلطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید. همکاران کلینیک هم همین الان مطلع شدند.\",\"P2\":\"کلینیک ارتوپدی سرو:\\nپیام شما رسید و فوراً به همکاران ما اطلاع داده شد. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.\",\"other\":\"کلینیک ارتوپدی سرو:\\nپیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند.\",\"fallback\":\"کلینیک ارتوپدی سرو:\\nپیام شما رسید. همکاران پذیرش به‌زودی پاسخ می‌دهند. در شرایط اورژانسی با ۱۱۵ تماس بگیرید.\"};\nconst a3 = $json.error ? null : $json;\nconst pr = a3 && a3.priority;\nconst text = pr === 'P1' ? r.P1 : pr === 'P2' ? r.P2 : pr ? r.other : r.fallback;\nconst s = $('Save').first().json;\nreturn [{ json: { text, priority: pr || null, conversation_id: s.conversation_id, request_id: a3 && a3.request_id || null } }];"
       }
     },
     {

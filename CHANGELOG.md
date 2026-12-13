@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13
+- Panel: grouped colour menu with counts; new pages for call-backs, approvals, patients (list and file), conversations, calls, post-op follow-up, 30-day report and staff-alert preview; inbox filters (urgent, mine); page headers with colour; "next step" line on the request page. Public scripted demo of the Telegram staff alert at `/demo/alerts` (no real Telegram, Mari: a demo link is enough for now).
+- A2: every automatic reply now starts with «کلینیک ارتوپدی سرو»; the `CLINIC-TEST` gate stays. 13 fake-webhook tests pass after redeploy.
+- A3 checked: OpenRouter answers "Payment required", Groq takes over automatically (dry run, 1.8 s).
+
 ## 2026-12-12
 - A2 Instagram test version: n8n workflow `mango · clinic · a2-instagram` (check `X-Zernio-Signature`, drop everything without the test phrase, store event, call A3, fixed safe reply through Zernio, log reply). Zernio webhook registered for account `mango.rope`. 13 signed fake-webhook tests pass (bad signature 401, other account/outgoing/no phrase ignored, duplicate once, chest pain → P1 and "call 115"). Not yet tested with a real DM.
 - Panel v2 stage 2 (part 1, look and demo): sidebar layout in a calm light style; inbox page rewritten as cards grouped "needs attention now" / the rest / call-backs, each with a plain "what to do" line; "agents" renamed "assistants" without A1–A6 codes; new public page `/demo` (no login, no database): scripted call simulator with 4 fictional scenarios (booking, danger sign P1 with no booking, dropped call becomes a call-back, caller asks for a human) next to a live "what reception sees" board, plus an editable monthly cost estimate for the business owner. Image prompts in `docs/design/image-prompts.md`; images go to `panel/public/images/`.

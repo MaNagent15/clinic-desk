@@ -22,7 +22,7 @@ Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) a
 
 **Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
 
-**PAUSED 2026-12-12 at Mari's request: wait for "continue" («ادامه بده») before doing anything below.**
+**2026-12-13:** Mari resumed for: menu and pages, colour, Telegram demo link (real bot not needed), clinic name in replies, provider fallback. All done. Items 2 and 4 below are answered. Item 1 (A3 rule gap) is still open and still recommended first; item 3 (hallux valgus) still waits for Mari.
 
 Open items, in the order Mari should decide:
 1. **A3 safety gap (recommended first):** `a3-triage/rules.js` misses «درد شدید قفسه سینه دارم», «درد شدید در قفسه سینه», «قفسه سینه‌ام درد می‌کند» (only the exact phrase «درد قفسه سینه» hits). A live test message was P1 only because of the LLM, rule_hits was empty. Fix = match "pain" and "chest" words near each other, keep negation, rerun the 40 cases, redeploy A3. Needs Mari's OK.

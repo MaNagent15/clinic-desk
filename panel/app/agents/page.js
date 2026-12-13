@@ -1,6 +1,7 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { setAgent, setAutoConfirm } from '@/lib/actions.js';
+import { PageHead } from '../ui.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ export default async function AgentsPage() {
   const a4 = rows.find(r => r.agent === 'a4');
   return (
     <>
-      <h1>دستیارها</h1>
+      <PageHead icon="🤖" title="دستیارها" />
       <p className="sub">خاموش یعنی پیام‌ها ثبت می‌شوند ولی پاسخ خودکار داده نمی‌شود و همکاران در صف می‌بینند.{!canEdit && ' تغییر کلیدها فقط برای مدیر است.'}</p>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table>

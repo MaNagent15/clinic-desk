@@ -5,6 +5,7 @@ import { logout } from '@/lib/actions.js';
 import { ROLE_LABEL } from '@/lib/format.js';
 import Live from './Live.js';
 import Nav from './Nav.js';
+import { db } from '@/lib/db.js';
 
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
 
@@ -16,6 +17,10 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const me = await currentStaff();
+  const counts = me ? (await db.query(`SELECT
+    (SELECT count(*) FROM queue WHERE priority IN ('P1','P2')) AS urgent,
+    (SELECT count(*) FROM callbacks WHERE status = 'open') AS callbacks,
+    (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.status = 'proposed' AND s.starts_at > now()) AS proposed`)).rows[0] : null;
   return (
     <html lang="fa" dir="rtl">
       <body className={font.className}>
@@ -26,7 +31,7 @@ export default async function RootLayout({ children }) {
                 <img className="brand-mark" src="/images/logo.png" alt="" />
                 <span>کلینیک ارتوپدی سرو<small>نسخه‌ی نمایشی · داده‌ی خیالی</small></span>
               </div>
-              <Nav />
+              <Nav counts={{ urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed) }} />
               <div className="who nav-gap">
                 <b>{me.name}</b>{ROLE_LABEL[me.role]}
                 <form action={logout}><button type="submit">خروج</button></form>

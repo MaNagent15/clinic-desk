@@ -66,7 +66,7 @@ export default async function RequestPage({ params, searchParams }) {
 
   return (
     <>
-      <p className="small"><a href="/">← صف</a></p>
+      <p className="small"><a href="/">← صندوق ورودی</a></p>
       <h1>
         <span className={'badge ' + r.priority}>{r.priority} · {PRIORITY_LABEL[r.priority]}</span>{' '}
         {r.first_name ? `${r.first_name} ${r.last_name || ''}` : 'فرستنده‌ی ناشناس'}
@@ -81,6 +81,18 @@ export default async function RequestPage({ params, searchParams }) {
           <form action={takeRequest.bind(null, id)}><input type="hidden" name="force" value="1" /><button type="submit">برداشتن به هر حال</button></form>
         </div>
       ) : error && <div className="alert">{ERRORS[error] || error}</div>}
+
+      {open && (
+        <div className={'next ' + r.priority}>
+          <b>قدم بعدی:</b>{' '}
+          {r.priority === 'P1' ? 'همین الان با بیمار تماس بگیرید و درخواست را بردارید.'
+            : !r.assigned_to_name ? 'اول «برداشتن این درخواست» را بزنید.'
+            : hasBooking ? 'نوبت را در کادر «نوبت‌ها» تأیید کنید و درخواست را ببندید.'
+            : a4 && a4.status !== 'none' ? 'یکی از وقت‌های پیشنهادی را انتخاب کنید.'
+            : r.type === 'cancel' ? 'نوبت را لغو کنید و درخواست را ببندید.'
+            : 'جواب بیمار را بدهید و درخواست را ببندید.'}
+        </div>
+      )}
 
       <div className="grid">
         <div>
@@ -172,10 +184,10 @@ export default async function RequestPage({ params, searchParams }) {
             {callbacks.map(c => <p key={c.id} className="small" style={{ margin: 0 }}>تماس برگشتی: {dateTime(c.due_at)} · {c.status === 'open' ? 'باز' : c.status === 'done' ? 'انجام شد' : 'جواب نداد'}{c.attempts > 0 && ` · ${c.attempts} بار بی‌پاسخ`}</p>)}
           </div>
 
-          <div className="card">
-            <h2>تغییر اولویت</h2>
+          <details className="card fold">
+            <summary>تغییر اولویت</summary>
             <PriorityForm requestId={id} current={r.priority} />
-          </div>
+          </details>
 
           <div className="card">
             <h2>بیمار</h2>

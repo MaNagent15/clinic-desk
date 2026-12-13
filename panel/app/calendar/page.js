@@ -2,6 +2,7 @@ import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { confirmAppt, cancelAppt } from '@/lib/actions.js';
 import CancelBox from '../CancelBox.js';
+import { PageHead } from '../ui.js';
 import { dateLong, time, tehranDay, faNum, APPT_TYPE_LABEL, APPT_STATUS_LABEL, ROLE_LABEL } from '@/lib/format.js';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,7 @@ export default async function CalendarPage({ searchParams }) {
 
   return (
     <>
-      <h1>تقویم نوبت‌ها</h1>
+      <PageHead icon="📅" tone="blue" title="تقویم نوبت‌ها" />
       <p className="sub">{dateLong(day + 'T12:00:00Z')}{pending.n > 0 && <> · <b>{faNum(pending.n)}</b> نوبت پیشنهادی منتظر تأیید</>}</p>
       <div className="days">
         <a className="btn" href={`/calendar?day=${shiftDay(day, 1)}`}>روز بعد ←</a>
