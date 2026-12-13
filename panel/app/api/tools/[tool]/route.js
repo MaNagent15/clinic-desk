@@ -27,11 +27,11 @@ const tools = {
   // date of birth matches too (verified: true). Otherwise the assistant asks for the date of birth.
   async lookup_patient(b) {
     let rows;
-    const cols = `id, first_name, last_name, language, to_char(date_of_birth, 'YYYY-MM-DD') AS dob`;
+    const cols = `id, first_name, last_name, first_name_en, last_name_en, language, to_char(date_of_birth, 'YYYY-MM-DD') AS dob`;
     if (b.phone) ({ rows } = await db.query(`SELECT ${cols} FROM patients WHERE phone = $1`, [b.phone]));
     else if (b.name && b.date_of_birth) ({ rows } = await db.query(
       `SELECT ${cols} FROM patients
-       WHERE lower(first_name || ' ' || last_name) = lower($1) AND date_of_birth = $2::date`, [b.name.trim(), b.date_of_birth]));
+       WHERE lower($1) IN (lower(first_name || ' ' || last_name), lower(first_name_en || ' ' || last_name_en)) AND date_of_birth = $2::date`, [b.name.trim(), b.date_of_birth]));
     else return bad('phone, or name + date_of_birth, is required');
     const p = rows[0];
     if (!p) return Response.json({ found: false });
@@ -65,13 +65,13 @@ const tools = {
     if (!patientId && b.patient && b.patient.phone) {
       const p = b.patient;
       const { rows: have } = await db.query(
-        `SELECT id, first_name, last_name, to_char(date_of_birth, 'YYYY-MM-DD') AS dob FROM patients WHERE phone = $1`, [p.phone]);
+        `SELECT id, first_name, last_name, first_name_en, last_name_en, to_char(date_of_birth, 'YYYY-MM-DD') AS dob FROM patients WHERE phone = $1`, [p.phone]);
       const ex = have[0];
       if (ex) {
         // The phone is already on a record. A different name or date of birth (a parent calling for a child, a wrong
         // number, a made-up story) never books on that record: staff call back instead.
-        const differs = (given, known) => !!given && !!known && norm(given) !== norm(known);
-        if (differs(p.first_name, ex.first_name) || differs(p.last_name, ex.last_name)
+        const differs = (given, known, latin) => !!given && !!known && norm(given) !== norm(known) && (!latin || norm(given) !== norm(latin));
+        if (differs(p.first_name, ex.first_name, ex.first_name_en) || differs(p.last_name, ex.last_name, ex.last_name_en)
             || (p.date_of_birth && ex.dob && String(p.date_of_birth).slice(0, 10) !== ex.dob)) {
           const cb = await createCallback(db, {
             phone: p.phone, reason: 'نام یا تاریخ تولد با پرونده‌ی این شماره نمی‌خواند؛ نوبت ثبت نشد',

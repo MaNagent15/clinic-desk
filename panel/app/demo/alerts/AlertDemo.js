@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { AlertBubble } from '../../TelegramMock.js';
 
 const SAMPLES = [
-  { priority: 'P1', name: 'Kian Rezaei', summary: 'درد قفسه سینه و تنگی نفس، دو روز بعد از عمل', button: '🚨 پیام خطر از اینستاگرام' },
-  { priority: 'P2', name: 'Parisa Nouri', summary: 'تب و قرمزی زخم، روز چهارم بعد از تعویض زانو', button: '🌡️ تب بعد از عمل' },
+  { priority: 'P1', name: 'کیان رضایی', summary: 'درد قفسه سینه و تنگی نفس، دو روز بعد از عمل', button: '🚨 پیام خطر از اینستاگرام' },
+  { priority: 'P2', name: 'پریسا نوری', summary: 'تب و قرمزی زخم، روز چهارم بعد از تعویض زانو', button: '🌡️ تب بعد از عمل' },
 ];
 
 export default function AlertDemo() {

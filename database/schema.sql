@@ -52,7 +52,9 @@ CREATE TABLE agent_settings (
 CREATE TABLE patients (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   first_name text,
-  last_name text,
+  last_name text,                       -- names as shown in the Persian panel
+  first_name_en text,                   -- Latin spelling, for the English panel
+  last_name_en text,
   date_of_birth date,
   phone text UNIQUE,                    -- E.164, e.g. +989121234567
   instagram_username text UNIQUE,
