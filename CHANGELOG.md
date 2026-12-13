@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- A3 live run after the fix: 40 cases, 0 P1/P2 missed (one network error rerun), no over-triage (`a3-triage/tests/results-2026-12-13.md`).
 - A3 rule gap fixed and published: "pain" and "chest" near each other in either order («درد شدید در قفسه سینه»، «قفسه سینه‌ام درد می‌کند»), more breathing phrasings, near rules for bleeding, calf and wound, «‌ام» endings; negations kept. Offline: 20 new phrase tests pass, rules alone catch 17/20 P1/P2 cases (was 14/20), still 1 false hit.
 - Foot surgeon Dr. A. Mehrvar and procedure "hallux valgus correction" added (seed, `database/migrations/002_foot_surgeon.sql` run on Coolify, 129 future slots). Draft answers waiting for approval in `docs/content/answers-draft.md` (not live).
 - Panel: work-map guide beside every staff page; broken demo banner image replaced by a gradient (new image prompt: `demo-banner.png`); patient names in Latin script on demo pages. Two languages and the A7 wellness advisor added to the plan.
