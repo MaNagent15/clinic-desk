@@ -7,7 +7,7 @@ Used for seed data, prompts and the demo. Every name here is invented.
 - Languages: Persian first, English second
 - Work week: Saturday–Thursday; Thursday half day; Friday closed
 - Hours (placeholder until Mari decides): Saturday–Wednesday 09:00–17:00 with lunch 13:00–14:00; Thursday 09:00–13:00. Phone agent answers 24/7.
-- Providers: Dr. A. Rahimi (knee, hip), Dr. L. Sadeghi (shoulder, hand), N. Bahrami (physiotherapist)
+- Providers: Dr. A. Rahimi (knee, hip), Dr. L. Sadeghi (shoulder, hand), Dr. A. Mehrvar «دکتر ا. مهرور» (orthopaedic surgeon: foot, ankle; added at Mari's request), N. Bahrami (physiotherapist)
 - Staff: S. Javadi (front desk), M. Tavakoli (admin)
 - Urgent slots: 2 per surgeon per day, held for P2 until 12:00 (Thursday 11:00), then released
 - Emergency number: 115
@@ -28,6 +28,7 @@ Used for seed data, prompts and the demo. Every name here is invented.
 - ACL reconstruction
 - Total knee replacement
 - Rotator cuff repair
+- Hallux valgus correction (Dr. Mehrvar; no care plan yet, needs a surgeon-approved text)
 
 ## Seed size
 

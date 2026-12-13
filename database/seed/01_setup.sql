@@ -4,6 +4,7 @@
 INSERT INTO staff (name, role, areas) VALUES
   ('Dr. A. Rahimi',  'surgeon',    '{knee,hip}'),
   ('Dr. L. Sadeghi', 'surgeon',    '{shoulder,hand}'),
+  ('Dr. A. Mehrvar', 'surgeon',    '{foot,ankle}'),
   ('N. Bahrami',     'physio',     '{knee,hip,shoulder,hand}'),
   ('S. Javadi',      'front_desk', '{}'),
   ('M. Tavakoli',    'admin',      '{}');
@@ -18,7 +19,8 @@ INSERT INTO appointment_types (id, name, minutes, provider_role) VALUES
 INSERT INTO procedures (id, name) VALUES
   ('acl_reconstruction',     'ACL reconstruction'),
   ('total_knee_replacement', 'Total knee replacement'),
-  ('rotator_cuff_repair',    'Rotator cuff repair');
+  ('rotator_cuff_repair',    'Rotator cuff repair'),
+  ('hallux_valgus',          'Hallux valgus correction');
 
 -- Copied from a5-followup/care-plans/acl-reconstruction.json (the source of truth).
 -- Demo content, not clinically checked. The other two plans come in step 6.

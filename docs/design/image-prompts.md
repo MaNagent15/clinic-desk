@@ -15,6 +15,7 @@ Rules: no text inside any image (we add Persian text in code). Fictional people 
 | 4 | `empty-phone.png` | 600x400 | transparent | A quiet desk phone with a small sleeping moon and a soft sound wave that is flat. Feeling: "no call right now". |
 | 5 | `empty-calendar.png` | 600x400 | transparent | A clean wall calendar page with one highlighted day and a small plant beside it. Feeling: "free time available". |
 | 6 | `avatar-1.png` ... `avatar-6.png` | 256x256 each | transparent | Six different friendly flat avatar busts, head and shoulders, varied genders, ages and hair, simple faces, pastel clothing in greens, blues and warm sand. Make them as six separate images with the same style. |
+| 9 | `demo-banner.png` | 480x360 | transparent | A single smartphone standing upright, seen from the front, with a soft sage-green sound wave on its screen and one round speech bubble beside it, a few small leaves. No hands, no people, no text. The whole object stays inside the frame with a clear margin on all sides. Replaces `demo-hero.jpg`. |
 | 7 | `demo-hero.jpg` | 1600x900 | soft gradient | A hand holding a smartphone showing an abstract green sound wave and a speech bubble with no text, on a pale green background with soft light, space on the left third for a headline. |
 | 8 | `share-card.jpg` | 1200x630 | soft gradient | A wide banner: phone, calendar and chat bubbles connected by thin green lines on a pale background, centred composition, empty space in the middle for a title. |
 

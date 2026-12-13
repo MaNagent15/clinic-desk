@@ -22,6 +22,8 @@ Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) a
 
 **Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
 
+**2026-12-13 (later):** A3 rule gap (item 1) fixed and published. Dr. Mehrvar and hallux valgus added; answers in `docs/content/answers-draft.md` wait for approval, then build `knowledge_items` and the A2 matching step. Mari to generate `demo-banner.png`. Asked to propose later: two languages (fa/en) and the A7 wellness advisor (see `docs/panel-v2-plan.md`).
+
 **2026-12-13:** Mari resumed for: menu and pages, colour, Telegram demo link (real bot not needed), clinic name in replies, provider fallback. All done. Items 2 and 4 below are answered. Item 1 (A3 rule gap) is still open and still recommended first; item 3 (hallux valgus) still waits for Mari.
 
 Open items, in the order Mari should decide:

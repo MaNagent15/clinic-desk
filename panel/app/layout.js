@@ -5,6 +5,7 @@ import { logout } from '@/lib/actions.js';
 import { ROLE_LABEL } from '@/lib/format.js';
 import Live from './Live.js';
 import Nav from './Nav.js';
+import Guide from './Guide.js';
 import { db } from '@/lib/db.js';
 
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
@@ -39,7 +40,7 @@ export default async function RootLayout({ children }) {
             </aside>
             <div className="content">
               <Live />
-              <main>{children}</main>
+              <div className="page-row"><main>{children}</main><Guide /></div>
             </div>
           </div>
         ) : (

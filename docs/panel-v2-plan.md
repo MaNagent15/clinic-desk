@@ -188,3 +188,12 @@ Coolify deploy, real SMS sending, billing, electronic prescriptions, insurance.
 - Instagram tests with fake webhooks: wrong signature rejected, same message twice → one reply, keyword plus "fever after surgery" → danger reply and not the keyword reply, ي/ك spelling matches, unapproved medical question → staff.
 - `database/checks.sql` after each migration, first on PGlite, then on Coolify.
 - Every button clicked in a browser, desktop and mobile, with screenshots for Mari. Stories: Parisa, Kian (must end with one appointment), Leila, Ali.
+
+## Added 2026-12-13 (planned, not built; proposal to be discussed)
+
+### Two languages
+The panel will have a Persian and an English version. All UI text moves into one dictionary per language, with right-to-left and left-to-right layouts and Jalali or Gregorian dates. Patient names are shown in Latin script.
+
+### Online wellness advisor (A7)
+Mari's request: an advisor for nutrition, health and exercise, personal to each patient, before and after surgery or for knee problems, with an agent linked to the patient file and a monthly progress report.
+Limit that applies: agents give no medical advice. So A7 may only deliver plans that a clinician wrote or approved for that patient, collect what the patient reports, and pass anything else to staff. Danger signs go to the A3 rules first.

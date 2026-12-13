@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-13
+- A3 rule gap fixed and published: "pain" and "chest" near each other in either order («درد شدید در قفسه سینه»، «قفسه سینه‌ام درد می‌کند»), more breathing phrasings, near rules for bleeding, calf and wound, «‌ام» endings; negations kept. Offline: 20 new phrase tests pass, rules alone catch 17/20 P1/P2 cases (was 14/20), still 1 false hit.
+- Foot surgeon Dr. A. Mehrvar and procedure "hallux valgus correction" added (seed, `database/migrations/002_foot_surgeon.sql` run on Coolify, 129 future slots). Draft answers waiting for approval in `docs/content/answers-draft.md` (not live).
+- Panel: work-map guide beside every staff page; broken demo banner image replaced by a gradient (new image prompt: `demo-banner.png`); patient names in Latin script on demo pages. Two languages and the A7 wellness advisor added to the plan.
 - Panel: grouped colour menu with counts; new pages for call-backs, approvals, patients (list and file), conversations, calls, post-op follow-up, 30-day report and staff-alert preview; inbox filters (urgent, mine); page headers with colour; "next step" line on the request page. Public scripted demo of the Telegram staff alert at `/demo/alerts` (no real Telegram, Mari: a demo link is enough for now).
 - A2: every automatic reply now starts with «کلینیک ارتوپدی سرو»; the `CLINIC-TEST` gate stays. 13 fake-webhook tests pass after redeploy.
 - A3 checked: OpenRouter answers "Payment required", Groq takes over automatically (dry run, 1.8 s).

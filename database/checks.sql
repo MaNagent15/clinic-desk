@@ -14,7 +14,7 @@ BEGIN
   IF n <> 20 THEN RAISE EXCEPTION 'expected 20 patients, found %', n; END IF;
 
   SELECT count(*) INTO n FROM staff WHERE role IN ('surgeon','physio');
-  IF n <> 3 THEN RAISE EXCEPTION 'expected 3 providers, found %', n; END IF;
+  IF n <> 4 THEN RAISE EXCEPTION 'expected 4 providers, found %', n; END IF;
 
   SELECT count(*) INTO n FROM patient_care WHERE status <> 'completed';
   IF n < 3 THEN RAISE EXCEPTION 'expected some active care plans, found %', n; END IF;
