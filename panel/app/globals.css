@@ -298,5 +298,6 @@ details.fold summary { cursor: pointer; font-weight: 700; } details.fold[open] s
 .side .nav a { padding: 4px 8px; } .side .nav .ic { width: 26px; height: 26px; } .nav-title { padding-top: 6px; }
 .sound-toggle { inset-inline-end: 24px; }
 /* Demo banner: a soft gradient, plus demo-banner.png on the free side when the file exists */
-.demo-head.hero { background: url('/images/demo-banner.png') left 24px center / auto 92% no-repeat, linear-gradient(to left, #fff, #e2f1eb); min-height: 130px; align-items: center; padding-inline-end: 22px; }
+.demo-head.hero { background: url('/images/demo-banner.png') left 12px center / auto 100% no-repeat, linear-gradient(to left, #fff, #e2f1eb); min-height: 190px; align-items: center; padding-inline-end: 22px; }
 .demo-head.hero > div { max-width: 640px; }
+@media (max-width: 700px) { .demo-head.hero { background-image: linear-gradient(to left, #fff, #e2f1eb); min-height: 0; } }

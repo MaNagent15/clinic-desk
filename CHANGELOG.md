@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Demo banner image (`demo-banner.png`, from Mari) wired into both demo pages.
 - Persian panel shows patient names in Persian; Latin spelling kept in `first_name_en`/`last_name_en` for the English panel (`database/migrations/003_persian_names.sql`, run on Coolify). The phone tools accept either spelling.
 - A3 live run after the fix: 40 cases, 0 P1/P2 missed (one network error rerun), no over-triage (`a3-triage/tests/results-2026-12-13.md`).
 - A3 rule gap fixed and published: "pain" and "chest" near each other in either order («درد شدید در قفسه سینه»، «قفسه سینه‌ام درد می‌کند»), more breathing phrasings, near rules for bleeding, calf and wound, «‌ام» endings; negations kept. Offline: 20 new phrase tests pass, rules alone catch 17/20 P1/P2 cases (was 14/20), still 1 false hit.
