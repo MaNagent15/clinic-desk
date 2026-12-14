@@ -7,6 +7,7 @@
   "a3_url_env": "A3_WEBHOOK_URL",
   "test_phrase_regex": "^\\s*clinic[\\s_-]*test[\\s:,.\\-]*",
   "require_test_phrase": true,
+  "clinic_prefix": "کلینیک ارتوپدی سرو:\n",
   "postgres_credential": {
     "id": "rQKlJCOBBm69PJV3",
     "name": "Postgres clinic"

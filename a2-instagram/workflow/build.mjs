@@ -11,6 +11,8 @@ const read = p => readFileSync(join(here, p), 'utf8');
 export function buildWorkflow() {
   const config = JSON.parse(read('config.json'));
   const hmacJs = read('hmac.js').replace(/^if \(typeof module.*$/m, '');
+  const matchJs = read('match.js').replace(/^if \(typeof module.*$/m, '');
+  const answers = Object.fromEntries(JSON.parse(read('../answers.json')).answers.map(a => [a.id, a.text]));
 
   const verify = `
 ${hmacJs}
@@ -85,10 +87,15 @@ WHERE id = (SELECT NULLIF(j->>'conversation_id', '')::uuid FROM inp)
 RETURNING id;`;
 
   const pickReply = `
+${matchJs}
+const answers = ${JSON.stringify(answers)};
 const r = ${JSON.stringify(config.replies)};
 const a3 = $json.error ? null : $json;
 const pr = a3 && a3.priority;
-const text = pr === 'P1' ? r.P1 : pr === 'P2' ? r.P2 : pr ? r.other : r.fallback;
+// Approved answers only for calm questions; danger signs always get the fixed safety reply.
+const found = pr ? matchAnswers($('Gate').first().json.text, a3.type, pr) : [];
+const info = found.length ? ${JSON.stringify(config.clinic_prefix)} + found.map(id => answers[id]).join('\\n\\n') : null;
+const text = pr === 'P1' ? r.P1 : pr === 'P2' ? r.P2 : info || (pr ? r.other : r.fallback);
 const s = $('Save').first().json;
 return [{ json: { text, priority: pr || null, conversation_id: s.conversation_id, request_id: a3 && a3.request_id || null } }];`;
 

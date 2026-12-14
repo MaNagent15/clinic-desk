@@ -1,7 +1,7 @@
-# Draft answers for the Instagram assistant (waiting for approval)
+# Answers for the Instagram assistant (approved for the demo, 2026-12-13)
 
-**Nothing here is live.** The assistant will use an answer only after a name and a date are written in "Approved by".
-Text marked [..] must be filled in by the surgeon. Claude does not invent durations, prices, recovery times or medical advice.
+**Live for the demo only.** Mari approved these on 2026-12-13. The live wording is in `a2-instagram/answers.json`; lines with [..] below went live without any number ("the doctor tells you at the visit" / "reception will call you").
+A real clinic must give its own answers, approved by its surgeon. Nothing medical is invented.
 
 | # | Patient asks | Draft answer (Persian) | Approved by | Date |
 |---|---|---|---|---|

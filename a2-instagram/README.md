@@ -4,6 +4,8 @@
 
 **Status:** test version live in n8n (2026-12-12), id `2UfaHR5ocY2A7qtm`. It only handles messages that start with the test phrase `CLINIC-TEST`; everything else is dropped before anything is stored or answered (the connected account `mango.rope` also receives real DMs). Replies are fixed texts, no medical advice: P1 → "call 115", P2 → "team informed", other → "received". Test link: `https://ig.me/m/mango.rope`.
 
+Approved answers (demo): `answers.json`, matched by `workflow/match.js` (tests `tests/match.test.mjs`). Used only when A3 says P3/P4 and the type is question, new appointment or other; hallux valgus answers need the word in the message; anything else gets the fixed "received" reply and stays in the inbox. After editing answers: `node a2-instagram/workflow/deploy.mjs`.
+
 Files: `workflow/build.mjs` (builds the n8n JSON), `workflow/deploy.mjs` (publishes it, fills secrets inside n8n only), `workflow/register-webhook.mjs` (registers the Zernio webhook, event `message.received`, this account only), `workflow/hmac.js` (HMAC-SHA256 in plain JS for the Code node), `tests/hmac.test.mjs`, `tests/fake-webhooks.mjs` (13 signed fake webhooks against the live workflow, cleans up after itself). n8n keeps no data of successful runs. To go live for everyone: set `require_test_phrase` to false in `workflow/config.json` and redeploy, only after the real clinic account is used.
 
 

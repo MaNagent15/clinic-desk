@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- A2 answers approved questions in DMs (demo content approved by Mari): hallux valgus (what, who, operation, recovery, what to bring, cost) and how to book. Danger signs still come first; no numbers invented. 11 matching tests and 15 live fake-webhook tests pass.
 - Demo banner image (`demo-banner.png`, from Mari) wired into both demo pages.
 - Persian panel shows patient names in Persian; Latin spelling kept in `first_name_en`/`last_name_en` for the English panel (`database/migrations/003_persian_names.sql`, run on Coolify). The phone tools accept either spelling.
 - A3 live run after the fix: 40 cases, 0 P1/P2 missed (one network error rerun), no over-triage (`a3-triage/tests/results-2026-12-13.md`).

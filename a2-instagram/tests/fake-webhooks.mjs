@@ -49,6 +49,11 @@ check('danger message → P1', pr && pr.priority === 'P1', JSON.stringify(pr));
 const out = (await db.query("SELECT text FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.direction='outgoing' ORDER BY sent_at DESC LIMIT 1", [conv])).rows[0];
 check('reply to danger message says call 115', out && out.text.includes('۱۱۵'), out ? '' : '(no reply logged)');
 
+check('hallux question → 200', (await post(msg('CLINIC-TEST عمل هالوکس والگوس چطور انجام میشه؟'))) === 200);
+await wait(15000);
+const ans = (await db.query("SELECT text FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.direction='outgoing' ORDER BY sent_at DESC LIMIT 1", [conv])).rows[0];
+check('hallux question → approved answer with clinic name', ans && ans.text.startsWith('کلینیک ارتوپدی سرو') && ans.text.includes('شدت انحراف'), ans ? '' : '(no reply logged)');
+
 // cleanup of our fake rows
 await db.query(`WITH c AS (SELECT id, patient_id FROM conversations WHERE external_ref = $1),
  e AS (SELECT id FROM events WHERE conversation_id IN (SELECT id FROM c)),
