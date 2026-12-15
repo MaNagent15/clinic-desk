@@ -22,6 +22,8 @@ Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) a
 
 **Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
 
+**2026-12-14:** A2 rebuilt (chat session gate, name once, step-by-step booking request, AI Agent answer for general questions, address and hours, faster A3) and three paused Zernio comment automations. See CHANGELOG 2026-12-14. Open: Mari switches the comment automations on in Zernio (choose a test post first); decide `gate_mode` `session` or `open`; public `/demo` deploy needs the site address and OK for a new Coolify app; real clinic text replaces demo answers; clinician review of the AI answer prompt before any real use.
+
 **2026-12-13 (evening):** approved hallux valgus and booking answers are live in A2 (demo only, `a2-instagram/answers.json`). Later: move them to a `knowledge_items` table with an edit page; a real clinic supplies its own text.
 
 **2026-12-13 (later):** A3 rule gap (item 1) fixed and published. Dr. Mehrvar and hallux valgus added; answers in `docs/content/answers-draft.md` wait for approval, then build `knowledge_items` and the A2 matching step. Mari to generate `demo-banner.png`. Asked to propose later: two languages (fa/en) and the A7 wellness advisor (see `docs/panel-v2-plan.md`).

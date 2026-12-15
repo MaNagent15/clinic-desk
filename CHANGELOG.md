@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-14
+- A2 Instagram rebuilt (all tests pass: 27 offline, 20 live fake-webhook checks):
+  - **Chat session instead of a phrase on every message.** A chat opens with `CLINIC-TEST` and stays open for 24 hours while the person keeps writing (`gate_mode: "session"` in `a2-instagram/workflow/config.json`; `"open"` takes every DM). A hidden right-to-left mark in front of the phrase no longer blocks it.
+  - **«کلینیک ارتوپدی سرو» only in the first reply** of a chat session.
+  - **Booking requests step by step:** full name, birth date (Jalali or Gregorian), phone, then «اطلاعات شما ثبت شد…». Wrong answer is asked again once, then handed to staff. Answers are saved to the patient record, one request and one call-back are created for staff, the answers themselves make no extra requests. Danger signs in the middle still get the 115 reply. Logic and tests: `a2-instagram/workflow/flow.js`, `tests/flow.test.mjs`.
+  - **General questions** (for example «زانو درد دارم») go to an n8n AI Agent node (Groq `openai/gpt-oss-20b`). The prompt forbids diagnosis, medicines, exercises and treatments; the answer is checked again in code (whole-word block list) and always gets the line «برای بررسی دقیق، لازم است دکتر شما را ویزیت کند…» plus the hint to write «نوبت». If the check fails, the normal "message received" reply is sent. Only for types question/other/new_appointment with priority P3/P4.
+  - New approved answers: address and opening hours (made-up demo values, marked as samples in the reply). The old fixed booking answer was replaced by the steps above.
+  - **Faster:** A3 now tries Groq first (OpenRouter had no credit and added 1–5 s): triage 2–3 s instead of 2–7 s. Answers to booking questions skip triage (about 1.2 s total).
+- Zernio comment automations created **paused**: `clinic · comment · hallux`, `· booking`, `· address and hours` (`a2-instagram/workflow/comment-automations.mjs`). Public reply: «لطفاً دایرکت خودتون رو چک بفرمایید» plus a request to follow the page. DM text uses the approved answers and asks to continue in DM with `CLINIC-TEST نوبت`. Mari switches them on in Zernio.
+- Panel: conversations show «اینستاگرام (Direct)».
+
 ## 2026-12-13
 - A2 answers approved questions in DMs (demo content approved by Mari): hallux valgus (what, who, operation, recovery, what to bring, cost) and how to book. Danger signs still come first; no numbers invented. 11 matching tests and 15 live fake-webhook tests pass.
 - Demo banner image (`demo-banner.png`, from Mari) wired into both demo pages.

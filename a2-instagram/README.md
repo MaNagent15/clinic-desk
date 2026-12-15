@@ -25,6 +25,14 @@ Files: `workflow/build.mjs` (builds the n8n JSON), `workflow/deploy.mjs` (publis
 5. Send to A3. P1/P2 → fixed safe reply + A6. Otherwise reply with A3's `suggested_reply` or A4 slot options.
 6. Send: `POST /messages` (v2) with `conversationId`, or v1 `POST /inbox/conversations/{id}/messages` with `{accountId, message}`.
 
+## How the workflow works now (2026-12-14)
+`Parse` → `Lookup` (is this chat open? last assistant messages, patient) → `Gate` → `Save` → `Flow state` → (`A3` unless the message answers an open booking question) → `Plan reply` (approved answers, booking steps, safety replies) → `AI answer` (n8n AI Agent, only for general questions) → `Finish AI` (code check) → `Apply` (patient record, request, call-back) → `Send reply` → `Log reply`.
+- Gate: `gate_mode` `session` (default) = `CLINIC-TEST` opens a chat for 24 hours; `open` = every DM is taken.
+- The clinic name is added only to the first reply of a session.
+- Booking questions: name → birth date → phone → confirmation. The open question is read from the last assistant message in the chat, so no extra state table. Logic: `workflow/flow.js`.
+- Comment keywords: `workflow/comment-automations.mjs` creates paused Zernio automations; staff switch them on in Zernio.
+- Tests: `node --test a2-instagram/tests/` (offline) and `node a2-instagram/tests/fake-webhooks.mjs` (live, fake data, cleans up).
+
 ## Limits to respect
 - Meta's 24-hour window: auto replies only within 24 hours of the patient's last message. After that, staff only.
 - Instagram account must be Business (check Zernio's connecting guide for Creator).

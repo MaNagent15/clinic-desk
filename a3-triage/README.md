@@ -20,8 +20,8 @@
 ## LLM providers (in order)
 | # | Provider | Model | n8n credential |
 |---|---|---|---|
-| 1 | OpenRouter | `anthropic/claude-fable-5.2` (most accurate) | `OpenRouter` |
-| 2 | Groq | `openai/gpt-oss-120b` (fast) | `Groq account` |
+| 1 | Groq | `openai/gpt-oss-120b` (fast; first since 2026-12-14: OpenRouter had no credit and cost 1–5 s per message) | `Groq account` |
+| 2 | OpenRouter | `anthropic/claude-fable-5.2` (most accurate; move back to #1 when it has credit) | `OpenRouter` |
 | 3 | GapGPT | `claude-fable-5-2` | `GapGpt` |
 
 If one fails or times out (45 s), the next is tried. If all fail: rules only, priority at least P3, summary starts with «⚠ بررسی خودکار انجام نشد». Keys live in n8n credentials, not in this repo. Models and URLs: `workflow/config.json`.

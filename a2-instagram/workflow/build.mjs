@@ -8,10 +8,16 @@ import { dirname, join } from 'path';
 const here = dirname(fileURLToPath(import.meta.url));
 const read = p => readFileSync(join(here, p), 'utf8');
 
+import { createRequire } from 'module';
+const flowSource = () => createRequire(import.meta.url)('./flow.js');
+
 export function buildWorkflow() {
   const config = JSON.parse(read('config.json'));
   const hmacJs = read('hmac.js').replace(/^if \(typeof module.*$/m, '');
   const matchJs = read('match.js').replace(/^if \(typeof module.*$/m, '');
+  const flowJs = read('flow.js').replace(/^if \(typeof module.*$/m, '');
+  const rulesJs = readFileSync(join(here, '../../a3-triage/rules.js'), 'utf8').replace(/^if \(typeof module.*$/m, '');
+  const redFlags = readFileSync(join(here, '../../a3-triage/red-flags.json'), 'utf8');
   const answers = Object.fromEntries(JSON.parse(read('../answers.json')).answers.map(a => [a.id, a.text]));
 
   const verify = `
@@ -28,23 +34,78 @@ for (let i = 0; i < Math.max(sent.length, want.length); i++) diff |= (sent.charC
 same = same && diff === 0;
 return [{ json: { ok: same, raw: same ? raw : '' } }];`;
 
-  const gate = `
-// Only Instagram DMs to our account, and (for the test period) only messages that start with the test phrase.
-// Anything else is dropped here: nothing is stored and nobody gets a reply.
+  const parse = `
+// Only Instagram DMs to our account. The test phrase is noted here; the Gate decides below.
 let p; try { p = JSON.parse($json.raw); } catch (e) { return []; }
 const m = p.message || {};
 if (p.event !== 'message.received' || m.direction !== 'incoming' || m.platform !== 'instagram') return [];
 if (p.test || p.metadata?.standby) return [];
 if (((p.account || {}).accountId || '') !== '__ZERNIO_ACCOUNT_ID__') return [];
 let text = String(m.text || '');
-if (${config.require_test_phrase}) {
-  const re = new RegExp(${JSON.stringify(config.test_phrase_regex)}, 'i');
-  if (!re.test(text)) return [];
-  text = text.replace(re, '');
-}
+const re = new RegExp(${JSON.stringify(config.test_phrase_regex)}, 'i');
+const phrase = re.test(text.replace(/^[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]+/, ''));
+if (phrase) text = text.replace(/^[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]+/, '').replace(re, '');
 text = text.trim().slice(0, 4000);
 if (!text || !m.conversationId || !m.platformMessageId || !(m.sender || {}).id) return [];
-return [{ json: { text, conversation_id: String(m.conversationId), message_id: String(m.platformMessageId), sender_id: String(m.sender.id) } }];`;
+return [{ json: { text, has_phrase: phrase, conversation_id: String(m.conversationId), message_id: String(m.platformMessageId), sender_id: String(m.sender.id) } }];`;
+
+  const gate = `
+// gate_mode "session": a chat opens with the test phrase and stays open while the patient keeps writing (session_hours).
+// gate_mode "open": every DM is taken. Anything that does not pass is dropped: nothing is stored and nobody gets a reply.
+const g = $('Parse').first().json;
+const MODE = ${JSON.stringify(config.gate_mode)};
+if (MODE !== 'open' && !g.has_phrase && !$json.known) return [];
+return [{ json: g }];`;
+
+  const lookupSql = `
+WITH inp AS (SELECT $1::jsonb AS j),
+cv AS (SELECT c.id, c.patient_id, c.last_patient_message_at FROM conversations c, inp WHERE c.channel = 'instagram' AND c.external_ref = j->>'conversation_id')
+SELECT
+  coalesce((SELECT last_patient_message_at > now() - make_interval(hours => ${config.session_hours}) FROM cv), false) AS known,
+  (SELECT coalesce(jsonb_agg(t.text ORDER BY t.sent_at DESC), '[]'::jsonb) FROM (
+     SELECT m.text, m.sent_at FROM messages m WHERE m.conversation_id IN (SELECT id FROM cv) AND m.sender = 'agent'
+       AND m.sent_at > now() - make_interval(hours => ${config.session_hours}) ORDER BY m.sent_at DESC LIMIT 3) t) AS agent_texts,
+  (SELECT jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'dob', to_char(p.date_of_birth, 'YYYY-MM-DD'))
+     FROM patients p WHERE p.id IN (SELECT patient_id FROM cv)) AS patient;`;
+
+  const flowState = `
+const RED_FLAGS = ${redFlags.trim()};
+${rulesJs}
+${flowJs}
+const g = $('Gate').first().json;
+const L = $('Lookup').first().json;
+const isQuestion = /[?؟]/.test(g.text);
+const step = isQuestion ? null : openStep(L.agent_texts || []);
+const rules = checkRules(g.text, RED_FLAGS);
+// An answer to a booking question that shows no danger sign needs no triage: this saves about 2 seconds.
+const skip = !!step && !rules.priority && !(rules.rule_hits || []).length;
+return [{ json: { skip, step } }];`;
+
+  const planReplyJs = `
+${matchJs}
+${flowJs}
+const answers = ${JSON.stringify(answers)};
+const g = $('Gate').first().json;
+const L = $('Lookup').first().json;
+const S = $('Save').first().json;
+let a3 = null;
+try { if ($('A3').isExecuted) { const j = $('A3').first().json; if (j && !j.error && j.priority) a3 = j; } } catch (e) {}
+const found = a3 ? matchAnswers(g.text, a3.type, a3.priority) : [];
+const plan = planReply({
+  text: g.text, type: a3 && a3.type, priority: a3 && a3.priority, isQuestion: /[?؟]/.test(g.text),
+  agentTexts: L.agent_texts || [], patient: L.patient || {}, answers, replies: ${JSON.stringify(config.replies)},
+  prefix: ${JSON.stringify(config.clinic_prefix)}, found, now: new Date(),
+});
+return [{ json: { ...plan, conversation_id: S.conversation_id, patient_id: S.patient_id, event_id: S.event_id, request_id: a3 && a3.request_id || null, priority: a3 && a3.priority || null } }];`;
+
+  const finishAiJs = `
+${flowJs}
+const process_debug = ${!!process.env.A2_DEBUG};
+const plan = $('Plan reply').first().json;
+const out = $json && !$json.error ? $json.output : null;
+const fin = finishAi(plan, out);
+if (process_debug && !fin.ai_used) fin.text = 'DBG ' + JSON.stringify($json).slice(0, 400);
+return [{ json: fin }];`;
 
   const saveSql = `
 WITH inp AS (SELECT $1::jsonb AS j),
@@ -82,23 +143,48 @@ m AS (
   SELECT NULLIF(j->>'conversation_id', '')::uuid, 'outgoing', 'agent', j->>'text', NULLIF(j->>'external_id', '') FROM inp
   ON CONFLICT (external_id) DO NOTHING RETURNING id
 )
-UPDATE conversations SET status = CASE WHEN (SELECT j->>'priority' FROM inp) IN ('P1','P2') THEN 'waiting_staff' ELSE status END
+UPDATE conversations SET status = CASE WHEN (SELECT j->>'priority' FROM inp) IN ('P1','P2') OR (SELECT j->>'handoff' FROM inp) = 'true' OR (SELECT j->>'finalize' FROM inp) = 'true' THEN 'waiting_staff' ELSE status END
 WHERE id = (SELECT NULLIF(j->>'conversation_id', '')::uuid FROM inp)
 RETURNING id;`;
 
-  const pickReply = `
-${matchJs}
-const answers = ${JSON.stringify(answers)};
-const r = ${JSON.stringify(config.replies)};
-const a3 = $json.error ? null : $json;
-const pr = a3 && a3.priority;
-// Approved answers only for calm questions; danger signs always get the fixed safety reply.
-const found = pr ? matchAnswers($('Gate').first().json.text, a3.type, pr) : [];
-const info = found.length ? ${JSON.stringify(config.clinic_prefix)} + found.map(id => answers[id]).join('\\n\\n') : null;
-const text = pr === 'P1' ? r.P1 : pr === 'P2' ? r.P2 : info || (pr ? r.other : r.fallback);
-const s = $('Save').first().json;
-return [{ json: { text, priority: pr || null, conversation_id: s.conversation_id, request_id: a3 && a3.request_id || null } }];`;
+  const applySql = `
+WITH inp AS (SELECT $1::jsonb AS j),
+ev AS (UPDATE events SET triaged_at = now() FROM inp WHERE events.id = NULLIF(j->>'event_id', '')::uuid AND events.triaged_at IS NULL RETURNING events.id),
+upd AS (
+  UPDATE patients p SET
+    first_name = COALESCE(NULLIF(j->'patch'->>'first_name', ''), p.first_name),
+    last_name = COALESCE(NULLIF(j->'patch'->>'last_name', ''), p.last_name),
+    date_of_birth = COALESCE(NULLIF(j->'patch'->>'dob', '')::date, p.date_of_birth),
+    phone = CASE WHEN NULLIF(j->'patch'->>'phone', '') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM patients o WHERE o.phone = j->'patch'->>'phone' AND o.id <> p.id)
+                 THEN j->'patch'->>'phone' ELSE p.phone END
+  FROM inp WHERE p.id = NULLIF(j->>'patient_id', '')::uuid RETURNING p.id
+),
+rq AS (
+  UPDATE requests SET type = 'new_appointment', summary = left(j->>'summary', 200)
+  FROM inp WHERE j->>'finalize' = 'true' AND requests.id = (
+    SELECT r2.id FROM requests r2 WHERE r2.patient_id = NULLIF(j->>'patient_id', '')::uuid AND r2.status <> 'done'
+      AND r2.created_at > now() - interval '6 hours' AND r2.type IN ('new_appointment', 'question', 'other')
+    ORDER BY r2.created_at DESC LIMIT 1)
+  RETURNING requests.id
+),
+rn AS (
+  INSERT INTO requests (event_id, patient_id, type, priority, summary)
+  SELECT NULLIF(j->>'event_id', '')::uuid, NULLIF(j->>'patient_id', '')::uuid, CASE WHEN j->>'finalize' = 'true' THEN 'new_appointment' ELSE 'other' END, 'P3',
+         CASE WHEN j->>'finalize' = 'true' THEN left(j->>'summary', 200) ELSE 'بیمار نتوانست اطلاعات نوبت را کامل بنویسد؛ لطفاً تماس بگیرید' END
+  FROM inp WHERE (j->>'finalize' = 'true' AND NOT EXISTS (SELECT 1 FROM rq)) OR j->>'handoff' = 'true'
+  RETURNING id
+),
+cb AS (
+  INSERT INTO callbacks (request_id, patient_id, phone, reason, priority, due_at)
+  SELECT (SELECT id FROM (SELECT id FROM rq UNION ALL SELECT id FROM rn) z LIMIT 1), NULLIF(j->>'patient_id', '')::uuid,
+         j->'patch'->>'phone', 'تماس برای ثبت نوبت (اینستاگرام)', 'P3', now() + interval '4 hours'
+  FROM inp WHERE j->>'finalize' = 'true' AND coalesce(j->'patch'->>'phone', '') <> ''
+  RETURNING id
+)
+SELECT (SELECT count(*) FROM upd) AS patients_updated, (SELECT count(*) FROM cb) AS callbacks_created;`;
 
+  const aiSystem = flowSource().AI_SYSTEM;
   let x = 0;
   const pos = (dx = 220, y = 0) => [(x += dx), y];
   const code = (name, js, y = 0) => ({ name, type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(220, y), parameters: { jsCode: js.trim() } });
@@ -131,47 +217,73 @@ return [{ json: { text, priority: pr || null, conversation_id: s.conversation_id
     ifTrue('Signature OK?', '={{ $json.ok }}'),
     respond('Reject', 401, '={"error":"bad_signature"}'),
     respond('Accept', 200, '={"ok":true}'),
+    code('Parse', parse),
+    postgres('Lookup', lookupSql, `={{ [ JSON.stringify({ conversation_id: $json.conversation_id }) ] }}`),
     code('Gate', gate),
     postgres('Save', saveSql, '={{ [ JSON.stringify($json) ] }}'),
     ifTrue('New message?', '={{ !!$json.event_id }}'),
+    code('Flow state', flowState),
+    ifTrue('Skip A3?', '={{ $json.skip }}'),
     { name: 'A3', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(), onError: 'continueRegularOutput',
       parameters: {
         method: 'POST', url: '__A3_URL__', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
         sendBody: true, specifyBody: 'json',
-        jsonBody: `={{ JSON.stringify({ channel: 'instagram', text: $('Gate').first().json.text, language: 'fa', event_id: $json.event_id, patient_id: $json.patient_id, conversation_id: $json.conversation_id }) }}`,
+        jsonBody: `={{ JSON.stringify({ channel: 'instagram', text: $('Gate').first().json.text, language: 'fa', event_id: $('Save').first().json.event_id, patient_id: $('Save').first().json.patient_id, conversation_id: $('Save').first().json.conversation_id }) }}`,
         options: { timeout: 60000 },
       },
       credentials: { httpHeaderAuth: { id: '__A3_CREDENTIAL_ID__', name: config.a3_credential_name } } },
-    code('Pick reply', pickReply),
+    code('Plan reply', planReplyJs),
+    ifTrue('Needs AI?', '={{ $json.needs_ai }}'),
+    { name: 'AI answer', type: '@n8n/n8n-nodes-langchain.agent', typeVersion: 1.7, position: pos(), onError: 'continueRegularOutput',
+      parameters: { promptType: 'define', text: '={{ $json.ai_input }}', options: { systemMessage: aiSystem, maxIterations: 1 } } },
+    { name: 'Groq model', type: '@n8n/n8n-nodes-langchain.lmChatGroq', typeVersion: 1, position: [x, 220],
+      parameters: { model: config.ai_model, options: { temperature: 0.3, maxTokensToSample: 900 } },
+      credentials: { groqApi: config.groq_credential } },
+    code('Finish AI', finishAiJs),
+    code('Ready', `return [{ json: $input.first().json }];`),
+    postgres('Apply', applySql, `={{ [ JSON.stringify({ patient_id: $json.patient_id, event_id: $json.event_id, patch: $json.patch || {}, finalize: !!$json.finalize, handoff: !!$json.handoff, summary: $json.summary || '' }) ] }}`),
     { name: 'Send reply', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(), onError: 'continueRegularOutput',
       parameters: {
         method: 'POST',
         url: `={{ 'https://zernio.com/api/v1/inbox/conversations/' + encodeURIComponent($('Gate').first().json.conversation_id) + '/messages' }}`,
         authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
         sendBody: true, specifyBody: 'json',
-        jsonBody: `={{ JSON.stringify({ accountId: '__ZERNIO_ACCOUNT_ID__', message: $json.text }) }}`,
+        jsonBody: `={{ JSON.stringify({ accountId: '__ZERNIO_ACCOUNT_ID__', message: $('Ready').first().json.text }) }}`,
         options: { timeout: 15000 },
       },
       credentials: { httpHeaderAuth: { id: '__ZERNIO_CREDENTIAL_ID__', name: config.zernio_credential_name } } },
-    postgres('Log reply', logSql, `={{ [ JSON.stringify({ conversation_id: $('Pick reply').first().json.conversation_id, text: $('Pick reply').first().json.text, priority: $('Pick reply').first().json.priority, external_id: ($json.data && $json.data.messageId) || '' }) ] }}`),
+    postgres('Log reply', logSql, `={{ [ JSON.stringify({ conversation_id: $('Ready').first().json.conversation_id, text: $('Ready').first().json.text, priority: $('Ready').first().json.priority, handoff: !!$('Ready').first().json.handoff, finalize: !!$('Ready').first().json.finalize, external_id: ($json.data && $json.data.messageId) || '' }) ] }}`),
   ];
 
   const c = {};
-  const link = (from, to, out = 0) => {
-    c[from] = c[from] || { main: [] };
-    while (c[from].main.length <= out) c[from].main.push([]);
-    c[from].main[out].push({ node: to, type: 'main', index: 0 });
+  const link = (from, to, out = 0, type = 'main') => {
+    c[from] = c[from] || {};
+    c[from][type] = c[from][type] || [];
+    while (c[from][type].length <= out) c[from][type].push([]);
+    c[from][type][out].push({ node: to, type, index: 0 });
   };
   link('In', 'Verify signature');
   link('Verify signature', 'Signature OK?');
   link('Signature OK?', 'Accept', 0);
   link('Signature OK?', 'Reject', 1);
-  link('Accept', 'Gate');
+  link('Accept', 'Parse');
+  link('Parse', 'Lookup');
+  link('Lookup', 'Gate');
   link('Gate', 'Save');
   link('Save', 'New message?');
-  link('New message?', 'A3', 0);
-  link('A3', 'Pick reply');
-  link('Pick reply', 'Send reply');
+  link('New message?', 'Flow state', 0);
+  link('Flow state', 'Skip A3?');
+  link('Skip A3?', 'Plan reply', 0);
+  link('Skip A3?', 'A3', 1);
+  link('A3', 'Plan reply');
+  link('Plan reply', 'Needs AI?');
+  link('Needs AI?', 'AI answer', 0);
+  link('Needs AI?', 'Ready', 1);
+  link('AI answer', 'Finish AI');
+  link('Finish AI', 'Ready');
+  link('Groq model', 'AI answer', 0, 'ai_languageModel');
+  link('Ready', 'Apply');
+  link('Apply', 'Send reply');
   link('Send reply', 'Log reply');
 
   // Do not keep execution data of successful runs: the account has real DMs that must not be copied into n8n logs.

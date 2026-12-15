@@ -5,6 +5,7 @@ import { PageHead, Empty, Avatar, fullName, CHANNEL_ICON } from '../ui.js';
 
 export const dynamic = 'force-dynamic';
 
+const CH = { ...CHANNEL_LABEL, instagram: 'اینستاگرام (Direct)' };
 const SENDER = { patient: 'بیمار', agent: 'دستیار خودکار', staff: 'همکار' };
 
 export default async function ChatsPage({ searchParams }) {
@@ -28,12 +29,12 @@ export default async function ChatsPage({ searchParams }) {
             {list.map(c => (
               <a key={c.id} href={`/chats?id=${c.id}`} className={'chat-row' + (cur.id === c.id ? ' on' : '')}>
                 <Avatar name={fullName(c)} badge={CHANNEL_ICON[c.channel]} />
-                <span><b>{fullName(c)}</b>{c.status === 'waiting_staff' && <span className="badge P2"> منتظر همکار</span>}<small>{c.last_text}</small></span>
+                <span><b>{fullName(c)}</b> <span className="small muted">{CH[c.channel] || c.channel}</span>{c.status === 'waiting_staff' && <span className="badge P2"> منتظر همکار</span>}<small>{c.last_text}</small></span>
               </a>
             ))}
           </div>
           <div className="chat-view">
-            <div className="chat-title"><b>{fullName(cur)}</b> <span className="small muted">{CHANNEL_LABEL[cur.channel]}</span></div>
+            <div className="chat-title"><b>{fullName(cur)}</b> <span className="small muted">{CH[cur.channel] || cur.channel}</span></div>
             {messages.map((m, i) => (
               <div key={i} className={'bubble ' + (m.sender === 'patient' ? 'patient' : 'agent')}>
                 <span className="who-tag">{SENDER[m.sender]} · {dateTime(m.sent_at)}</span>

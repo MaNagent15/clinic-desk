@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { matchAnswers } = require('../workflow/match.js');
-const ids = require('../answers.json').answers.map(a => a.id);
+const ids = [...require('../answers.json').answers.map(a => a.id), 'booking'];
 
 const cases = [
   ['هالوکس والگوس چیه؟', ['what_is']],
@@ -15,7 +15,11 @@ const cases = [
   ['می‌خواهم برای کنترل زانو نوبت بگیرم', ['booking']],
   ['هالوکس والگوس دارم', ['who']],
   ['عمل زانو چقدر طول می‌کشد؟', []],            // another operation: no foot answer
-  ['آدرس کلینیک کجاست؟', []],
+  ['آدرس کلینیک کجاست؟', ['address']],
+  ['کلینیک چه ساعتی باز هست؟', ['hours']],
+  ['ساعت کاری و آدرس؟', ['address', 'hours']],
+  ['زانو درد دارم', []],                         // general: goes to the AI node
+  ['نوبت دارم برای فردا', []],                   // "I have an appointment": not a booking request
 ];
 for (const [text, want] of cases) {
   test(text, () => {

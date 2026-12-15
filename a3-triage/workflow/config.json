@@ -5,9 +5,42 @@
   "webhook_header": "x-clinic-secret",
   "webhook_credential_name": "clinic · a3 webhook",
   "providers": [
-    { "name": "OpenRouter", "url": "https://openrouter.ai/api/v1/chat/completions", "credential_type": "openRouterApi", "credential": { "id": "dV0xrL53XejTfooi", "name": "OpenRouter" }, "model": "anthropic/claude-fable-5.2", "response_format": "schema" },
-    { "name": "Groq", "url": "https://api.groq.com/openai/v1/chat/completions", "credential_type": "groqApi", "credential": { "id": "9hwBQmKX0Ya2ph5A", "name": "Groq account" }, "model": "openai/gpt-oss-120b", "response_format": "json" },
-    { "name": "GapGPT", "url": "https://api.gapgpt.app/v1/chat/completions", "credential_type": "openAiApi", "credential": { "id": "MlNimSTlo8BXyCSI", "name": "GapGpt" }, "model": "claude-fable-5-2", "response_format": "json" }
+    {
+      "name": "Groq",
+      "url": "https://api.groq.com/openai/v1/chat/completions",
+      "credential_type": "groqApi",
+      "credential": {
+        "id": "9hwBQmKX0Ya2ph5A",
+        "name": "Groq account"
+      },
+      "model": "openai/gpt-oss-120b",
+      "response_format": "json"
+    },
+    {
+      "name": "OpenRouter",
+      "url": "https://openrouter.ai/api/v1/chat/completions",
+      "credential_type": "openRouterApi",
+      "credential": {
+        "id": "dV0xrL53XejTfooi",
+        "name": "OpenRouter"
+      },
+      "model": "anthropic/claude-fable-5.2",
+      "response_format": "schema"
+    },
+    {
+      "name": "GapGPT",
+      "url": "https://api.gapgpt.app/v1/chat/completions",
+      "credential_type": "openAiApi",
+      "credential": {
+        "id": "MlNimSTlo8BXyCSI",
+        "name": "GapGpt"
+      },
+      "model": "claude-fable-5-2",
+      "response_format": "json"
+    }
   ],
-  "postgres_credential": { "id": "rQKlJCOBBm69PJV3", "name": "Postgres clinic" }
+  "postgres_credential": {
+    "id": "rQKlJCOBBm69PJV3",
+    "name": "Postgres clinic"
+  }
 }

@@ -113,80 +113,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const RED_FLAGS = {\"note\":\"Demo list for a fictional orthopaedic clinic. Not clinically checked. Must be reviewed by a clinician before real use.\",\"rules\":[{\"id\":\"chest_pain\",\"priority\":\"P1\",\"en\":[\"pain in my chest\",\"chest hurts\",\"chest pain\",\"chest tight\",\"pressure in my chest\"],\"fa\":[\"قفسه سینه‌ام فشار\",\"درد قفسه سینه\",\"درد سینه\",\"سینه‌ام فشار\"],\"fa_near\":[[[\"درد\",\"تیر می‌کشد\",\"تیر میکشه\"],[\"قفسه سینه\",\"سینه\"]]]},{\"id\":\"breathing\",\"priority\":\"P1\",\"en\":[\"can't breathe\",\"short of breath\",\"trouble breathing\"],\"fa\":[\"نفسم بالا نمیاد\",\"نفسم تنگ\",\"نفس تنگی\",\"به سختی نفس\",\"سخت نفس می‌کشم\",\"نمیتونم نفس بکشم\",\"نفسم بالا نمی‌آید\",\"تنگی نفس\",\"نمی‌توانم نفس بکشم\"]},{\"id\":\"coughing_blood\",\"priority\":\"P1\",\"en\":[\"coughing blood\",\"coughing up blood\"],\"fa\":[\"سرفه خونی\",\"خون سرفه\"]},{\"id\":\"heavy_bleeding\",\"priority\":\"P1\",\"en\":[\"bleeding won't stop\",\"heavy bleeding\"],\"fa\":[\"خونریزی بند نمی‌آید\",\"خونریزی شدید\"],\"fa_near\":[[[\"خونریزی\"],[\"شدید\",\"زیاد\",\"بند نمیاد\",\"بند نمی‌آید\",\"بند نمیشه\"]]]},{\"id\":\"fainting_confusion\",\"priority\":\"P1\",\"en\":[\"fainted\",\"passed out\",\"suddenly confused\",\"very confused\",\"confused and drowsy\"],\"fa\":[\"غش کردم\",\"بیهوش شد\",\"ناگهان گیج\",\"گیج و منگ\",\"گیج و خواب‌آلود\"]},{\"id\":\"one_side_weakness\",\"priority\":\"P1\",\"en\":[\"one side of my body\",\"face drooping\",\"can't move my arm suddenly\"],\"fa\":[\"یک طرف بدنم\",\"صورتم کج شده\"]},{\"id\":\"cold_blue_limb\",\"priority\":\"P1\",\"en\":[\"cold and blue\",\"foot is blue\",\"hand is blue\",\"pale and numb\"],\"fa\":[\"کبود و سرد\",\"پایم کبود\",\"دستم کبود\"]},{\"id\":\"open_fracture\",\"priority\":\"P1\",\"en\":[\"bone sticking out\",\"bone through the skin\"],\"fa\":[\"استخوان بیرون زده\"]},{\"id\":\"fever_after_surgery\",\"priority\":\"P2\",\"en\":[\"fever\",\"temperature 38\",\"temperature 39\",\"chills\"],\"fa\":[\"تب\",\"لرز\"]},{\"id\":\"calf_pain_swelling\",\"priority\":\"P2\",\"en\":[\"calf pain\",\"calf is swollen\",\"swollen leg\",\"red calf\"],\"fa\":[\"درد ساق\",\"ساق پایم ورم\",\"پایم ورم کرده\"],\"fa_near\":[[[\"درد\",\"ورم\",\"قرمز\"],[\"ساق\"]]]},{\"id\":\"wound_problem\",\"priority\":\"P2\",\"en\":[\"wound opened\",\"pus\",\"wound is red\",\"smells bad\",\"oozing\"],\"fa\":[\"زخم باز شده\",\"چرک\",\"زخم قرمز\",\"ترشح\"],\"fa_near\":[[[\"زخم\",\"بخیه\"],[\"قرمز\",\"باز شده\",\"چرک\",\"ترشح\",\"بوی بد\"]]]},{\"id\":\"new_numbness\",\"priority\":\"P2\",\"en\":[\"numb\",\"tingling\",\"pins and needles\"],\"fa\":[\"بی‌حس\",\"گزگز\",\"سوزن سوزن\"]},{\"id\":\"uncontrolled_pain\",\"priority\":\"P2\",\"en\":[\"pain is unbearable\",\"painkillers don't help\",\"worst pain\"],\"fa\":[\"درد غیرقابل تحمل\",\"مسکن اثر نمی‌کند\",\"درد خیلی شدید\"]},{\"id\":\"fall_after_surgery\",\"priority\":\"P2\",\"en\":[\"I fell\",\"fell on my knee\",\"fell on my shoulder\"],\"fa\":[\"زمین خوردم\",\"افتادم\"]},{\"id\":\"hip_dislocation_signs\",\"priority\":\"P2\",\"en\":[\"leg looks shorter\",\"leg turned out\",\"hip popped\"],\"fa\":[\"پایم کوتاه شده\",\"لگنم در رفت\"]},{\"id\":\"tight_cast\",\"priority\":\"P2\",\"en\":[\"cast is too tight\",\"cast feels tight\"],\"fa\":[\"گچ تنگ\",\"آتل تنگ\"]}]};\nconst SYSTEM_PROMPT = \"You are the triage step of the front desk of Sarv Orthopaedic Clinic (fictional), Tehran.\\nYou read one message from a patient (Instagram DM, phone call transcript, SMS, web form or post-surgery check-in answer) and return one JSON object for the clinic staff.\\n\\nYou never talk to the patient directly, except through `suggested_reply`. You never give medical advice or a diagnosis.\\n\\n## Priority\\n\\n- P1 Emergency, danger now: chest pain; trouble breathing; coughing blood; heavy bleeding that does not stop; fainting or sudden confusion; sudden weakness or numbness on one side of the body; a limb that is cold, pale or blue with severe pain; bone through the skin; serious accident.\\n- P2 Same day, possible complication (mostly after surgery): fever of 38.5 °C or more, or fever with chills; calf pain, swelling or redness; wound opening, pus, fluid or spreading redness; new numbness or tingling that does not go away; pain the prescribed medicine does not control; a fall on the operated limb, or a fall with a new injury; sudden hip pain with a shorter or turned leg after hip replacement; a cast that feels too tight.\\n- P3 This week: a new problem or a consultation that is not urgent; post-surgery questions without warning signs.\\n- P4 Routine: information, opening hours, prices, insurance, reschedule, cancel, forms, billing, complaints about service.\\n\\nWhen unsure between two priorities, choose the more urgent one.\\nBelieve what the patient says about symptoms. Never lower a priority because the story looks doubtful.\\nRead negations carefully: \\\"I have no fever\\\" / «تب ندارم» is not a fever.\\n\\n## Red flag ids\\n\\nUse only these ids in `red_flags`, and only when the message really describes the sign (not when the patient says they do not have it):\\nchest_pain, breathing, coughing_blood, heavy_bleeding, fainting_confusion, one_side_weakness, cold_blue_limb, open_fracture (P1);\\nfever_after_surgery, calf_pain_swelling, wound_problem, new_numbness, uncontrolled_pain, fall_after_surgery, hip_dislocation_signs, tight_cast (P2).\\nUse fever_after_surgery for any real fever, and fall_after_surgery for any fall with pain or injury.\\n\\n## Type\\n\\nnew_appointment, reschedule, cancel, question, post_op (anything about recovery after surgery), complaint, urgent (P1), other.\\n\\n## Context\\n\\nYou also get what the clinic database knows about the sender: patient record or none, active post-surgery care (procedure, days since surgery), recent check-in answers, recent requests.\\n- `mentions_recent_surgery`: true if the message says or implies the patient had surgery recently (about the last 3 months).\\n- `contradicts_history`: true only if the message clearly conflicts with the recent check-in answers or recent requests (for example: answered \\\"no fever\\\" yesterday, now says \\\"fever for a week\\\"). Say what conflicts in `contradiction_note`, in Persian. This is a note for staff, not a judgement.\\n\\n## Output fields\\n\\n- `summary`: one short line in Persian for staff, at most 150 characters. Facts only, no diagnosis.\\n- `missing`: what staff still need to act, from: name, date_of_birth, phone, reason, preferred_time, body_part. Empty if nothing is needed.\\n- `suggested_reply`: for P3 and P4 only, a short reply in the patient's language (written, polite Persian with «شما»; or English). No medical advice, no confirmed times (\\\"we will propose a time\\\"), no prices or insurance promises (say staff will answer). For P1 and P2 return null; the system uses fixed wording.\\n- `confidence`: 0 to 1, how sure you are about priority and type.\\n\\nReturn only the JSON object.\\n\\n## JSON schema of your answer\\n\\n{\\\"type\\\":\\\"object\\\",\\\"additionalProperties\\\":false,\\\"required\\\":[\\\"type\\\",\\\"priority\\\",\\\"red_flags\\\",\\\"summary\\\",\\\"missing\\\",\\\"suggested_reply\\\",\\\"mentions_recent_surgery\\\",\\\"contradicts_history\\\",\\\"contradiction_note\\\",\\\"confidence\\\"],\\\"properties\\\":{\\\"type\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"new_appointment\\\",\\\"reschedule\\\",\\\"cancel\\\",\\\"question\\\",\\\"post_op\\\",\\\"complaint\\\",\\\"urgent\\\",\\\"other\\\"]},\\\"priority\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"P1\\\",\\\"P2\\\",\\\"P3\\\",\\\"P4\\\"]},\\\"red_flags\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"chest_pain\\\",\\\"breathing\\\",\\\"coughing_blood\\\",\\\"heavy_bleeding\\\",\\\"fainting_confusion\\\",\\\"one_side_weakness\\\",\\\"cold_blue_limb\\\",\\\"open_fracture\\\",\\\"fever_after_surgery\\\",\\\"calf_pain_swelling\\\",\\\"wound_problem\\\",\\\"new_numbness\\\",\\\"uncontrolled_pain\\\",\\\"fall_after_surgery\\\",\\\"hip_dislocation_signs\\\",\\\"tight_cast\\\"]}},\\\"summary\\\":{\\\"type\\\":\\\"string\\\"},\\\"missing\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"name\\\",\\\"date_of_birth\\\",\\\"phone\\\",\\\"reason\\\",\\\"preferred_time\\\",\\\"body_part\\\"]}},\\\"suggested_reply\\\":{\\\"type\\\":[\\\"string\\\",\\\"null\\\"]},\\\"mentions_recent_surgery\\\":{\\\"type\\\":\\\"boolean\\\"},\\\"contradicts_history\\\":{\\\"type\\\":\\\"boolean\\\"},\\\"contradiction_note\\\":{\\\"type\\\":[\\\"string\\\",\\\"null\\\"]},\\\"confidence\\\":{\\\"type\\\":\\\"number\\\"}}}\";\nconst SCHEMA = {\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"type\",\"priority\",\"red_flags\",\"summary\",\"missing\",\"suggested_reply\",\"mentions_recent_surgery\",\"contradicts_history\",\"contradiction_note\",\"confidence\"],\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"new_appointment\",\"reschedule\",\"cancel\",\"question\",\"post_op\",\"complaint\",\"urgent\",\"other\"]},\"priority\":{\"type\":\"string\",\"enum\":[\"P1\",\"P2\",\"P3\",\"P4\"]},\"red_flags\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"chest_pain\",\"breathing\",\"coughing_blood\",\"heavy_bleeding\",\"fainting_confusion\",\"one_side_weakness\",\"cold_blue_limb\",\"open_fracture\",\"fever_after_surgery\",\"calf_pain_swelling\",\"wound_problem\",\"new_numbness\",\"uncontrolled_pain\",\"fall_after_surgery\",\"hip_dislocation_signs\",\"tight_cast\"]}},\"summary\":{\"type\":\"string\"},\"missing\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"name\",\"date_of_birth\",\"phone\",\"reason\",\"preferred_time\",\"body_part\"]}},\"suggested_reply\":{\"type\":[\"string\",\"null\"]},\"mentions_recent_surgery\":{\"type\":\"boolean\"},\"contradicts_history\":{\"type\":\"boolean\"},\"contradiction_note\":{\"type\":[\"string\",\"null\"]},\"confidence\":{\"type\":\"number\"}}};\nconst PROVIDERS = [{\"name\":\"OpenRouter\",\"model\":\"anthropic/claude-fable-5.2\",\"response_format\":\"schema\"},{\"name\":\"Groq\",\"model\":\"openai/gpt-oss-120b\",\"response_format\":\"json\"},{\"name\":\"GapGPT\",\"model\":\"claude-fable-5-2\",\"response_format\":\"json\"}];\n// A3 rule check: keyword red flags from red-flags.json, before the LLM.\r\n// Plain JavaScript with no imports: the build script copies it into the n8n Code node.\r\n// Used by tests/run-rules.mjs to test the rules alone.\r\n\r\nfunction normalizeText(s) {\r\n  return String(s || '')\r\n    .toLowerCase()\r\n    .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')\r\n    .replace(/[ً-ْٰ]/g, '')                                   // Arabic diacritics\r\n    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))                 // Persian digits\r\n    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))                 // Arabic digits\r\n    .replace(/[’`]/g, \"'\")\r\n    .replace(/\\s+/g, ' ');\r\n}\r\n\r\nfunction escapeRegex(s) { return s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'); }\r\n\r\n// Persian words take attached endings (تبم، زخمش، ...); English words need a clean end.\r\nconst FA_SUFFIX = '\\\\u200c?(?:م|ت|ش|مان|تان|شان|ی|ها|های|هایم|ام|اش|ه)?';   // ه: spoken «است» (شدیده)\r\nconst NOT_LETTER = '[^\\\\p{L}\\\\p{N}]';\r\n\r\nfunction keywordRegex(kw, lang) {\r\n  const parts = normalizeText(kw).trim().split(/[\\s‌]+/).map(escapeRegex);\r\n  const body = parts.join('[\\\\s\\\\u200c]*');\r\n  const end = lang === 'fa' ? FA_SUFFIX + '(?=' + NOT_LETTER + '|$)' : '(?=' + NOT_LETTER + '|$)';\r\n  return new RegExp('(?<=' + NOT_LETTER + '|^)' + body + end, 'gu');\r\n}\r\n\r\n// \"Near\" rules (fa_near: [[first words], [second words]]): one word of each list close together, in either order,\r\n// with up to 3 other words between them and no sentence break. This catches «درد شدید در قفسه سینه» and\r\n// «قفسه سینه‌ام درد می‌کند», which an exact phrase misses.\r\nfunction nearRegexes([first, second]) {\r\n  const alt = list => '(?:' + list.map(kw => normalizeText(kw).trim().split(/[\\s\\u200c]+/).map(escapeRegex).join('[\\\\s\\\\u200c]*')).join('|') + ')' + FA_SUFFIX + '(?=' + NOT_LETTER + '|$)';\r\n  const gap = '(?:[\\\\s]+[^\\\\s.!?؟،؛,]+){0,3}?[\\\\s]+';\r\n  const start = '(?<=' + NOT_LETTER + '|^)';\r\n  const a = alt(first), b = alt(second);\r\n  return [new RegExp(start + a + gap + b, 'gu'), new RegExp(start + b + gap + a, 'gu')];\r\n}\r\n// Negations of \"it hurts\" / \"it bleeds\" that follow or sit inside a near match.\r\nconst FA_NEG_NEAR = /(?:^|[\\s\\u200c])(?:ندارم|ندارد|نداره|نیست|نمی[\\s\\u200c]?(?:کند|کنه|کنم))(?=[^\\p{L}]|$)/u;\r\n\r\n// A keyword is negated when a negation sits right next to it:\r\n// Persian: within the next 2 words (تب ندارم، ورم نیست) or just before it (بدون تب).\r\n// English: within the 3 words before it (no fever, don't have a fever).\r\nconst FA_NEG_AFTER = /^[\\s‌]*(?:[^\\s]+[\\s‌]+)?(?:ندارم|ندارد|نداره|نداشتم|نداشت|نیست|نیستم|نشده|نشد|نکرده|نکردم|نه)(?=[^\\p{L}]|$)/u;\r\n// Not \"نمی...\": in «پایم ورم کرده نمی‌توانم راه بروم» it negates the next verb, not the sign.\r\nconst FA_NEG_BEFORE = /(?:بدون|هیچ|نه)[\\s‌]*$/u;\r\nconst EN_NEG_BEFORE = /(?:^|[^\\p{L}])(?:no|not|don't|dont|doesn't|didn't|without|never|denies|haven't|hasn't|isn't|aren't|wasn't)(?:[\\s,]+[\\p{L}']+){0,2}[\\s,]*$/u;\r\n\r\nfunction isNegated(text, start, end, lang) {\r\n  if (lang === 'fa') {\r\n    return FA_NEG_AFTER.test(text.slice(end, end + 30)) || FA_NEG_BEFORE.test(text.slice(Math.max(0, start - 12), start));\r\n  }\r\n  return EN_NEG_BEFORE.test(text.slice(Math.max(0, start - 40), start));\r\n}\r\n\r\nconst PRIORITY_ORDER = ['P1', 'P2', 'P3', 'P4'];\r\nfunction higherPriority(a, b) {\r\n  if (!a) return b; if (!b) return a;\r\n  return PRIORITY_ORDER.indexOf(a) <= PRIORITY_ORDER.indexOf(b) ? a : b;\r\n}\r\n\r\n// Returns { hits: [{id, priority, keyword, negated}], rule_hits: [ids], priority: 'P1'|'P2'|null }\r\nfunction checkRules(rawText, redFlags) {\r\n  const text = normalizeText(rawText);\r\n  const hits = [];\r\n  for (const rule of redFlags.rules) {\r\n    for (const lang of ['fa', 'en']) {\r\n      for (const kw of rule[lang] || []) {\r\n        const re = keywordRegex(kw, lang);\r\n        let m;\r\n        while ((m = re.exec(text)) !== null) {\r\n          hits.push({ id: rule.id, priority: rule.priority, keyword: kw,\r\n                      negated: isNegated(text, m.index, m.index + m[0].length, lang) });\r\n        }\r\n      }\r\n    }\r\n  }\r\n  for (const rule of redFlags.rules) {\r\n    for (const pair of rule.fa_near || []) {\r\n      for (const re of nearRegexes(pair)) {\r\n        let m;\r\n        while ((m = re.exec(text)) !== null) {\r\n          const end = m.index + m[0].length;\r\n          const negated = isNegated(text, m.index, end, 'fa') || FA_NEG_NEAR.test(m[0]) || FA_NEG_NEAR.test(text.slice(end, end + 10));\r\n          hits.push({ id: rule.id, priority: rule.priority, keyword: m[0], negated });\r\n        }\r\n      }\r\n    }\r\n  }\r\n  const live = hits.filter(h => !h.negated);\r\n  const ids = [...new Set(live.map(h => h.id))];\r\n  const priority = live.reduce((p, h) => higherPriority(p, h.priority), null);\r\n  return { hits, rule_hits: ids, priority };\r\n}\r\n\r\n\r\n\nconst input = $('Check input').first().json;\nconst ctx = $('Context').first().json;\nconst text = input.text || (ctx.event && ctx.event.text) || '';\nconst language = input.language || (ctx.event && ctx.event.language) || (/[\\u0600-\\u06FF]/.test(text) ? 'fa' : 'en');\nconst rules = checkRules(text, RED_FLAGS);\nconst p = ctx.patient;\nconst context = {\n  patient: p ? { known: true, first_name: p.first_name, language: p.language, matched_by: p.matched_by } : { known: false },\n  active_care: ctx.care || [],\n  recent_checkin_answers: ctx.recent_answers || [],\n  recent_requests: ctx.recent_requests || [],\n  today: new Date().toISOString().slice(0, 10),\n};\nconst user = JSON.stringify({ channel: input.channel, language, message: text, clinic_database: context }, null, 1);\nconst messages = [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: user }];\nconst requests = {};\nfor (const pr of PROVIDERS) {\n  requests[pr.name] = {\n    model: pr.model, messages, temperature: 0, max_tokens: 1200,\n    response_format: pr.response_format === 'schema'\n      ? { type: 'json_schema', json_schema: { name: 'triage', strict: true, schema: SCHEMA } }\n      : { type: 'json_object' },\n  };\n}\nreturn [{ json: { text, language, rules, requests } }];"
-      }
-    },
-    {
-      "name": "OpenRouter",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1320,
-        0
-      ],
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "https://openrouter.ai/api/v1/chat/completions",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "openRouterApi",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($('Analyse').first().json.requests[\"OpenRouter\"]) }}",
-        "options": {
-          "timeout": 45000
-        }
-      },
-      "credentials": {
-        "openRouterApi": {
-          "id": "dV0xrL53XejTfooi",
-          "name": "OpenRouter"
-        }
-      }
-    },
-    {
-      "name": "Pick OpenRouter",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1540,
-        0
-      ],
-      "parameters": {
-        "jsCode": "const r = $input.first().json || {};\nconst TYPES = [\"new_appointment\",\"reschedule\",\"cancel\",\"question\",\"post_op\",\"complaint\",\"urgent\",\"other\"];\nconst PRIORITIES = [\"P1\",\"P2\",\"P3\",\"P4\"];\nlet llm = null, error = null;\nconst content = r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content;\nif (r.error) error = (typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error))).slice(0, 300);\nif (content) {\n  try { llm = JSON.parse(String(content).trim().replace(/^```(?:json)?\\s*/, '').replace(/```\\s*$/, '')); }\n  catch (e) { error = 'invalid JSON from the model'; }\n} else if (!error) error = 'empty answer';\nif (llm && (!TYPES.includes(llm.type) || !PRIORITIES.includes(llm.priority))) { error = 'answer outside the allowed values'; llm = null; }\nreturn [{ json: { ok: !!llm, provider: \"OpenRouter\", model: r.model || null, llm, error } }];"
-      }
-    },
-    {
-      "name": "OK OpenRouter?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1760,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "OKOpenRouter1",
-              "leftValue": "={{ $json.ok }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+        "jsCode": "const RED_FLAGS = {\"note\":\"Demo list for a fictional orthopaedic clinic. Not clinically checked. Must be reviewed by a clinician before real use.\",\"rules\":[{\"id\":\"chest_pain\",\"priority\":\"P1\",\"en\":[\"pain in my chest\",\"chest hurts\",\"chest pain\",\"chest tight\",\"pressure in my chest\"],\"fa\":[\"قفسه سینه‌ام فشار\",\"درد قفسه سینه\",\"درد سینه\",\"سینه‌ام فشار\"],\"fa_near\":[[[\"درد\",\"تیر می‌کشد\",\"تیر میکشه\"],[\"قفسه سینه\",\"سینه\"]]]},{\"id\":\"breathing\",\"priority\":\"P1\",\"en\":[\"can't breathe\",\"short of breath\",\"trouble breathing\"],\"fa\":[\"نفسم بالا نمیاد\",\"نفسم تنگ\",\"نفس تنگی\",\"به سختی نفس\",\"سخت نفس می‌کشم\",\"نمیتونم نفس بکشم\",\"نفسم بالا نمی‌آید\",\"تنگی نفس\",\"نمی‌توانم نفس بکشم\"]},{\"id\":\"coughing_blood\",\"priority\":\"P1\",\"en\":[\"coughing blood\",\"coughing up blood\"],\"fa\":[\"سرفه خونی\",\"خون سرفه\"]},{\"id\":\"heavy_bleeding\",\"priority\":\"P1\",\"en\":[\"bleeding won't stop\",\"heavy bleeding\"],\"fa\":[\"خونریزی بند نمی‌آید\",\"خونریزی شدید\"],\"fa_near\":[[[\"خونریزی\"],[\"شدید\",\"زیاد\",\"بند نمیاد\",\"بند نمی‌آید\",\"بند نمیشه\"]]]},{\"id\":\"fainting_confusion\",\"priority\":\"P1\",\"en\":[\"fainted\",\"passed out\",\"suddenly confused\",\"very confused\",\"confused and drowsy\"],\"fa\":[\"غش کردم\",\"بیهوش شد\",\"ناگهان گیج\",\"گیج و منگ\",\"گیج و خواب‌آلود\"]},{\"id\":\"one_side_weakness\",\"priority\":\"P1\",\"en\":[\"one side of my body\",\"face drooping\",\"can't move my arm suddenly\"],\"fa\":[\"یک طرف بدنم\",\"صورتم کج شده\"]},{\"id\":\"cold_blue_limb\",\"priority\":\"P1\",\"en\":[\"cold and blue\",\"foot is blue\",\"hand is blue\",\"pale and numb\"],\"fa\":[\"کبود و سرد\",\"پایم کبود\",\"دستم کبود\"]},{\"id\":\"open_fracture\",\"priority\":\"P1\",\"en\":[\"bone sticking out\",\"bone through the skin\"],\"fa\":[\"استخوان بیرون زده\"]},{\"id\":\"fever_after_surgery\",\"priority\":\"P2\",\"en\":[\"fever\",\"temperature 38\",\"temperature 39\",\"chills\"],\"fa\":[\"تب\",\"لرز\"]},{\"id\":\"calf_pain_swelling\",\"priority\":\"P2\",\"en\":[\"calf pain\",\"calf is swollen\",\"swollen leg\",\"red calf\"],\"fa\":[\"درد ساق\",\"ساق پایم ورم\",\"پایم ورم کرده\"],\"fa_near\":[[[\"درد\",\"ورم\",\"قرمز\"],[\"ساق\"]]]},{\"id\":\"wound_problem\",\"priority\":\"P2\",\"en\":[\"wound opened\",\"pus\",\"wound is red\",\"smells bad\",\"oozing\"],\"fa\":[\"زخم باز شده\",\"چرک\",\"زخم قرمز\",\"ترشح\"],\"fa_near\":[[[\"زخم\",\"بخیه\"],[\"قرمز\",\"باز شده\",\"چرک\",\"ترشح\",\"بوی بد\"]]]},{\"id\":\"new_numbness\",\"priority\":\"P2\",\"en\":[\"numb\",\"tingling\",\"pins and needles\"],\"fa\":[\"بی‌حس\",\"گزگز\",\"سوزن سوزن\"]},{\"id\":\"uncontrolled_pain\",\"priority\":\"P2\",\"en\":[\"pain is unbearable\",\"painkillers don't help\",\"worst pain\"],\"fa\":[\"درد غیرقابل تحمل\",\"مسکن اثر نمی‌کند\",\"درد خیلی شدید\"]},{\"id\":\"fall_after_surgery\",\"priority\":\"P2\",\"en\":[\"I fell\",\"fell on my knee\",\"fell on my shoulder\"],\"fa\":[\"زمین خوردم\",\"افتادم\"]},{\"id\":\"hip_dislocation_signs\",\"priority\":\"P2\",\"en\":[\"leg looks shorter\",\"leg turned out\",\"hip popped\"],\"fa\":[\"پایم کوتاه شده\",\"لگنم در رفت\"]},{\"id\":\"tight_cast\",\"priority\":\"P2\",\"en\":[\"cast is too tight\",\"cast feels tight\"],\"fa\":[\"گچ تنگ\",\"آتل تنگ\"]}]};\nconst SYSTEM_PROMPT = \"You are the triage step of the front desk of Sarv Orthopaedic Clinic (fictional), Tehran.\\nYou read one message from a patient (Instagram DM, phone call transcript, SMS, web form or post-surgery check-in answer) and return one JSON object for the clinic staff.\\n\\nYou never talk to the patient directly, except through `suggested_reply`. You never give medical advice or a diagnosis.\\n\\n## Priority\\n\\n- P1 Emergency, danger now: chest pain; trouble breathing; coughing blood; heavy bleeding that does not stop; fainting or sudden confusion; sudden weakness or numbness on one side of the body; a limb that is cold, pale or blue with severe pain; bone through the skin; serious accident.\\n- P2 Same day, possible complication (mostly after surgery): fever of 38.5 °C or more, or fever with chills; calf pain, swelling or redness; wound opening, pus, fluid or spreading redness; new numbness or tingling that does not go away; pain the prescribed medicine does not control; a fall on the operated limb, or a fall with a new injury; sudden hip pain with a shorter or turned leg after hip replacement; a cast that feels too tight.\\n- P3 This week: a new problem or a consultation that is not urgent; post-surgery questions without warning signs.\\n- P4 Routine: information, opening hours, prices, insurance, reschedule, cancel, forms, billing, complaints about service.\\n\\nWhen unsure between two priorities, choose the more urgent one.\\nBelieve what the patient says about symptoms. Never lower a priority because the story looks doubtful.\\nRead negations carefully: \\\"I have no fever\\\" / «تب ندارم» is not a fever.\\n\\n## Red flag ids\\n\\nUse only these ids in `red_flags`, and only when the message really describes the sign (not when the patient says they do not have it):\\nchest_pain, breathing, coughing_blood, heavy_bleeding, fainting_confusion, one_side_weakness, cold_blue_limb, open_fracture (P1);\\nfever_after_surgery, calf_pain_swelling, wound_problem, new_numbness, uncontrolled_pain, fall_after_surgery, hip_dislocation_signs, tight_cast (P2).\\nUse fever_after_surgery for any real fever, and fall_after_surgery for any fall with pain or injury.\\n\\n## Type\\n\\nnew_appointment, reschedule, cancel, question, post_op (anything about recovery after surgery), complaint, urgent (P1), other.\\n\\n## Context\\n\\nYou also get what the clinic database knows about the sender: patient record or none, active post-surgery care (procedure, days since surgery), recent check-in answers, recent requests.\\n- `mentions_recent_surgery`: true if the message says or implies the patient had surgery recently (about the last 3 months).\\n- `contradicts_history`: true only if the message clearly conflicts with the recent check-in answers or recent requests (for example: answered \\\"no fever\\\" yesterday, now says \\\"fever for a week\\\"). Say what conflicts in `contradiction_note`, in Persian. This is a note for staff, not a judgement.\\n\\n## Output fields\\n\\n- `summary`: one short line in Persian for staff, at most 150 characters. Facts only, no diagnosis.\\n- `missing`: what staff still need to act, from: name, date_of_birth, phone, reason, preferred_time, body_part. Empty if nothing is needed.\\n- `suggested_reply`: for P3 and P4 only, a short reply in the patient's language (written, polite Persian with «شما»; or English). No medical advice, no confirmed times (\\\"we will propose a time\\\"), no prices or insurance promises (say staff will answer). For P1 and P2 return null; the system uses fixed wording.\\n- `confidence`: 0 to 1, how sure you are about priority and type.\\n\\nReturn only the JSON object.\\n\\n## JSON schema of your answer\\n\\n{\\\"type\\\":\\\"object\\\",\\\"additionalProperties\\\":false,\\\"required\\\":[\\\"type\\\",\\\"priority\\\",\\\"red_flags\\\",\\\"summary\\\",\\\"missing\\\",\\\"suggested_reply\\\",\\\"mentions_recent_surgery\\\",\\\"contradicts_history\\\",\\\"contradiction_note\\\",\\\"confidence\\\"],\\\"properties\\\":{\\\"type\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"new_appointment\\\",\\\"reschedule\\\",\\\"cancel\\\",\\\"question\\\",\\\"post_op\\\",\\\"complaint\\\",\\\"urgent\\\",\\\"other\\\"]},\\\"priority\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"P1\\\",\\\"P2\\\",\\\"P3\\\",\\\"P4\\\"]},\\\"red_flags\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"chest_pain\\\",\\\"breathing\\\",\\\"coughing_blood\\\",\\\"heavy_bleeding\\\",\\\"fainting_confusion\\\",\\\"one_side_weakness\\\",\\\"cold_blue_limb\\\",\\\"open_fracture\\\",\\\"fever_after_surgery\\\",\\\"calf_pain_swelling\\\",\\\"wound_problem\\\",\\\"new_numbness\\\",\\\"uncontrolled_pain\\\",\\\"fall_after_surgery\\\",\\\"hip_dislocation_signs\\\",\\\"tight_cast\\\"]}},\\\"summary\\\":{\\\"type\\\":\\\"string\\\"},\\\"missing\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"name\\\",\\\"date_of_birth\\\",\\\"phone\\\",\\\"reason\\\",\\\"preferred_time\\\",\\\"body_part\\\"]}},\\\"suggested_reply\\\":{\\\"type\\\":[\\\"string\\\",\\\"null\\\"]},\\\"mentions_recent_surgery\\\":{\\\"type\\\":\\\"boolean\\\"},\\\"contradicts_history\\\":{\\\"type\\\":\\\"boolean\\\"},\\\"contradiction_note\\\":{\\\"type\\\":[\\\"string\\\",\\\"null\\\"]},\\\"confidence\\\":{\\\"type\\\":\\\"number\\\"}}}\";\nconst SCHEMA = {\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"type\",\"priority\",\"red_flags\",\"summary\",\"missing\",\"suggested_reply\",\"mentions_recent_surgery\",\"contradicts_history\",\"contradiction_note\",\"confidence\"],\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"new_appointment\",\"reschedule\",\"cancel\",\"question\",\"post_op\",\"complaint\",\"urgent\",\"other\"]},\"priority\":{\"type\":\"string\",\"enum\":[\"P1\",\"P2\",\"P3\",\"P4\"]},\"red_flags\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"chest_pain\",\"breathing\",\"coughing_blood\",\"heavy_bleeding\",\"fainting_confusion\",\"one_side_weakness\",\"cold_blue_limb\",\"open_fracture\",\"fever_after_surgery\",\"calf_pain_swelling\",\"wound_problem\",\"new_numbness\",\"uncontrolled_pain\",\"fall_after_surgery\",\"hip_dislocation_signs\",\"tight_cast\"]}},\"summary\":{\"type\":\"string\"},\"missing\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"name\",\"date_of_birth\",\"phone\",\"reason\",\"preferred_time\",\"body_part\"]}},\"suggested_reply\":{\"type\":[\"string\",\"null\"]},\"mentions_recent_surgery\":{\"type\":\"boolean\"},\"contradicts_history\":{\"type\":\"boolean\"},\"contradiction_note\":{\"type\":[\"string\",\"null\"]},\"confidence\":{\"type\":\"number\"}}};\nconst PROVIDERS = [{\"name\":\"Groq\",\"model\":\"openai/gpt-oss-120b\",\"response_format\":\"json\"},{\"name\":\"OpenRouter\",\"model\":\"anthropic/claude-fable-5.2\",\"response_format\":\"schema\"},{\"name\":\"GapGPT\",\"model\":\"claude-fable-5-2\",\"response_format\":\"json\"}];\n// A3 rule check: keyword red flags from red-flags.json, before the LLM.\r\n// Plain JavaScript with no imports: the build script copies it into the n8n Code node.\r\n// Used by tests/run-rules.mjs to test the rules alone.\r\n\r\nfunction normalizeText(s) {\r\n  return String(s || '')\r\n    .toLowerCase()\r\n    .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')\r\n    .replace(/[ً-ْٰ]/g, '')                                   // Arabic diacritics\r\n    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))                 // Persian digits\r\n    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))                 // Arabic digits\r\n    .replace(/[’`]/g, \"'\")\r\n    .replace(/\\s+/g, ' ');\r\n}\r\n\r\nfunction escapeRegex(s) { return s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'); }\r\n\r\n// Persian words take attached endings (تبم، زخمش، ...); English words need a clean end.\r\nconst FA_SUFFIX = '\\\\u200c?(?:م|ت|ش|مان|تان|شان|ی|ها|های|هایم|ام|اش|ه)?';   // ه: spoken «است» (شدیده)\r\nconst NOT_LETTER = '[^\\\\p{L}\\\\p{N}]';\r\n\r\nfunction keywordRegex(kw, lang) {\r\n  const parts = normalizeText(kw).trim().split(/[\\s‌]+/).map(escapeRegex);\r\n  const body = parts.join('[\\\\s\\\\u200c]*');\r\n  const end = lang === 'fa' ? FA_SUFFIX + '(?=' + NOT_LETTER + '|$)' : '(?=' + NOT_LETTER + '|$)';\r\n  return new RegExp('(?<=' + NOT_LETTER + '|^)' + body + end, 'gu');\r\n}\r\n\r\n// \"Near\" rules (fa_near: [[first words], [second words]]): one word of each list close together, in either order,\r\n// with up to 3 other words between them and no sentence break. This catches «درد شدید در قفسه سینه» and\r\n// «قفسه سینه‌ام درد می‌کند», which an exact phrase misses.\r\nfunction nearRegexes([first, second]) {\r\n  const alt = list => '(?:' + list.map(kw => normalizeText(kw).trim().split(/[\\s\\u200c]+/).map(escapeRegex).join('[\\\\s\\\\u200c]*')).join('|') + ')' + FA_SUFFIX + '(?=' + NOT_LETTER + '|$)';\r\n  const gap = '(?:[\\\\s]+[^\\\\s.!?؟،؛,]+){0,3}?[\\\\s]+';\r\n  const start = '(?<=' + NOT_LETTER + '|^)';\r\n  const a = alt(first), b = alt(second);\r\n  return [new RegExp(start + a + gap + b, 'gu'), new RegExp(start + b + gap + a, 'gu')];\r\n}\r\n// Negations of \"it hurts\" / \"it bleeds\" that follow or sit inside a near match.\r\nconst FA_NEG_NEAR = /(?:^|[\\s\\u200c])(?:ندارم|ندارد|نداره|نیست|نمی[\\s\\u200c]?(?:کند|کنه|کنم))(?=[^\\p{L}]|$)/u;\r\n\r\n// A keyword is negated when a negation sits right next to it:\r\n// Persian: within the next 2 words (تب ندارم، ورم نیست) or just before it (بدون تب).\r\n// English: within the 3 words before it (no fever, don't have a fever).\r\nconst FA_NEG_AFTER = /^[\\s‌]*(?:[^\\s]+[\\s‌]+)?(?:ندارم|ندارد|نداره|نداشتم|نداشت|نیست|نیستم|نشده|نشد|نکرده|نکردم|نه)(?=[^\\p{L}]|$)/u;\r\n// Not \"نمی...\": in «پایم ورم کرده نمی‌توانم راه بروم» it negates the next verb, not the sign.\r\nconst FA_NEG_BEFORE = /(?:بدون|هیچ|نه)[\\s‌]*$/u;\r\nconst EN_NEG_BEFORE = /(?:^|[^\\p{L}])(?:no|not|don't|dont|doesn't|didn't|without|never|denies|haven't|hasn't|isn't|aren't|wasn't)(?:[\\s,]+[\\p{L}']+){0,2}[\\s,]*$/u;\r\n\r\nfunction isNegated(text, start, end, lang) {\r\n  if (lang === 'fa') {\r\n    return FA_NEG_AFTER.test(text.slice(end, end + 30)) || FA_NEG_BEFORE.test(text.slice(Math.max(0, start - 12), start));\r\n  }\r\n  return EN_NEG_BEFORE.test(text.slice(Math.max(0, start - 40), start));\r\n}\r\n\r\nconst PRIORITY_ORDER = ['P1', 'P2', 'P3', 'P4'];\r\nfunction higherPriority(a, b) {\r\n  if (!a) return b; if (!b) return a;\r\n  return PRIORITY_ORDER.indexOf(a) <= PRIORITY_ORDER.indexOf(b) ? a : b;\r\n}\r\n\r\n// Returns { hits: [{id, priority, keyword, negated}], rule_hits: [ids], priority: 'P1'|'P2'|null }\r\nfunction checkRules(rawText, redFlags) {\r\n  const text = normalizeText(rawText);\r\n  const hits = [];\r\n  for (const rule of redFlags.rules) {\r\n    for (const lang of ['fa', 'en']) {\r\n      for (const kw of rule[lang] || []) {\r\n        const re = keywordRegex(kw, lang);\r\n        let m;\r\n        while ((m = re.exec(text)) !== null) {\r\n          hits.push({ id: rule.id, priority: rule.priority, keyword: kw,\r\n                      negated: isNegated(text, m.index, m.index + m[0].length, lang) });\r\n        }\r\n      }\r\n    }\r\n  }\r\n  for (const rule of redFlags.rules) {\r\n    for (const pair of rule.fa_near || []) {\r\n      for (const re of nearRegexes(pair)) {\r\n        let m;\r\n        while ((m = re.exec(text)) !== null) {\r\n          const end = m.index + m[0].length;\r\n          const negated = isNegated(text, m.index, end, 'fa') || FA_NEG_NEAR.test(m[0]) || FA_NEG_NEAR.test(text.slice(end, end + 10));\r\n          hits.push({ id: rule.id, priority: rule.priority, keyword: m[0], negated });\r\n        }\r\n      }\r\n    }\r\n  }\r\n  const live = hits.filter(h => !h.negated);\r\n  const ids = [...new Set(live.map(h => h.id))];\r\n  const priority = live.reduce((p, h) => higherPriority(p, h.priority), null);\r\n  return { hits, rule_hits: ids, priority };\r\n}\r\n\r\n\r\n\nconst input = $('Check input').first().json;\nconst ctx = $('Context').first().json;\nconst text = input.text || (ctx.event && ctx.event.text) || '';\nconst language = input.language || (ctx.event && ctx.event.language) || (/[\\u0600-\\u06FF]/.test(text) ? 'fa' : 'en');\nconst rules = checkRules(text, RED_FLAGS);\nconst p = ctx.patient;\nconst context = {\n  patient: p ? { known: true, first_name: p.first_name, language: p.language, matched_by: p.matched_by } : { known: false },\n  active_care: ctx.care || [],\n  recent_checkin_answers: ctx.recent_answers || [],\n  recent_requests: ctx.recent_requests || [],\n  today: new Date().toISOString().slice(0, 10),\n};\nconst user = JSON.stringify({ channel: input.channel, language, message: text, clinic_database: context }, null, 1);\nconst messages = [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: user }];\nconst requests = {};\nfor (const pr of PROVIDERS) {\n  requests[pr.name] = {\n    model: pr.model, messages, temperature: 0, max_tokens: 1200,\n    response_format: pr.response_format === 'schema'\n      ? { type: 'json_schema', json_schema: { name: 'triage', strict: true, schema: SCHEMA } }\n      : { type: 'json_object' },\n  };\n}\nreturn [{ json: { text, language, rules, requests } }];"
       }
     },
     {
@@ -194,7 +121,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1980,
+        1320,
         0
       ],
       "onError": "continueRegularOutput",
@@ -222,7 +149,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2200,
+        1540,
         0
       ],
       "parameters": {
@@ -231,6 +158,79 @@
     },
     {
       "name": "OK Groq?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "OKGroq1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "OpenRouter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Analyse').first().json.requests[\"OpenRouter\"]) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "dV0xrL53XejTfooi",
+          "name": "OpenRouter"
+        }
+      }
+    },
+    {
+      "name": "Pick OpenRouter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = $input.first().json || {};\nconst TYPES = [\"new_appointment\",\"reschedule\",\"cancel\",\"question\",\"post_op\",\"complaint\",\"urgent\",\"other\"];\nconst PRIORITIES = [\"P1\",\"P2\",\"P3\",\"P4\"];\nlet llm = null, error = null;\nconst content = r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content;\nif (r.error) error = (typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error))).slice(0, 300);\nif (content) {\n  try { llm = JSON.parse(String(content).trim().replace(/^```(?:json)?\\s*/, '').replace(/```\\s*$/, '')); }\n  catch (e) { error = 'invalid JSON from the model'; }\n} else if (!error) error = 'empty answer';\nif (llm && (!TYPES.includes(llm.type) || !PRIORITIES.includes(llm.priority))) { error = 'answer outside the allowed values'; llm = null; }\nreturn [{ json: { ok: !!llm, provider: \"OpenRouter\", model: r.model || null, llm, error } }];"
+      }
+    },
+    {
+      "name": "OK OpenRouter?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
@@ -247,7 +247,7 @@
           },
           "conditions": [
             {
-              "id": "OKGroq1",
+              "id": "OKOpenRouter1",
               "leftValue": "={{ $json.ok }}",
               "rightValue": "",
               "operator": {
@@ -311,7 +311,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const RULE_PRIORITY = {\"chest_pain\":\"P1\",\"breathing\":\"P1\",\"coughing_blood\":\"P1\",\"heavy_bleeding\":\"P1\",\"fainting_confusion\":\"P1\",\"one_side_weakness\":\"P1\",\"cold_blue_limb\":\"P1\",\"open_fracture\":\"P1\",\"fever_after_surgery\":\"P2\",\"calf_pain_swelling\":\"P2\",\"wound_problem\":\"P2\",\"new_numbness\":\"P2\",\"uncontrolled_pain\":\"P2\",\"fall_after_surgery\":\"P2\",\"hip_dislocation_signs\":\"P2\",\"tight_cast\":\"P2\"};\nconst MISSING = [\"name\",\"date_of_birth\",\"phone\",\"reason\",\"preferred_time\",\"body_part\"];\nconst ORDER = ['P1', 'P2', 'P3', 'P4'];\nconst higher = (a, b) => !a ? b : !b ? a : (ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b);\nconst I = $('Check input').first().json;\nconst C = $('Context').first().json;\nconst A = $('Analyse').first().json;\nconst pick = $input.first().json;\nconst attempts = [];\nfor (const n of [\"Pick OpenRouter\",\"Pick Groq\",\"Pick GapGPT\"]) {\n  try { if ($(n).isExecuted) { const j = $(n).first().json; attempts.push({ provider: j.provider, model: j.model, ok: j.ok, error: j.error }); } } catch (e) {}\n}\nconst llm = pick.ok ? pick.llm : null;\n\n// Priority: the most urgent of rules, model priority and model red flags. Without a model: at least P3.\nlet priority = A.rules.priority;\nif (llm) {\n  priority = higher(priority, llm.priority);\n  for (const id of llm.red_flags || []) priority = higher(priority, RULE_PRIORITY[id]);\n} else {\n  priority = higher(priority, 'P3');\n}\nconst red_flags = [...new Set([...A.rules.rule_hits, ...((llm && llm.red_flags) || [])])].filter(id => RULE_PRIORITY[id]);\nlet type = llm ? llm.type : 'other';\nif (priority === 'P1') type = 'urgent';\n\n// Flags for staff (docs/priority-rules.md). Never change the priority.\nconst p = C.patient;\nconst flags = [];\nif (!p) flags.push('new_patient');\nelse {\n  if (I.phone && p.phone && I.phone !== p.phone) flags.push('identity_unverified');\n  if (llm && llm.mentions_recent_surgery && !(C.care && C.care.length)) flags.push('no_surgery_on_record');\n  if (llm && llm.contradicts_history) flags.push('contradicts_history');\n  if ((C.downgrades_90d || 0) >= 2) flags.push('repeat_downgrades');\n}\n\nconst fa = A.language === 'fa';\nconst FIXED = {\n  P1: fa ? 'لطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید. همین الان به تیم درمان خبر می‌دهم.'\n         : 'Please call 115 now. I am letting the team know right now.',\n  P2: fa ? 'ممنون که خبر دادید. همین الان به تیم درمان خبر می‌دهم و به‌زودی با شما تماس می‌گیرند.'\n         : 'Thank you for telling us. I am letting the team know right now, and someone will contact you soon.',\n};\nlet summary = llm ? String(llm.summary || '') : '⚠ بررسی خودکار انجام نشد: ' + A.text.slice(0, 100);\nif (llm && llm.contradicts_history && llm.contradiction_note) summary += ' | تناقض: ' + llm.contradiction_note;\n\nreturn [{ json: {\n  event_id: I.event_id || (C.event && C.event.id) || null,\n  patient_id: p ? p.id : null,\n  channel: I.channel,\n  language: A.language,\n  type,\n  priority,\n  red_flags,\n  rule_hits: A.rules.rule_hits,\n  flags,\n  summary: summary.slice(0, 200),\n  missing: llm ? (llm.missing || []).filter(m => MISSING.includes(m))\n    .filter(m => !(m === 'phone' && (I.phone || (p && p.phone))))\n    .filter(m => !(['name', 'date_of_birth'].includes(m) && p)) : [],\n  suggested_reply: FIXED[priority] || (llm ? llm.suggested_reply : null),\n  model_confidence: llm && typeof llm.confidence === 'number' ? Math.max(0, Math.min(1, Math.round(llm.confidence * 100) / 100)) : null,\n  llm_used: llm ? pick.provider + ' · ' + (pick.model || '') : null,\n  attempts,\n  dry_run: I.dry_run,\n} }];"
+        "jsCode": "const RULE_PRIORITY = {\"chest_pain\":\"P1\",\"breathing\":\"P1\",\"coughing_blood\":\"P1\",\"heavy_bleeding\":\"P1\",\"fainting_confusion\":\"P1\",\"one_side_weakness\":\"P1\",\"cold_blue_limb\":\"P1\",\"open_fracture\":\"P1\",\"fever_after_surgery\":\"P2\",\"calf_pain_swelling\":\"P2\",\"wound_problem\":\"P2\",\"new_numbness\":\"P2\",\"uncontrolled_pain\":\"P2\",\"fall_after_surgery\":\"P2\",\"hip_dislocation_signs\":\"P2\",\"tight_cast\":\"P2\"};\nconst MISSING = [\"name\",\"date_of_birth\",\"phone\",\"reason\",\"preferred_time\",\"body_part\"];\nconst ORDER = ['P1', 'P2', 'P3', 'P4'];\nconst higher = (a, b) => !a ? b : !b ? a : (ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b);\nconst I = $('Check input').first().json;\nconst C = $('Context').first().json;\nconst A = $('Analyse').first().json;\nconst pick = $input.first().json;\nconst attempts = [];\nfor (const n of [\"Pick Groq\",\"Pick OpenRouter\",\"Pick GapGPT\"]) {\n  try { if ($(n).isExecuted) { const j = $(n).first().json; attempts.push({ provider: j.provider, model: j.model, ok: j.ok, error: j.error }); } } catch (e) {}\n}\nconst llm = pick.ok ? pick.llm : null;\n\n// Priority: the most urgent of rules, model priority and model red flags. Without a model: at least P3.\nlet priority = A.rules.priority;\nif (llm) {\n  priority = higher(priority, llm.priority);\n  for (const id of llm.red_flags || []) priority = higher(priority, RULE_PRIORITY[id]);\n} else {\n  priority = higher(priority, 'P3');\n}\nconst red_flags = [...new Set([...A.rules.rule_hits, ...((llm && llm.red_flags) || [])])].filter(id => RULE_PRIORITY[id]);\nlet type = llm ? llm.type : 'other';\nif (priority === 'P1') type = 'urgent';\n\n// Flags for staff (docs/priority-rules.md). Never change the priority.\nconst p = C.patient;\nconst flags = [];\nif (!p) flags.push('new_patient');\nelse {\n  if (I.phone && p.phone && I.phone !== p.phone) flags.push('identity_unverified');\n  if (llm && llm.mentions_recent_surgery && !(C.care && C.care.length)) flags.push('no_surgery_on_record');\n  if (llm && llm.contradicts_history) flags.push('contradicts_history');\n  if ((C.downgrades_90d || 0) >= 2) flags.push('repeat_downgrades');\n}\n\nconst fa = A.language === 'fa';\nconst FIXED = {\n  P1: fa ? 'لطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید. همین الان به تیم درمان خبر می‌دهم.'\n         : 'Please call 115 now. I am letting the team know right now.',\n  P2: fa ? 'ممنون که خبر دادید. همین الان به تیم درمان خبر می‌دهم و به‌زودی با شما تماس می‌گیرند.'\n         : 'Thank you for telling us. I am letting the team know right now, and someone will contact you soon.',\n};\nlet summary = llm ? String(llm.summary || '') : '⚠ بررسی خودکار انجام نشد: ' + A.text.slice(0, 100);\nif (llm && llm.contradicts_history && llm.contradiction_note) summary += ' | تناقض: ' + llm.contradiction_note;\n\nreturn [{ json: {\n  event_id: I.event_id || (C.event && C.event.id) || null,\n  patient_id: p ? p.id : null,\n  channel: I.channel,\n  language: A.language,\n  type,\n  priority,\n  red_flags,\n  rule_hits: A.rules.rule_hits,\n  flags,\n  summary: summary.slice(0, 200),\n  missing: llm ? (llm.missing || []).filter(m => MISSING.includes(m))\n    .filter(m => !(m === 'phone' && (I.phone || (p && p.phone))))\n    .filter(m => !(['name', 'date_of_birth'].includes(m) && p)) : [],\n  suggested_reply: FIXED[priority] || (llm ? llm.suggested_reply : null),\n  model_confidence: llm && typeof llm.confidence === 'number' ? Math.max(0, Math.min(1, Math.round(llm.confidence * 100) / 100)) : null,\n  llm_used: llm ? pick.provider + ' · ' + (pick.model || '') : null,\n  attempts,\n  dry_run: I.dry_run,\n} }];"
       }
     },
     {
@@ -464,46 +464,6 @@
       "main": [
         [
           {
-            "node": "OpenRouter",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "OpenRouter": {
-      "main": [
-        [
-          {
-            "node": "Pick OpenRouter",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Pick OpenRouter": {
-      "main": [
-        [
-          {
-            "node": "OK OpenRouter?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "OK OpenRouter?": {
-      "main": [
-        [
-          {
-            "node": "Decide",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
             "node": "Groq",
             "type": "main",
             "index": 0
@@ -534,6 +494,46 @@
       ]
     },
     "OK Groq?": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OpenRouter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "Pick OpenRouter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "OK OpenRouter?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK OpenRouter?": {
       "main": [
         [
           {

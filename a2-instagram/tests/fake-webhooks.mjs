@@ -26,37 +26,64 @@ const inConv = "SELECT count(*) n FROM messages m JOIN conversations c ON c.id =
 const results = [];
 const check = (name, ok, extra = '') => { results.push(ok); console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 
+const outs = async () => (await db.query("SELECT text FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.direction='outgoing' ORDER BY sent_at", [conv])).rows.map(r => r.text);
+// Sends a message and waits until the assistant's next reply is stored. Returns { text, ms }.
+const say = async (text, over) => {
+  const before = (await outs()).length, t0 = Date.now();
+  const st = await post(msg(text, over));
+  for (let i = 0; i < 70; i++) {
+    await wait(500);
+    const o = await outs();
+    if (o.length > before) return { status: st, text: o[o.length - 1], ms: Date.now() - t0 };
+  }
+  return { status: st, text: null, ms: Date.now() - t0 };
+};
+const PREFIX = 'کلینیک ارتوپدی سرو';
+const phone = '0912' + String(Math.floor(1000000 + Math.random() * 8999999));
+
 check('wrong signature → 401', (await post(msg('CLINIC-TEST سلام'), null, 'deadbeef')) === 401);
 check('signed with another secret → 401', (await post(msg('CLINIC-TEST سلام'), 'not-the-secret')) === 401);
-check('valid signature → 200', (await post(msg('بدون عبارت تست'))) === 200);
-await wait(3000);
-check('no test phrase → nothing stored', (await count(inConv)) === 0);
-check('other account → nothing stored', (await post(msg('CLINIC-TEST سلام', {}) && { ...msg('CLINIC-TEST سلام'), account: { accountId: 'someone-else' } })) === 200 && (await wait(3000), (await count(inConv)) === 0));
+check('no test phrase in a new chat → nothing stored', (await post(msg('آدرس کلینیک کجاست؟'))) === 200 && (await wait(4000), (await count(inConv)) === 0));
+check('other account → nothing stored', (await post({ ...msg('CLINIC-TEST سلام'), account: { accountId: 'someone-else' } })) === 200 && (await wait(3000), (await count(inConv)) === 0));
 check('outgoing message ignored', (await post(msg('CLINIC-TEST سلام', { direction: 'outgoing' })) === 200) && (await wait(3000), (await count(inConv)) === 0));
 
-const first = msg('CLINIC-TEST سلام، می‌خواهم برای کنترل زانو نوبت بگیرم');
-check('test message → 200', (await post(first)) === 200);
-await wait(15000);
-check('test message stored once, phrase removed', (await count(inConv)) === 1 && (await db.query("SELECT text FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.direction='incoming'", [conv])).rows[0].text.startsWith('سلام'));
-check('event and request created by A3', (await count("SELECT count(*) n FROM requests r JOIN events e ON e.id=r.event_id JOIN conversations c ON c.id=e.conversation_id WHERE c.external_ref=$1")) === 1);
-await post(first); await wait(4000);
-check('same message twice → still one', (await count(inConv)) === 1);
+let r = await say('‏CLINIC-TEST آدرس کلینیک کجاست؟');
+check('opening message (with a hidden mark in front) → address, clinic name once', r.text && r.text.startsWith(PREFIX) && r.text.includes('ولیعصر'), `${r.ms} ms`);
+const dup = msg('CLINIC-TEST تکراری'); await post(dup); await post(dup); await wait(6000);
+check('same message twice → one stored', (await count("SELECT count(*) n FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.text='تکراری'")) === 1);
+r = await say('ساعت کاری کلینیک چطوره؟');
+check('next question WITHOUT the phrase → hours, no clinic name', r.text && r.text.includes('پنجشنبه') && !r.text.includes(PREFIX), `${r.ms} ms`);
 
-check('danger message → 200', (await post(msg('CLINIC-TEST دو روز پیش عمل کردم و الان درد شدید قفسه سینه دارم و نفسم بالا نمی‌آید'))) === 200);
-await wait(15000);
-const pr = (await db.query("SELECT r.priority, r.rule_hits FROM requests r JOIN events e ON e.id=r.event_id JOIN conversations c ON c.id=e.conversation_id WHERE c.external_ref=$1 ORDER BY r.created_at DESC LIMIT 1", [conv])).rows[0];
-check('danger message → P1', pr && pr.priority === 'P1', JSON.stringify(pr));
-const out = (await db.query("SELECT text FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.direction='outgoing' ORDER BY sent_at DESC LIMIT 1", [conv])).rows[0];
-check('reply to danger message says call 115', out && out.text.includes('۱۱۵'), out ? '' : '(no reply logged)');
+r = await say('می‌خوام نوبت بگیرم');
+check('booking: asks for the full name', r.text && r.text.includes('نام و نام خانوادگی خود را بنویسید') && !r.text.includes(PREFIX), `${r.ms} ms`);
+r = await say('علی');
+check('booking: one word → asks again', r.text && r.text.includes('هر دو بخش'), `${r.ms} ms`);
+r = await say('علی رضایی');
+check('booking: name → asks birth date', r.text && r.text.includes('تاریخ تولد'), `${r.ms} ms (no triage call)`);
+r = await say('۱۳۶۵/۰۴/۲۰');
+check('booking: birth date → asks phone', r.text && r.text.includes('شماره تماس'), `${r.ms} ms`);
+r = await say(phone);
+check('booking: phone → confirmation', r.text && r.text.includes('اطلاعات شما ثبت شد'), `${r.ms} ms`);
+const pat = (await db.query("SELECT p.first_name, p.last_name, p.date_of_birth::text d, p.phone FROM patients p JOIN conversations c ON c.patient_id=p.id WHERE c.external_ref=$1", [conv])).rows[0];
+check('patient record updated', pat && pat.first_name === 'علی' && pat.last_name === 'رضایی' && pat.d === '1986-07-11' && pat.phone === '+98' + phone.slice(1), JSON.stringify(pat));
+const rq = (await db.query("SELECT r.type, r.summary FROM requests r JOIN events e ON e.id=r.event_id JOIN conversations c ON c.id=e.conversation_id WHERE c.external_ref=$1 ORDER BY r.created_at", [conv])).rows;
+const bk = rq.filter(x => x.type === 'new_appointment');
+check('one booking request with the details; the 4 answers made no extra requests', bk.length === 1 && bk[0].summary.includes('علی رضایی') && rq.length === 4, JSON.stringify(rq.map(x => x.type)));
+check('call-back created', (await count("SELECT count(*) n FROM callbacks WHERE patient_id IN (SELECT patient_id FROM conversations WHERE external_ref=$1)")) === 1);
 
-check('hallux question → 200', (await post(msg('CLINIC-TEST عمل هالوکس والگوس چطور انجام میشه؟'))) === 200);
-await wait(15000);
-const ans = (await db.query("SELECT text FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.direction='outgoing' ORDER BY sent_at DESC LIMIT 1", [conv])).rows[0];
-check('hallux question → approved answer with clinic name', ans && ans.text.startsWith('کلینیک ارتوپدی سرو') && ans.text.includes('شدت انحراف'), ans ? '' : '(no reply logged)');
+r = await say('زانو درد دارم');
+check('general question → general answer + referral + booking hint', r.text && r.text.includes('دکتر شما را ویزیت کند') && r.text.includes('«نوبت»'), `${r.ms} ms · ${(r.text || '').slice(0, 90).replace(/\n/g, ' ')}`);
+r = await say('دو روز پیش عمل کردم و الان درد شدید قفسه سینه دارم و نفسم بالا نمی‌آید');
+check('danger message → call 115', r.text && r.text.includes('۱۱۵'), `${r.ms} ms`);
+const pr = (await db.query("SELECT r.priority FROM requests r JOIN events e ON e.id=r.event_id JOIN conversations c ON c.id=e.conversation_id WHERE c.external_ref=$1 ORDER BY r.created_at DESC LIMIT 1", [conv])).rows[0];
+check('danger message → P1 request', pr && pr.priority === 'P1');
+r = await say('عمل هالوکس والگوس چطور انجام میشه؟');
+check('hallux question → approved answer', r.text && r.text.includes('شدت انحراف') && !r.text.includes(PREFIX), `${r.ms} ms`);
 
 // cleanup of our fake rows
 await db.query(`WITH c AS (SELECT id, patient_id FROM conversations WHERE external_ref = $1),
  e AS (SELECT id FROM events WHERE conversation_id IN (SELECT id FROM c)),
+ cb AS (DELETE FROM callbacks WHERE patient_id IN (SELECT patient_id FROM c) RETURNING id),
  r AS (DELETE FROM requests WHERE event_id IN (SELECT id FROM e) RETURNING id),
  m AS (DELETE FROM messages WHERE conversation_id IN (SELECT id FROM c) RETURNING id),
  ev AS (DELETE FROM events WHERE id IN (SELECT id FROM e) RETURNING id),
