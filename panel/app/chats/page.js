@@ -22,7 +22,7 @@ export default async function ChatsPage({ searchParams }) {
     : { rows: [] };
   return (
     <>
-      <PageHead icon="💬" tone="pink" title="گفتگوها" sub="پیام‌های متنی بیماران و جواب‌های دستیار. پاسخ دادن از داخل پنل در مرحله‌ی بعد اضافه می‌شود." />
+      <PageHead icon="💬" tone="pink" title="دایرکت اینستاگرام" sub="پیام‌های دایرکت بیماران و جواب‌های دستیار. پاسخ دادن از داخل پنل در مرحله‌ی بعد اضافه می‌شود." />
       {list.length === 0 ? <Empty image="empty-inbox">هنوز گفتگویی نیست.</Empty> : (
         <div className="chat">
           <div className="chat-list">
