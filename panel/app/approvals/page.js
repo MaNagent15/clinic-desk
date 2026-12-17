@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function ApprovalsPage({ searchParams }) {
   await requireStaff();
   const { error } = await searchParams;
-  const { rows } = await db.query(`SELECT a.id, a.type, a.created_by, a.request_id, a.replaces_id, sl.starts_at, st.name AS provider, p.first_name, p.last_name
+  const { rows } = await db.query(`SELECT a.id, a.type, a.created_by, a.request_id, a.replaces_id, sl.starts_at, coalesce(st.name_fa, st.name) AS provider, p.first_name, p.last_name
     FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id JOIN patients p ON p.id = a.patient_id
     WHERE a.status = 'proposed' AND sl.starts_at > now() ORDER BY sl.starts_at`);
   return (

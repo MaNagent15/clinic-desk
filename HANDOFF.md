@@ -22,6 +22,8 @@ Step 3 done (2026-12-10): A4 scheduler (`panel/lib/scheduler.js`, 14/14 tests) a
 
 **Panel v2 plan: read `docs/panel-v2-plan.md` first.** Stage 1 (safety fixes) done 2026-12-12: 20/20 scheduler tests; `database/migrations/001_safety.sql` run on Coolify `clinic_demo`; pages and alerts smoke-tested on the local panel. Next: Mari looks at Stage 1, then Stage 2 (new look, inbox, live phone screen with simulator).
 
+**2026-12-16:** Panel review done (findings in this chat: stale data, no reply from panel, no takeover, slow pages because the panel is local and the database ~500 ms away, mobile, public demo). Step 1 done: demo data refreshed, Persian names, initials avatars, honest assistants page (see CHANGELOG). Next proposed: (2) reply to DMs from the panel + assistant goes quiet when staff take a chat, (3) deploy panel on Coolify + public demo page, (4) Instagram chat simulator in the demo, (5) mobile and reports. Waiting for Mari: OK to deploy the nightly demo refresh (`database/demo/deploy-n8n.mjs`).
+
 **2026-12-14:** A2 rebuilt (chat session gate, name once, step-by-step booking request, AI Agent answer for general questions, address and hours, faster A3) and three paused Zernio comment automations. See CHANGELOG 2026-12-14. Open: Mari switches the comment automations on in Zernio (choose a test post first); decide `gate_mode` `session` or `open`; public `/demo` deploy needs the site address and OK for a new Coolify app; real clinic text replaces demo answers; clinician review of the AI answer prompt before any real use.
 
 **2026-12-13 (evening):** approved hallux valgus and booking answers are live in A2 (demo only, `a2-instagram/answers.json`). Later: move them to a `knowledge_items` table with an edit page; a real clinic supplies its own text.

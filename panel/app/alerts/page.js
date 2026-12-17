@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AlertsPage() {
   await requireStaff();
-  const { rows } = await db.query(`SELECT r.id, r.priority, r.summary, r.created_at, r.status, p.first_name, s.name AS assigned
+  const { rows } = await db.query(`SELECT r.id, r.priority, r.summary, r.created_at, r.status, p.first_name, coalesce(s.name_fa, s.name) AS assigned
     FROM requests r LEFT JOIN patients p ON p.id = r.patient_id LEFT JOIN staff s ON s.id = r.assigned_to
     WHERE r.priority IN ('P1','P2') ORDER BY r.created_at DESC LIMIT 20`);
   return (

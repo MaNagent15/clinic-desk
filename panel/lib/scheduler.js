@@ -40,7 +40,7 @@ async function preferredProvider(db, patientId, appointmentType) {
 
 async function querySlots(db, { where, params, preferred, limit }) {
   const sql = `
-    SELECT fs.id AS slot_id, fs.starts_at AS start, fs.provider, fs.provider_id, fs.kind, fs.minutes
+    SELECT fs.id AS slot_id, fs.starts_at AS start, fs.provider, fs.provider_fa, fs.provider_id, fs.kind, fs.minutes
     FROM free_slots fs
     WHERE ${where.join(' AND ')}
     ORDER BY (fs.provider_id = $${params.length + 1}) DESC NULLS LAST, fs.starts_at

@@ -43,4 +43,8 @@ export const RED_FLAG_LABEL = {
   new_numbness: 'بی‌حسی جدید', uncontrolled_pain: 'درد کنترل‌نشده', fall_after_surgery: 'زمین خوردن',
   hip_dislocation_signs: 'علائم دررفتگی لگن', tight_cast: 'گچ تنگ',
 };
+export const CARE_STATUS_LABEL = { on_track: 'روند عادی', needs_attention: 'نیاز به توجه', urgent: 'فوری', completed: 'تمام شده' };
+export const MISSING_LABEL = {
+  name: 'نام', date_of_birth: 'تاریخ تولد', phone: 'شماره تماس', reason: 'علت مراجعه', preferred_time: 'زمان دلخواه', body_part: 'محل مشکل',
+};
 export const ROLE_LABEL = { surgeon: 'جراح', physio: 'فیزیوتراپ', front_desk: 'پذیرش', admin: 'مدیر' };

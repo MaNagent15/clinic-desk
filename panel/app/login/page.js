@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function LoginPage() {
   if (await currentStaff()) redirect('/');
-  const { rows: staff } = await db.query('SELECT id, name, role FROM staff WHERE active ORDER BY role, name');
+  const { rows: staff } = await db.query('SELECT id, coalesce(name_fa, name) AS name, role FROM staff WHERE active ORDER BY role, name');
   return (
     <div className="login-wrap"><div className="login card"><img className="logo-lg" src="/images/logo.png" alt="" />
       <h1>ورود به پنل</h1>

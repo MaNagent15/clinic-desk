@@ -7,11 +7,11 @@ export const dynamic = 'force-dynamic';
 
 function todoFor(r) {
   if (r.unreachable_at) return 'بیمار در دسترس نیست؛ راه دیگری برای رسیدن به او پیدا کنید';
-  if (r.priority === 'P1') return 'همین الان با بیمار تماس بگیرید';
+  if (r.priority === 'P1') return r.phone ? 'همین الان با بیمار تماس بگیرید' : 'همین الان در دایرکت اینستاگرام جواب بدهید';
   if (r.type === 'cancel') return 'نوبت را لغو و درخواست را ببندید';
   if (['new_appointment', 'urgent', 'reschedule', 'post_op'].includes(r.type)) return 'وقت پیشنهادی را ببینید و تأیید کنید';
   if (r.type === 'question') return 'پاسخ بدهید';
-  if (r.type === 'complaint') return 'با بیمار تماس بگیرید';
+  if (r.type === 'complaint') return r.phone ? 'با بیمار تماس بگیرید' : 'در دایرکت جواب بدهید';
   return 'بررسی کنید';
 }
 

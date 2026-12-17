@@ -16,8 +16,8 @@ export default async function PatientPage({ params }) {
   if (!p) notFound();
   const [{ rows: requests }, { rows: appts }, { rows: care }] = await Promise.all([
     db.query(`SELECT r.id, r.priority, r.type, r.status, r.summary, r.created_at, e.channel FROM requests r JOIN events e ON e.id = r.event_id WHERE r.patient_id = $1 ORDER BY r.created_at DESC`, [id]),
-    db.query(`SELECT a.type, a.status, sl.starts_at, st.name AS provider FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id WHERE a.patient_id = $1 ORDER BY sl.starts_at DESC`, [id]),
-    db.query(`SELECT pr.name, pc.surgery_date, pc.current_stage, st.name AS surgeon FROM patient_care pc JOIN procedures pr ON pr.id = pc.procedure_id LEFT JOIN staff st ON st.id = pc.surgeon_id WHERE pc.patient_id = $1 ORDER BY pc.surgery_date DESC`, [id]),
+    db.query(`SELECT a.type, a.status, sl.starts_at, coalesce(st.name_fa, st.name) AS provider FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id WHERE a.patient_id = $1 ORDER BY sl.starts_at DESC`, [id]),
+    db.query(`SELECT coalesce(pr.name_fa, pr.name) AS name, pc.surgery_date, coalesce((SELECT cs.stage_fa FROM care_plan_steps cs WHERE cs.stage = pc.current_stage AND cs.stage_fa IS NOT NULL LIMIT 1), pc.current_stage) AS current_stage, coalesce(st.name_fa, st.name) AS surgeon FROM patient_care pc JOIN procedures pr ON pr.id = pc.procedure_id LEFT JOIN staff st ON st.id = pc.surgeon_id WHERE pc.patient_id = $1 ORDER BY pc.surgery_date DESC`, [id]),
   ]);
   return (
     <>

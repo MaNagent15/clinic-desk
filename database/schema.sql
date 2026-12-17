@@ -9,7 +9,8 @@
 
 CREATE TABLE staff (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL,
+  name text NOT NULL,                   -- English; the phone tools and the scheduler look staff up by it
+  name_fa text,                         -- shown in the Persian panel
   role text NOT NULL CHECK (role IN ('surgeon','physio','front_desk','admin')),
   areas text[] NOT NULL DEFAULT '{}',   -- e.g. {knee,hip}; used to match providers
   telegram_chat_id text,
@@ -25,14 +26,16 @@ CREATE TABLE appointment_types (
 
 CREATE TABLE procedures (
   id text PRIMARY KEY,                  -- e.g. 'acl_reconstruction'
-  name text NOT NULL
+  name text NOT NULL,
+  name_fa text
 );
 
 CREATE TABLE care_plan_steps (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   procedure_id text NOT NULL REFERENCES procedures(id),
   day int NOT NULL CHECK (day >= 0),
-  stage text NOT NULL,
+  stage text NOT NULL,                  -- English; patient_care.current_stage holds this value
+  stage_fa text,
   message_en text NOT NULL,
   message_fa text,
   questions jsonb NOT NULL DEFAULT '[]',
@@ -274,7 +277,7 @@ SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.flags,
        now() - r.created_at AS waiting,
        p.id AS patient_id, p.first_name, p.last_name, p.phone,
        e.channel,
-       s.name AS assigned_to_name,
+       coalesce(s.name_fa, s.name) AS assigned_to_name,
        coalesce(d.downgrades_90d, 0) AS patient_downgrades_90d,
        (
          ((r.priority = 'P1' AND r.created_at < now() - interval '5 minutes')
@@ -282,7 +285,8 @@ SELECT r.id, r.priority, r.type, r.status, r.summary, r.red_flags, r.flags,
          AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.request_id = r.id AND a.status IN ('proposed','confirmed'))
          AND NOT EXISTS (SELECT 1 FROM callbacks c WHERE c.request_id = r.id AND c.status = 'done')
        ) AS overdue,
-       r.unreachable_at
+       r.unreachable_at,
+       p.instagram_username
 FROM requests r
 JOIN events e ON e.id = r.event_id
 LEFT JOIN patients p ON p.id = r.patient_id
@@ -294,7 +298,8 @@ ORDER BY r.priority, r.created_at;
 -- Slots with no live appointment, from now on
 CREATE VIEW free_slots AS
 SELECT sl.id, sl.provider_id, st.name AS provider, st.role, st.areas,
-       sl.starts_at, sl.minutes, sl.kind, sl.release_at
+       sl.starts_at, sl.minutes, sl.kind, sl.release_at,
+       coalesce(st.name_fa, st.name) AS provider_fa
 FROM slots sl
 JOIN staff st ON st.id = sl.provider_id
 WHERE sl.starts_at > now()

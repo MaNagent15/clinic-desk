@@ -22,7 +22,7 @@ export default async function CalendarPage({ searchParams }) {
   const back = `/calendar?day=${day}`;
 
   const [{ rows: providers }, { rows: slots }, { rows: [pending] }] = await Promise.all([
-    db.query(`SELECT id, name, role, areas FROM staff WHERE role IN ('surgeon','physio') AND active ORDER BY role DESC, name`),
+    db.query(`SELECT id, coalesce(name_fa, name) AS name, role, areas FROM staff WHERE role IN ('surgeon','physio') AND active ORDER BY role DESC, name`),
     db.query(`
       SELECT sl.id, sl.provider_id, sl.starts_at, sl.minutes, sl.kind, sl.release_at,
              a.id AS appt_id, a.type, a.status, a.created_by, a.request_id, p.first_name, p.last_name

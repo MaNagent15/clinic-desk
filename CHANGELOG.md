@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-16
+- Demo data moved to today on Coolify `clinic_demo` (`database/demo/refresh.mjs`, approved by Mari): 8 open requests, 11 future appointments, 3 waiting for approval; old Instagram test chats and `ig_test_*` patients removed; `checks.sql` passes. A nightly n8n refresh is written (`database/demo/deploy-n8n.mjs`) but not deployed.
+- Persian panel shows Persian names: staff («م. توکلی»، «دکتر ا. رحیمی»), procedures, follow-up stages, care status, missing information. English names stay for the phone tools and the scheduler. Migration `004_persian_labels.sql` (run on Coolify).
+- Avatars are the first letter of the name on a soft colour (the old pictures did not match gender). Instagram senders known only by a pseudonym show as «کاربر اینستاگرام ۸۳۸۹۶۹».
+- Instagram requests without a phone number say «در دایرکت اینستاگرام جواب بدهید» instead of «تماس بگیرید».
+- Assistants page tells the truth: Instagram and triage «فعال», Telegram alert «نمونه‌ی نمایشی», follow-up messages «هنوز ساخته نشده»; no internal stage numbers.
+- Checked: scheduler tests 20/20, 42 panel pages load with no English leftovers.
+
 ## 2026-12-14
 - A2 Instagram rebuilt (all tests pass: 27 offline, 20 live fake-webhook checks):
   - **Chat session instead of a phrase on every message.** A chat opens with `CLINIC-TEST` and stays open for 24 hours while the person keeps writing (`gate_mode: "session"` in `a2-instagram/workflow/config.json`; `"open"` takes every DM). A hidden right-to-left mark in front of the phrase no longer blocks it.

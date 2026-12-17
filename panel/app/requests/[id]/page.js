@@ -6,7 +6,7 @@ import { takeRequest, setRequestStatus, bookForRequest, callbackForRequest, conf
 import CancelBox from '../../CancelBox.js';
 import {
   dateTime, waiting, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL, RED_FLAG_LABEL,
-  APPT_TYPE_LABEL, APPT_STATUS_LABEL,
+  APPT_TYPE_LABEL, APPT_STATUS_LABEL, CARE_STATUS_LABEL, MISSING_LABEL,
 } from '@/lib/format.js';
 import PriorityForm from './PriorityForm.js';
 
@@ -33,7 +33,7 @@ export default async function RequestPage({ params, searchParams }) {
   const { rows: [r] } = await db.query(`
     SELECT r.*, e.channel, e.text AS event_text, e.language, e.conversation_id, e.received_at,
            p.first_name, p.last_name, p.phone, p.date_of_birth, p.instagram_username, p.language AS patient_language,
-           s.name AS assigned_to_name, c.name AS changed_by_name
+           coalesce(s.name_fa, s.name) AS assigned_to_name, coalesce(c.name_fa, c.name) AS changed_by_name
     FROM requests r JOIN events e ON e.id = r.event_id
     LEFT JOIN patients p ON p.id = r.patient_id
     LEFT JOIN staff s ON s.id = r.assigned_to
@@ -46,13 +46,13 @@ export default async function RequestPage({ params, searchParams }) {
       ? db.query('SELECT direction, sender, text, sent_at FROM messages WHERE conversation_id = $1 ORDER BY sent_at', [r.conversation_id])
       : { rows: [] },
     r.patient_id
-      ? db.query(`SELECT a.id, a.type, a.status, a.created_by, a.request_id, a.replaces_id, sl.starts_at, st.name AS provider
+      ? db.query(`SELECT a.id, a.type, a.status, a.created_by, a.request_id, a.replaces_id, sl.starts_at, coalesce(st.name_fa, st.name) AS provider
                   FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id
                   WHERE a.patient_id = $1 AND (sl.starts_at > now() OR a.request_id = $2) AND a.status <> 'cancelled'
                   ORDER BY sl.starts_at`, [r.patient_id, id])
       : { rows: [] },
     r.patient_id
-      ? db.query(`SELECT pc.procedure_id, pc.surgery_date, pc.status, pc.current_stage, pr.name, st.name AS surgeon
+      ? db.query(`SELECT pc.procedure_id, pc.surgery_date, pc.status, coalesce((SELECT cs.stage_fa FROM care_plan_steps cs WHERE cs.stage = pc.current_stage AND cs.stage_fa IS NOT NULL LIMIT 1), pc.current_stage) AS current_stage, coalesce(pr.name_fa, pr.name) AS name, coalesce(st.name_fa, st.name) AS surgeon
                   FROM patient_care pc JOIN procedures pr ON pr.id = pc.procedure_id LEFT JOIN staff st ON st.id = pc.surgeon_id
                   WHERE pc.patient_id = $1 ORDER BY pc.surgery_date DESC`, [r.patient_id])
       : { rows: [] },
@@ -85,7 +85,7 @@ export default async function RequestPage({ params, searchParams }) {
       {open && (
         <div className={'next ' + r.priority}>
           <b>قدم بعدی:</b>{' '}
-          {r.priority === 'P1' ? 'همین الان با بیمار تماس بگیرید و درخواست را بردارید.'
+          {r.priority === 'P1' ? (r.phone ? 'همین الان با بیمار تماس بگیرید و درخواست را بردارید.' : 'شماره‌ای از بیمار نداریم: درخواست را بردارید و همین الان در دایرکت اینستاگرام به او جواب بدهید.')
             : !r.assigned_to_name ? 'اول «برداشتن این درخواست» را بزنید.'
             : hasBooking ? 'نوبت را در کادر «نوبت‌ها» تأیید کنید و درخواست را ببندید.'
             : a4 && a4.status !== 'none' ? 'یکی از وقت‌های پیشنهادی را انتخاب کنید.'
@@ -111,7 +111,7 @@ export default async function RequestPage({ params, searchParams }) {
                 اولویت از <b>{r.original_priority}</b> به <b>{r.priority}</b> تغییر کرد ({r.changed_by_name}، {dateTime(r.priority_changed_at)}): {r.priority_change_reason}
               </p>
             )}
-            {r.missing.length > 0 && <p className="small" style={{ margin: 0 }}>اطلاعات ناقص: {r.missing.join('، ')}</p>}
+            {r.missing.length > 0 && <p className="small" style={{ margin: 0 }}>اطلاعات ناقص: {r.missing.map(m => MISSING_LABEL[m] || m).join('، ')}</p>}
             {r.unreachable_at && <p className="error small" style={{ margin: 0 }}>سه بار تماس برگشتی بی‌پاسخ ماند ({dateTime(r.unreachable_at)}). با پیامک یا راه دیگر پیگیری کنید و بعد درخواست را ببندید.</p>}
           </div>
 
@@ -152,7 +152,7 @@ export default async function RequestPage({ params, searchParams }) {
                 <form key={o.slot_id} className="slot"
                   action={a4.moving ? rescheduleForRequest.bind(null, id, a4.moving.id, o.slot_id) : bookForRequest.bind(null, id, r.patient_id, a4.appointment_type, o.slot_id)}>
                   <span className="t">{dateTime(o.start)}</span>
-                  <span>{o.provider}</span>
+                  <span>{o.provider_fa || o.provider}</span>
                   {o.kind === 'urgent' && <span className="badge P2">وقت فوری</span>}
                   <button className="primary" type="submit" style={{ marginInlineStart: 'auto' }}>{a4.moving ? 'جابه‌جایی به این وقت' : 'رزرو و تأیید'}</button>
                 </form>
@@ -201,7 +201,7 @@ export default async function RequestPage({ params, searchParams }) {
             ) : <p className="muted" style={{ margin: 0 }}>در پرونده‌ها پیدا نشد.</p>}
             {care.map(c => (
               <p key={c.procedure_id + c.surgery_date} className="small" style={{ marginBottom: 0 }}>
-                {c.name} · {new Date(c.surgery_date).toLocaleDateString('fa-IR-u-ca-persian')} · {c.surgeon} · {c.current_stage || '—'} · <b>{c.status}</b>
+                {c.name} · {new Date(c.surgery_date).toLocaleDateString('fa-IR-u-ca-persian')} · {c.surgeon} · {c.current_stage || '—'} · <b>{CARE_STATUS_LABEL[c.status] || c.status}</b>
               </p>
             ))}
           </div>

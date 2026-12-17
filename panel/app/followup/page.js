@@ -11,7 +11,7 @@ const DAYS = [1, 3, 7, 14, 30];
 export default async function FollowupPage() {
   await requireStaff();
   const { rows } = await db.query(`
-    SELECT pc.id, pc.patient_id, pc.status, pc.current_stage, pr.name, p.first_name, p.last_name,
+    SELECT pc.id, pc.patient_id, pc.status, coalesce((SELECT cs.stage_fa FROM care_plan_steps cs WHERE cs.stage = pc.current_stage AND cs.stage_fa IS NOT NULL LIMIT 1), pc.current_stage) AS current_stage, coalesce(pr.name_fa, pr.name) AS name, p.first_name, p.last_name,
            (current_date - pc.surgery_date) AS since,
            (SELECT count(*) FROM checkins c WHERE c.patient_care_id = pc.id AND c.answered_at IS NOT NULL) AS answered
     FROM patient_care pc JOIN patients p ON p.id = pc.patient_id JOIN procedures pr ON pr.id = pc.procedure_id
