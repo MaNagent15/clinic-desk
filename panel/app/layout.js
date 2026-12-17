@@ -6,6 +6,7 @@ import { ROLE_LABEL } from '@/lib/format.js';
 import Live from './Live.js';
 import Nav from './Nav.js';
 import Guide from './Guide.js';
+import MenuButton from './MenuButton.js';
 import { db } from '@/lib/db.js';
 
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }) {
                 <img className="brand-mark" src="/images/logo.png" alt="" />
                 <span>کلینیک ارتوپدی سرو<small>نسخه‌ی نمایشی · داده‌ی خیالی</small></span>
               </div>
+              <MenuButton />
               <Nav counts={{ urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed) }} />
               <div className="who nav-gap">
                 <b>{me.name}</b>{ROLE_LABEL[me.role]}

@@ -1,6 +1,6 @@
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
 // The map of the daily work, shown beside every staff page. The step that belongs to the current page is lit.
 const STEPS = [
@@ -19,7 +19,7 @@ const PAGES = {
   '/callbacks': ['act', ['شماره را بزنید و تماس بگیرید.', 'نتیجه را ثبت کنید.']],
   '/approvals': ['act', ['وقت و دکتر را بررسی کنید.', '«تأیید نوبت» را بزنید یا با دلیل لغو کنید.']],
   '/calendar': ['act', ['رنگ سبز: تأییدشده؛ آبی: منتظر تأیید.', 'خط‌چین: خالی.']],
-  '/chats': ['in', ['گفتگو را از لیست انتخاب کنید.']],
+  '/chats': ['in', ['گفتگو را از لیست انتخاب کنید.', 'برای جواب دادن، اول «برداشتن گفتگو» را بزنید.']],
   '/calls': ['in', ['نتیجه و خلاصه‌ی هر تماس.']],
   '/followup': ['done', ['قرمز و نارنجی را اول ببینید.', 'روی بیمار بزنید تا پرونده باز شود.']],
   '/patients': ['done', ['با نام یا تلفن جستجو کنید.']],
@@ -31,13 +31,15 @@ const PAGES = {
 function Map() {
   const path = usePathname();
   const f = useSearchParams().get('f');
+  const [open, setOpen] = useState(true);
+  useEffect(() => setOpen(window.innerWidth >= 1250), []);   // closed on phones and tablets: the page comes first
   const key = '/' + (path.split('/')[1] || '');
   if (key === '/demo') return null;   // demo pages are shown to outsiders
   const [lit, tips] = PAGES[key] || PAGES['/'];
   const now = key === '/' && f === 'urgent' ? 'pri' : key === '/' && f === 'mine' ? 'take' : lit;
   return (
     <aside className="guide">
-      <details open>
+      <details open={open} onToggle={e => setOpen(e.currentTarget.open)}>
         <summary>🗺️ نقشه‌ی کار</summary>
         <ol className="map">
           {STEPS.map(([id, ic, title, note, href]) => (

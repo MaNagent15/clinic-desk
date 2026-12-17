@@ -181,7 +181,7 @@ export async function sendChatMessage(conversationId, formData) {
   if (c.staff_owner !== me.id) back('not_mine');
   if (!c.in_window) back('window');
   let externalId = null, demo = false;
-  if (/^demo-/.test(c.external_ref || '')) demo = true;        // seeded sample chat: nothing real to send to
+  if (/^(demo|sim)-/.test(c.external_ref || '')) demo = true;  // sample or simulator chat: nothing real to send to
   else {
     const key = process.env.ZERNIO_API_KEY, account = process.env.ZERNIO_ACCOUNT_ID;
     if (!key || !account) back('no_key');
@@ -202,4 +202,50 @@ export async function sendChatMessage(conversationId, formData) {
   await log(me.id, 'chat_reply', 'conversations', conversationId, demo ? 'demo chat, not sent' : null);
   revalidatePath('/chats');
   back(demo ? 'sent_demo' : 'sent');
+}
+
+// ---- An Instagram sender we know only by a pseudonym: staff add the phone (and name) they learned ----
+const toLatinDigits = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function cleanPhone(raw) {
+  const d = toLatinDigits(raw).replace(/[\s\-()]/g, '');
+  if (/^09\d{9}$/.test(d)) return '+98' + d.slice(1);
+  if (/^\+98 ?9\d{9}$/.test(d) || /^\+989\d{9}$/.test(d)) return d.replace(' ', '');
+  if (/^00989\d{9}$/.test(d)) return '+' + d.slice(2);
+  if (/^\+[1-9]\d{7,14}$/.test(d)) return d;
+  return null;
+}
+
+// If another patient record already has this phone, this one is merged into it (chats, requests, appointments move over).
+export async function linkPatient(requestId, formData) {
+  const me = await requireStaff();
+  const bail = code => redirect(`/requests/${requestId}?error=${code}`);
+  const phone = cleanPhone(formData.get('phone'));
+  if (!phone) bail('bad_phone');
+  const first = String(formData.get('first_name') || '').trim().slice(0, 60) || null;
+  const last = String(formData.get('last_name') || '').trim().slice(0, 60) || null;
+  let ok = true;
+  try {
+    await db.tx(async t => {
+      const { rows: [rq] } = await t.query('SELECT patient_id FROM requests WHERE id = $1', [requestId]);
+      if (!rq || !rq.patient_id) throw new Error('no patient');
+      const { rows: [other] } = await t.query('SELECT id FROM patients WHERE phone = $1', [phone]);
+      if (other && other.id !== rq.patient_id) {
+        const { rows: tables } = await t.query(`SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t
+          ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+          WHERE c.table_schema = 'public' AND c.column_name = 'patient_id'`);
+        const { rows: [src] } = await t.query('SELECT instagram_username, first_name, last_name FROM patients WHERE id = $1', [rq.patient_id]);
+        await t.query('UPDATE patients SET instagram_username = NULL WHERE id = $1', [rq.patient_id]);
+        for (const { table_name } of tables) await t.query(`UPDATE "${table_name}" SET patient_id = $1 WHERE patient_id = $2`, [other.id, rq.patient_id]);
+        await t.query(`UPDATE patients SET instagram_username = coalesce(instagram_username, $2), first_name = coalesce(first_name, $3, $5), last_name = coalesce(last_name, $4, $6) WHERE id = $1`,
+          [other.id, src.instagram_username, src.first_name, src.last_name, first, last]);
+        await t.query('DELETE FROM patients WHERE id = $1', [rq.patient_id]);
+        await t.query(`INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, 'merge_patient', 'patients', $2, 'merged into the record that has this phone')`, [me.id, other.id]);
+      } else {
+        await t.query('UPDATE patients SET phone = $2, first_name = coalesce($3, first_name), last_name = coalesce($4, last_name) WHERE id = $1', [rq.patient_id, phone, first, last]);
+        await t.query(`INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, 'add_phone', 'patients', $2, NULL)`, [me.id, rq.patient_id]);
+      }
+    });
+  } catch { ok = false; }
+  revalidatePath('/'); revalidatePath('/chats'); revalidatePath('/patients'); revalidatePath(`/requests/${requestId}`);
+  if (!ok) bail('link_failed');
 }

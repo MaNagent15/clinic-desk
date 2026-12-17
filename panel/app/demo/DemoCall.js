@@ -56,7 +56,7 @@ const GAP_MS = 2200;
 const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 const mmss = s => `${fa(String(Math.floor(s / 60)).padStart(2, '0'))}:${fa(String(s % 60).padStart(2, '0'))}`;
 
-export default function DemoCall() {
+export default function DemoCall({ isOwner = false }) {
   const [sid, setSid] = useState('book');
   const [phase, setPhase] = useState('idle'); // idle | ringing | live | ended
   const [shown, setShown] = useState(0);
@@ -183,12 +183,12 @@ export default function DemoCall() {
           <label>هزینه‌ی دقیقه‌ی دستیار (دلار)<input type="number" step="0.01" value={usdPerMin} onChange={num(setUsdPerMin)} /></label>
           <label>نرخ دلار (تومان)<input type="number" value={rate} onChange={num(setRate)} /></label>
           <label>اجاره‌ی ماهانه‌ی خط (تومان)<input type="number" value={lineFee} onChange={num(setLineFee)} /></label>
-          <label>سود شما (درصد)<input type="number" value={margin} onChange={num(setMargin)} /></label>
+          {isOwner && <label>سود شما (درصد)<input type="number" value={margin} onChange={num(setMargin)} /></label>}
         </div>
         <div className="cost-out">
           <div><span className="small muted">هزینه‌ی تمام‌شده در ماه</span><b>{fa(monthly)} تومان</b></div>
-          <div><span className="small muted">مبلغ صورت‌حساب صاحب کلینیک</span><b>{fa(billed)} تومان</b></div>
-          <div><span className="small muted">هزینه‌ی هر تماس</span><b>{fa(calls ? Math.round(billed / calls) : 0)} تومان</b></div>
+          {isOwner && <div><span className="small muted">مبلغ صورت‌حساب صاحب کلینیک</span><b>{fa(billed)} تومان</b></div>}
+          <div><span className="small muted">هزینه‌ی هر تماس</span><b>{fa(calls ? Math.round((isOwner ? billed : monthly) / calls) : 0)} تومان</b></div>
         </div>
       </section>
 

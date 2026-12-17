@@ -34,6 +34,10 @@ Files: `workflow/build.mjs` (builds the n8n JSON), `workflow/deploy.mjs` (publis
 - Comment keywords: `workflow/comment-automations.mjs` creates paused Zernio automations; staff switch them on in Zernio.
 - Tests: `node --test a2-instagram/tests/` (offline) and `node a2-instagram/tests/fake-webhooks.mjs` (live, fake data, cleans up).
 
+## Simulator (2026-12-16)
+
+`panel/app/demo/instagram/` sends signed fake Zernio webhooks (sender id `66…`, chat id `sim-<session>`) to this workflow and shows the stored reply, so a visitor tests the real assistant without an Instagram account. The server adds the test phrase to the first message of a chat. The workflow still tries to send the reply to Zernio, which fails harmlessly (no such chat); «Log reply» stores the text. Needs `ZERNIO_WEBHOOK_URL`, `ZERNIO_WEBHOOK_SECRET`, `ZERNIO_ACCOUNT_ID` in the panel environment. Rate limits are in `actions.js`.
+
 ## Limits to respect
 - Meta's 24-hour window: auto replies only within 24 hours of the patient's last message. After that, staff only.
 - Instagram account must be Business (check Zernio's connecting guide for Creator).

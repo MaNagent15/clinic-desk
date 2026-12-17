@@ -2,13 +2,14 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { proposeForRequest } from '@/lib/scheduler.js';
-import { takeRequest, setRequestStatus, bookForRequest, callbackForRequest, confirmAppt, cancelAppt, rescheduleForRequest } from '@/lib/actions.js';
+import { linkPatient, takeRequest, setRequestStatus, bookForRequest, callbackForRequest, confirmAppt, cancelAppt, rescheduleForRequest } from '@/lib/actions.js';
 import CancelBox from '../../CancelBox.js';
 import {
   dateTime, waiting, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL, RED_FLAG_LABEL,
   APPT_TYPE_LABEL, APPT_STATUS_LABEL, CARE_STATUS_LABEL, MISSING_LABEL,
 } from '@/lib/format.js';
 import PriorityForm from './PriorityForm.js';
+import { fullName } from '../../ui.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,8 @@ const ERRORS = {
   move_pending: 'برای این نوبت یک جابه‌جایی منتظر تأیید است. اول آن را تأیید یا لغو کنید.',
   appointment_not_active: 'این نوبت دیگر فعال نیست.',
   urgent_slot_held: 'این وقت فوری هنوز برای P2 نگه داشته شده است.',
+  bad_phone: 'شماره‌ی تلفن درست نیست. مثال: ۰۹۱۲۱۲۳۴۵۶۷',
+  link_failed: 'ثبت شماره انجام نشد. دوباره امتحان کنید.',
   p1_no_booking: 'برای P1 نوبت داده نمی‌شود.',
 };
 
@@ -69,7 +72,7 @@ export default async function RequestPage({ params, searchParams }) {
       <p className="small"><a href="/">← صندوق ورودی</a></p>
       <h1>
         <span className={'badge ' + r.priority}>{r.priority} · {PRIORITY_LABEL[r.priority]}</span>{' '}
-        {r.first_name ? `${r.first_name} ${r.last_name || ''}` : 'فرستنده‌ی ناشناس'}
+        {fullName(r)}
       </h1>
       <p className="sub">
         {TYPE_LABEL[r.type]} · {CHANNEL_LABEL[r.channel]} · {dateTime(r.created_at)} · انتظار {waiting(r.created_at)} · {STATUS_LABEL[r.status]}
@@ -81,6 +84,19 @@ export default async function RequestPage({ params, searchParams }) {
           <form action={takeRequest.bind(null, id)}><input type="hidden" name="force" value="1" /><button type="submit">برداشتن به هر حال</button></form>
         </div>
       ) : error && <div className="alert">{ERRORS[error] || error}</div>}
+
+      {open && r.patient_id && !r.phone && (
+        <div className="card">
+          <h2>شماره‌ی بیمار را ثبت کنید</h2>
+          <p className="small muted">{r.instagram_username ? 'فقط از اینستاگرام او را می‌شناسیم.' : 'شماره‌ای ثبت نشده.'} اگر شماره را در گفتگو یا تماس گرفتید، اینجا بنویسید. اگر بیمار قبلاً پرونده داشته باشد، این گفتگو به همان پرونده وصل می‌شود.</p>
+          <form className="inline" action={linkPatient.bind(null, id)}>
+            <input name="phone" dir="ltr" placeholder="۰۹۱۲…" required />
+            <input name="first_name" placeholder="نام (اختیاری)" defaultValue={r.first_name || ''} />
+            <input name="last_name" placeholder="نام خانوادگی (اختیاری)" defaultValue={r.last_name || ''} />
+            <button type="submit">ثبت</button>
+          </form>
+        </div>
+      )}
 
       {open && (
         <div className={'next ' + r.priority}>
@@ -131,7 +147,7 @@ export default async function RequestPage({ params, searchParams }) {
             )}
             {r.suggested_reply && (
               <>
-                <h2 style={{ marginTop: 16 }}>پاسخ پیشنهادی</h2>
+                <h2 style={{ marginTop: 16 }}>پاسخ پیشنهادی{!/[\u0600-\u06FF]/.test(r.suggested_reply) && <span className="small muted"> (به انگلیسی، به زبان بیمار)</span>}</h2>
                 <div className="quote" dir="auto">{r.suggested_reply}</div>
               </>
             )}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-16 (steps 4 and 5)
+- **Instagram chat simulator** at `/demo/instagram` (public like `/demo`; staff get a link to the same chat in the panel). A visitor chats as on Instagram; each message goes as a signed webhook through the **real A2 workflow** (triage, answers, booking steps, AI answer, 115 reply) and the reply is read from the database, so nothing is scripted. The side card shows what reception sees (patient, requests, priority). Limits: 300 characters, 40 messages per chat per hour, 80 per address, 600 in total. Checked end to end: address and hours, the four booking steps (patient record and request created), danger sign → 115 and a P1 request. The page tells visitors to use fictional data. New P1/P2 from the simulator send the normal staff alert (Telegram), like any real message.
+- «دایرکت اینستاگرام» lists only Instagram chats; the tab «همه‌ی کانال‌ها» shows SMS, web and follow-up chats too.
+- **Add the phone of an Instagram sender** on the request page («شماره‌ی بیمار را ثبت کنید»). If another record already has that phone, the two are merged (chats, requests, call-backs, appointments move; one record is deleted; logged). Instagram senders known by a pseudonym show as «کاربر اینستاگرام N» in the request title.
+- «پاسخ پیشنهادی» says when the text is English (written for an English-speaking patient).
+- Reports: Instagram messages, assistant and staff replies, calls, average time to close.
+- Phone: the menu is behind a «منو» button, and the side guide is closed on small screens.
+- Public `/demo` cost estimate no longer shows the profit margin or the invoice amount (only when logged in).
+- Checked: 20/20 scheduler tests, 28 A2 offline tests, 42 panel pages with no English leftovers, mobile screenshots, merge and phone-add tested on throw-away rows (removed).
+
 ## 2026-12-16 (step 2)
 - **Staff can take over an Instagram chat and answer from the panel** («دایرکت اینستاگرام»): «برداشتن گفتگو» → write → «فرستادن» (sent through the Zernio API) → «پس دادن به دستیار». Replies are refused after 24 hours (Instagram's window) with a plain message; a failed send says so and stores nothing. Sample chats (`demo-…`) store the message in the panel only and say so. A badge shows who holds a chat and «پیام تازه» when the patient wrote again.
 - **A2 stays silent in a taken chat** (migration `005_staff_takeover.sql`, run on Coolify: `conversations.staff_owner`, `staff_taken_at`). The message is still stored; triage runs only if the local rules see a danger sign, and then the 115 reply is still sent. New node «Has reply?» skips sending when there is no text. Tests: 28 offline, 23 live fake-webhook checks (3 new: held chat silent, held chat still says 115, released chat answers again). One live AI answer fell back to the standard reply once (model hiccup) and passed on the rerun.

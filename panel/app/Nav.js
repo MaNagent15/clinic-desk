@@ -25,6 +25,7 @@ const GROUPS = [
     ['/agents', '🤖', 'دستیارها', 'green'],
     ['/alerts', '🔔', 'هشدار به همکاران', 'red'],
     ['/demo', '🎧', 'نمونه‌ی تماس', 'pink'],
+    ['/demo/instagram', '📷', 'نمونه‌ی دایرکت اینستاگرام', 'purple'],
     ['/demo/alerts', '✈️', 'نمونه‌ی هشدار تلگرام', 'blue'],
   ]],
 ];
@@ -36,6 +37,7 @@ function Links({ counts }) {
     const [p, q] = href.split('?f=');
     if (p === '/') return (path === '/' && (f || undefined) === q) || (!q && path.startsWith('/requests'));
     if (p === '/demo') return path === '/demo';
+    if (p === '/demo/instagram') return path === '/demo/instagram';
     return path.startsWith(p);
   };
   return (

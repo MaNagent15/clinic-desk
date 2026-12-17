@@ -22,7 +22,8 @@ const SENDER = { patient: 'بیمار', agent: 'دستیار خودکار', staf
 
 export default async function ChatsPage({ searchParams }) {
   await requireStaff();
-  const { id, msg: note } = await searchParams;
+  const { id, msg: note, ch } = await searchParams;
+  const all = ch === 'all';
   const me = await requireStaff();
   const { rows: list } = await db.query(`
     SELECT c.id, c.channel, c.status, c.staff_owner, coalesce(s.name_fa, s.name) AS owner_name,
@@ -30,7 +31,8 @@ export default async function ChatsPage({ searchParams }) {
     FROM conversations c LEFT JOIN patients p ON p.id = c.patient_id
     JOIN LATERAL (SELECT text, sender, sent_at FROM messages WHERE conversation_id = c.id ORDER BY sent_at DESC LIMIT 1) m ON true
     LEFT JOIN staff s ON s.id = c.staff_owner
-    ORDER BY m.sent_at DESC LIMIT 100`);
+    WHERE $1::boolean OR c.channel = 'instagram'
+    ORDER BY m.sent_at DESC LIMIT 100`, [all]);
   const cur = list.find(c => c.id === id) || list[0];
   const { rows: messages } = cur
     ? await db.query('SELECT sender, text, sent_at FROM messages WHERE conversation_id = $1 ORDER BY sent_at', [cur.id])
@@ -38,11 +40,15 @@ export default async function ChatsPage({ searchParams }) {
   return (
     <>
       <PageHead icon="💬" tone="pink" title="دایرکت اینستاگرام" sub="پیام‌های دایرکت بیماران و جواب‌های دستیار. اگر گفتگو را بردارید، دستیار در آن ساکت می‌شود و خودتان از همین‌جا جواب می‌دهید." />
-      {list.length === 0 ? <Empty image="empty-inbox">هنوز گفتگویی نیست.</Empty> : (
+      {list.length === 0 ? <Empty image="empty-inbox">هنوز گفتگوی اینستاگرامی نیست. <a href="/demo/instagram">نمونه‌ی دایرکت را امتحان کنید.</a></Empty> : (
         <div className="chat">
           <div className="chat-list">
+            <div className="chat-tabs">
+              <a href="/chats" className={all ? '' : 'on'}>اینستاگرام</a>
+              <a href="/chats?ch=all" className={all ? 'on' : ''}>همه‌ی کانال‌ها</a>
+            </div>
             {list.map(c => (
-              <a key={c.id} href={`/chats?id=${c.id}`} className={'chat-row' + (cur.id === c.id ? ' on' : '')}>
+              <a key={c.id} href={`/chats?id=${c.id}${all ? '&ch=all' : ''}`} className={'chat-row' + (cur.id === c.id ? ' on' : '')}>
                 <Avatar name={fullName(c)} badge={CHANNEL_ICON[c.channel]} />
                 <span><b>{fullName(c)}</b> <span className="small muted">{CH[c.channel] || c.channel}</span>{c.staff_owner ? <span className="badge P4"> با {c.owner_name}</span> : c.status === 'waiting_staff' && <span className="badge P2"> منتظر همکار</span>}{c.staff_owner && c.last_sender === 'patient' && <span className="badge P2"> پیام تازه</span>}<small>{c.last_text}</small></span>
               </a>
