@@ -1,6 +1,34 @@
 # HANDOFF
 
-Last update: 2026-12-12 (panel v2 stage 1 done)
+Last update: 2026-12-17 (steps 1, 2, 4, 5 of the panel review done; priority queue below)
+
+## Priority queue: do these in order when Mari says «ادامه بده»
+
+Done 2026-12-16 (see CHANGELOG): demo data refresh and Persian names, reply to DMs from the panel + A2 silent in a taken chat, Instagram simulator `/demo/instagram`, chats filter, add phone / merge patient, reports, phone menu, margin hidden in the public estimate.
+
+**A. Put the demo on the site (most important: the goal is a real demo that others can try)**
+1. **Deploy the panel on Coolify** (new app, build context `panel/`, `panel/Dockerfile`; health check `/api/health`). Fixes the slow pages (database is ~500 ms from the laptop, ~0 on Coolify) and makes `/demo` and `/demo/instagram` public. Needs Mari: the site address or subdomain, OK for a new Coolify app, and she enters the environment values herself in Coolify (never in chat): `DATABASE_URL` (internal URL), `PANEL_PASSWORD`, `PHONE_TOOLS_SECRET`, `ZERNIO_WEBHOOK_URL`, `ZERNIO_WEBHOOK_SECRET`, `ZERNIO_ACCOUNT_ID`, optional `ZERNIO_API_KEY` (only for replying to real DMs from the panel). Then: HTTPS check, cookie `secure` check, rerun the English-leftover scan and the simulator test against the public address, set `metadataBase`, link the site's «demo» button to `/demo` and `/demo/instagram`.
+2. **Deploy the nightly demo refresh** (`database/demo/deploy-n8n.mjs`, 06:30 Tehran). Needs Mari's explicit OK: it wipes demo activity every morning. Do it right after 1, because public simulator chats pile up. Without OK, `node database/demo/refresh.mjs` does it by hand. Do not try to deploy it without her OK (an earlier attempt was blocked).
+3. **Public-demo safety review:** simulator rate limits are in memory (one server only); decide if a daily cap and a bot check are needed; a danger sentence in the simulator sends a real Telegram alert (A6) and shows in the staff «فوری‌ها» count; staff pages stay behind the login.
+
+**B. Mari's own tasks (small, unblock testing)**
+4. Real send test from the panel: `CLINIC-TEST` from a second Instagram account → in the panel «برداشتن گفتگو» → answer. Not tried with a real DM yet.
+5. Enable the three comment automations in Zernio on a test post (they are created and PAUSED: hallux `6b214c5661895148e87cc355`, booking `6b214c576dc8c2c67a080156`, address/hours `6b214c57480d9c4d487a4135`).
+6. Decide `gate_mode` in `a2-instagram/workflow/config.json`: `session` (a chat must open with `CLINIC-TEST`, keeps real DMs on `mango.rope` safe) or `open`. Keep `session` until a separate clinic account exists.
+7. Decide whether the A1 (phone) and A4 (scheduler) switches in the Agents page are turned on (off now).
+
+**C. Product depth (each needs Mari's OK, in this order)**
+8. Approved answers as a table + edit page (`knowledge_items`) and a keyword-rules page (plan Stage 3); today answers live in `a2-instagram/answers.json`.
+9. Personal passwords and roles before any real data (one shared password now); login attempt limit exists.
+10. Telegram alert for real: Mari creates a bot (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_STAFF_CHAT_ID` in `.env`); Telegram is filtered in Iran, so add SMS later.
+11. Live phone screen + call simulator (plan Stage 2), then real phone (A1): 20-sentence Persian speech test on Vapi + Azure first, sanctions advice before paying any Iranian line (plan Stage 4, Javantel questions are in `docs/panel-v2-plan.md`).
+12. A5 follow-up messages after surgery (not built; the page says so) and A6 as a real service; morning report; filling cancelled times from the waitlist.
+13. Polish: click through every button on mobile; the panel only shows data in Persian but the database keeps English names for the tools.
+
+**D. Before any real use (not Claude's call)**
+14. A clinician reviews the AI answer prompt, the answers and the red-flag lists; real clinic text replaces the demo text.
+
+Known facts: the AI answer (Groq `openai/gpt-oss-20b`) sometimes fails once and the standard reply is sent instead (safe, by design). A3 runs Groq first, then OpenRouter (needs credit), then GapGPT (returned Forbidden). Migrations 001–005 are all run on Coolify. Panel runs locally on port 3100 (`npm run build`, then `npx next start -p 3100`; restart after changes).
 
 ## Where we are
 
