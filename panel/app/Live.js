@@ -51,7 +51,7 @@ export default function Live() {
           setBanner(a.latest);
           if (soundRef.current) beep();
         }
-        if (pathRef.current === '/') router.refresh();
+        if (pathRef.current === '/' || (pathRef.current === '/chats' && !document.querySelector('.chat-reply textarea')?.value)) router.refresh();
       } catch { /* offline: try again next time */ }
     }
     poll();

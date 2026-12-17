@@ -72,6 +72,8 @@ CREATE TABLE conversations (
   external_ref text,                    -- Zernio conversation id, etc.
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','waiting_staff','closed')),
   last_patient_message_at timestamptz,  -- for the 24-hour Instagram window
+  staff_owner uuid REFERENCES staff(id), -- set = a colleague took over; the assistant stays silent (migration 005)
+  staff_taken_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (channel, external_ref)
 );

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 (step 2)
+- **Staff can take over an Instagram chat and answer from the panel** («دایرکت اینستاگرام»): «برداشتن گفتگو» → write → «فرستادن» (sent through the Zernio API) → «پس دادن به دستیار». Replies are refused after 24 hours (Instagram's window) with a plain message; a failed send says so and stores nothing. Sample chats (`demo-…`) store the message in the panel only and say so. A badge shows who holds a chat and «پیام تازه» when the patient wrote again.
+- **A2 stays silent in a taken chat** (migration `005_staff_takeover.sql`, run on Coolify: `conversations.staff_owner`, `staff_taken_at`). The message is still stored; triage runs only if the local rules see a danger sign, and then the 115 reply is still sent. New node «Has reply?» skips sending when there is no text. Tests: 28 offline, 23 live fake-webhook checks (3 new: held chat silent, held chat still says 115, released chat answers again). One live AI answer fell back to the standard reply once (model hiccup) and passed on the rerun.
+
 ## 2026-12-16
 - Demo data moved to today on Coolify `clinic_demo` (`database/demo/refresh.mjs`, approved by Mari): 8 open requests, 11 future appointments, 3 waiting for approval; old Instagram test chats and `ig_test_*` patients removed; `checks.sql` passes. A nightly n8n refresh is written (`database/demo/deploy-n8n.mjs`) but not deployed.
 - Persian panel shows Persian names: staff («م. توکلی»، «دکتر ا. رحیمی»), procedures, follow-up stages, care status, missing information. English names stay for the phone tools and the scheduler. Migration `004_persian_labels.sql` (run on Coolify).

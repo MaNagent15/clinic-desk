@@ -146,3 +146,60 @@ export async function setAutoConfirm(formData) {
   await log(me.id, 'auto_confirm_p4_' + (on ? 'on' : 'off'), 'agent_settings', null, 'a4');
   revalidatePath('/agents');
 }
+
+// ---- Instagram Direct: staff take over a chat and answer from the panel ----
+const WINDOW_H = 24;                 // Instagram allows a reply for 24 hours after the patient's last message
+
+export async function takeChat(conversationId, formData) {
+  const me = await requireStaff();
+  const { rows } = await db.query('SELECT staff_owner FROM conversations WHERE id = $1', [conversationId]);
+  if (!rows[0]) return;
+  if (rows[0].staff_owner && rows[0].staff_owner !== me.id && formData?.get('force') !== '1') redirect(`/chats?id=${conversationId}&msg=taken_by_other`);
+  await db.query('UPDATE conversations SET staff_owner = $2, staff_taken_at = now() WHERE id = $1', [conversationId, me.id]);
+  await log(me.id, 'take_chat', 'conversations', conversationId);
+  revalidatePath('/chats');
+}
+
+export async function releaseChat(conversationId) {
+  const me = await requireStaff();
+  await db.query('UPDATE conversations SET staff_owner = NULL, staff_taken_at = NULL WHERE id = $1', [conversationId]);
+  await log(me.id, 'release_chat', 'conversations', conversationId);
+  revalidatePath('/chats');
+}
+
+export async function sendChatMessage(conversationId, formData) {
+  const me = await requireStaff();
+  const text = String(formData.get('text') || '').trim().slice(0, 1000);
+  const back = code => redirect(`/chats?id=${conversationId}&msg=${code}`);
+  if (!text) back('empty');
+  const { rows } = await db.query(
+    `SELECT channel, external_ref, staff_owner, last_patient_message_at,
+            last_patient_message_at > now() - make_interval(hours => $2) AS in_window
+     FROM conversations WHERE id = $1`, [conversationId, WINDOW_H]);
+  const c = rows[0];
+  if (!c || c.channel !== 'instagram') back('not_instagram');
+  if (c.staff_owner !== me.id) back('not_mine');
+  if (!c.in_window) back('window');
+  let externalId = null, demo = false;
+  if (/^demo-/.test(c.external_ref || '')) demo = true;        // seeded sample chat: nothing real to send to
+  else {
+    const key = process.env.ZERNIO_API_KEY, account = process.env.ZERNIO_ACCOUNT_ID;
+    if (!key || !account) back('no_key');
+    let ok = false;
+    try {
+      const r = await fetch(`https://zernio.com/api/v1/inbox/conversations/${encodeURIComponent(c.external_ref)}/messages`, {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({ accountId: account, message: text }), signal: AbortSignal.timeout(15000),
+      });
+      ok = r.ok;
+      if (ok) { const j = await r.json().catch(() => ({})); externalId = (j.data && j.data.messageId) || null; }
+    } catch { ok = false; }
+    if (!ok) back('send_failed');
+  }
+  await db.query(
+    `INSERT INTO messages (conversation_id, direction, sender, text, external_id) VALUES ($1, 'outgoing', 'staff', $2, $3)`,
+    [conversationId, text, externalId]);
+  await log(me.id, 'chat_reply', 'conversations', conversationId, demo ? 'demo chat, not sent' : null);
+  revalidatePath('/chats');
+  back(demo ? 'sent_demo' : 'sent');
+}

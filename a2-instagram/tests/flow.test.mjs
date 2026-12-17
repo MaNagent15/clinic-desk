@@ -79,3 +79,14 @@ test('AI answer: always the referral, bad content is dropped', () => {
     assert.ok(!r.ai_used && r.text === plan.text, bad);
   }
 });
+
+test('a chat taken over by staff: the assistant is silent, except for a danger sign', () => {
+  for (const [text, extra] of [['ساعت کاری چیست؟', { found: ['hours'], priority: 'P4' }], ['علی رضایی', { agentTexts: [F.ASK.name] }], ['زانو درد دارم', { priority: 'P3', type: 'question' }], ['درد دارم', { priority: 'P2' }]]) {
+    const p = F.planReply({ ...base, held: true, text, ...extra });
+    assert.equal(p.text, '', text);
+    assert.equal(p.silent, true, text);
+    assert.equal(p.needs_ai, false, text);
+  }
+  const p1 = F.planReply({ ...base, held: true, text: 'درد قفسه سینه', priority: 'P1' });
+  assert.ok(p1.text.includes('۱۱۵'));
+});

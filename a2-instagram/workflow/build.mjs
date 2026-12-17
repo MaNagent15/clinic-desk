@@ -59,8 +59,9 @@ return [{ json: g }];`;
 
   const lookupSql = `
 WITH inp AS (SELECT $1::jsonb AS j),
-cv AS (SELECT c.id, c.patient_id, c.last_patient_message_at FROM conversations c, inp WHERE c.channel = 'instagram' AND c.external_ref = j->>'conversation_id')
+cv AS (SELECT c.id, c.patient_id, c.last_patient_message_at, c.staff_owner FROM conversations c, inp WHERE c.channel = 'instagram' AND c.external_ref = j->>'conversation_id')
 SELECT
+  coalesce((SELECT staff_owner IS NOT NULL FROM cv), false) AS held,
   coalesce((SELECT last_patient_message_at > now() - make_interval(hours => ${config.session_hours}) FROM cv), false) AS known,
   (SELECT coalesce(jsonb_agg(t.text ORDER BY t.sent_at DESC), '[]'::jsonb) FROM (
      SELECT m.text, m.sent_at FROM messages m WHERE m.conversation_id IN (SELECT id FROM cv) AND m.sender = 'agent'
@@ -75,10 +76,12 @@ ${flowJs}
 const g = $('Gate').first().json;
 const L = $('Lookup').first().json;
 const isQuestion = /[?؟]/.test(g.text);
-const step = isQuestion ? null : openStep(L.agent_texts || []);
+const step = (isQuestion || L.held) ? null : openStep(L.agent_texts || []);
 const rules = checkRules(g.text, RED_FLAGS);
 // An answer to a booking question that shows no danger sign needs no triage: this saves about 2 seconds.
-const skip = !!step && !rules.priority && !(rules.rule_hits || []).length;
+// A chat a colleague has taken over needs triage only when the local rules see a danger sign.
+const quiet = !rules.priority && !(rules.rule_hits || []).length;
+const skip = (!!step || !!L.held) && quiet;
 return [{ json: { skip, step } }];`;
 
   const planReplyJs = `
@@ -93,7 +96,7 @@ try { if ($('A3').isExecuted) { const j = $('A3').first().json; if (j && !j.erro
 const found = a3 ? matchAnswers(g.text, a3.type, a3.priority) : [];
 const plan = planReply({
   text: g.text, type: a3 && a3.type, priority: a3 && a3.priority, isQuestion: /[?؟]/.test(g.text),
-  agentTexts: L.agent_texts || [], patient: L.patient || {}, answers, replies: ${JSON.stringify(config.replies)},
+  held: !!L.held, agentTexts: L.agent_texts || [], patient: L.patient || {}, answers, replies: ${JSON.stringify(config.replies)},
   prefix: ${JSON.stringify(config.clinic_prefix)}, found, now: new Date(),
 });
 return [{ json: { ...plan, conversation_id: S.conversation_id, patient_id: S.patient_id, event_id: S.event_id, request_id: a3 && a3.request_id || null, priority: a3 && a3.priority || null } }];`;
@@ -242,6 +245,7 @@ SELECT (SELECT count(*) FROM upd) AS patients_updated, (SELECT count(*) FROM cb)
     code('Finish AI', finishAiJs),
     code('Ready', `return [{ json: $input.first().json }];`),
     postgres('Apply', applySql, `={{ [ JSON.stringify({ patient_id: $json.patient_id, event_id: $json.event_id, patch: $json.patch || {}, finalize: !!$json.finalize, handoff: !!$json.handoff, summary: $json.summary || '' }) ] }}`),
+    ifTrue('Has reply?', `={{ !!$('Ready').first().json.text }}`),
     { name: 'Send reply', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(), onError: 'continueRegularOutput',
       parameters: {
         method: 'POST',
@@ -283,7 +287,8 @@ SELECT (SELECT count(*) FROM upd) AS patients_updated, (SELECT count(*) FROM cb)
   link('Finish AI', 'Ready');
   link('Groq model', 'AI answer', 0, 'ai_languageModel');
   link('Ready', 'Apply');
-  link('Apply', 'Send reply');
+  link('Apply', 'Has reply?');
+  link('Has reply?', 'Send reply', 0);
   link('Send reply', 'Log reply');
 
   // Do not keep execution data of successful runs: the account has real DMs that must not be copied into n8n logs.

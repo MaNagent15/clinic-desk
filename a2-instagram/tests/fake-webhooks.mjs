@@ -80,6 +80,18 @@ check('danger message → P1 request', pr && pr.priority === 'P1');
 r = await say('عمل هالوکس والگوس چطور انجام میشه؟');
 check('hallux question → approved answer', r.text && r.text.includes('شدت انحراف') && !r.text.includes(PREFIX), `${r.ms} ms`);
 
+// A colleague takes over the chat: assistant silent for a normal question, still says 115 for danger.
+const staffId = (await db.query("SELECT id FROM staff WHERE active LIMIT 1")).rows[0].id;
+await db.query("UPDATE conversations SET staff_owner = $2, staff_taken_at = now() WHERE external_ref = $1", [conv, staffId]);
+const nOut = (await outs()).length;
+await post(msg('ساعت کاری کلینیک چطوره؟')); await wait(7000);
+check('held chat: normal question → message stored, no assistant reply', (await outs()).length === nOut && (await count("SELECT count(*) n FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.external_ref=$1 AND m.text LIKE 'ساعت کاری کلینیک%'")) === 2);
+r = await say('الان درد شدید قفسه سینه دارم و نفسم بالا نمی‌آید');
+check('held chat: danger sign → still call 115', r.text && r.text.includes('۱۱۵'), `${r.ms} ms`);
+await db.query("UPDATE conversations SET staff_owner = NULL, staff_taken_at = NULL WHERE external_ref = $1", [conv]);
+r = await say('آدرس کلینیک کجاست؟');
+check('released chat: the assistant answers again', r.text && r.text.includes('ولیعصر'), `${r.ms} ms`);
+
 // cleanup of our fake rows
 await db.query(`WITH c AS (SELECT id, patient_id FROM conversations WHERE external_ref = $1),
  e AS (SELECT id FROM events WHERE conversation_id IN (SELECT id FROM c)),

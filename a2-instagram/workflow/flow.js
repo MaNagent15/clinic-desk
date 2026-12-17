@@ -129,6 +129,8 @@ function planReply(ctx) {
   const out = (text, extra = {}) => ({ text: prefix + text, prefix_used: prefix, needs_ai: false, patch: {}, finalize: false, ...extra });
   const pr = ctx.priority;
   if (pr === 'P1') return out(r.P1);
+  // A colleague has taken this chat: the assistant stays silent (staff are alerted by A3 anyway).
+  if (ctx.held) return { text: '', prefix_used: '', needs_ai: false, patch: {}, finalize: false, silent: true };
   if (pr === 'P2') return out(r.P2);
 
   // An open booking question: this message should be the answer.

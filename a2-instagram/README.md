@@ -21,6 +21,7 @@ Files: `workflow/build.mjs` (builds the n8n JSON), `workflow/deploy.mjs` (publis
 1. Webhook arrives. Check `X-Zernio-Signature` = HMAC-SHA256 hex of the raw body with `ZERNIO_WEBHOOK_SECRET`. Wrong → 401, stop.
 2. Answer 2xx at once (Zernio waits 5 seconds, retries up to 7 times).
 3. Drop duplicates by the top-level `id` (store it as `messages.external_id`).
+3b. **Staff take-over:** if `conversations.staff_owner` is set (a colleague pressed «برداشتن گفتگو» in the panel), the message is stored but the assistant does not answer. Only a danger sign still gets the 115 reply and an alert. «پس دادن به دستیار» clears it.
 4. Find or create patient by Instagram username; write message + event.
 5. Send to A3. P1/P2 → fixed safe reply + A6. Otherwise reply with A3's `suggested_reply` or A4 slot options.
 6. Send: `POST /messages` (v2) with `conversationId`, or v1 `POST /inbox/conversations/{id}/messages` with `{accountId, message}`.
