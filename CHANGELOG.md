@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-19
-- Panel deployed on Coolify at `https://clinic.mangorope.ir` (repo made public by Mari; Dockerfile, base `/panel`). App and demo pages answer; the database connection is not working yet (`DATABASE_URL` in Coolify is unreadable). See HANDOFF «Deploy status».
+- **Panel live on Coolify at `https://clinic.mangorope.ir`** (repo made public by Mari; Dockerfile, base `/panel`). Database connected through the internal host; the six variables were rebuilt through the Coolify API from `.env` (one had been saved empty, one cut short). 46 pages clean, simulator tested end to end on the public site. Old failed app deleted. Simulator buttons now wait until the chat session is ready. Instagram test pseudonyms show as «کاربر اینستاگرام N» on patient and request pages.
 - Panel image has `curl` for Coolify's health check. `/api/health` no longer needs the database; `/api/health?db=1` checks it and names the error kind and target (never the user or password). `DATABASE_URL` tolerates paste mistakes.
 - A2 and A3 redeployed from the repo after an accidental change in n8n; live A2 test 23/23.
 
