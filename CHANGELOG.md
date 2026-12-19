@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19
+- Panel deployed on Coolify at `https://clinic.mangorope.ir` (repo made public by Mari; Dockerfile, base `/panel`). App and demo pages answer; the database connection is not working yet (`DATABASE_URL` in Coolify is unreadable). See HANDOFF «Deploy status».
+- Panel image has `curl` for Coolify's health check. `/api/health` no longer needs the database; `/api/health?db=1` checks it and names the error kind and target (never the user or password). `DATABASE_URL` tolerates paste mistakes.
+- A2 and A3 redeployed from the repo after an accidental change in n8n; live A2 test 23/23.
+
 ## 2026-12-16 (steps 4 and 5)
 - **Instagram chat simulator** at `/demo/instagram` (public like `/demo`; staff get a link to the same chat in the panel). A visitor chats as on Instagram; each message goes as a signed webhook through the **real A2 workflow** (triage, answers, booking steps, AI answer, 115 reply) and the reply is read from the database, so nothing is scripted. The side card shows what reception sees (patient, requests, priority). Limits: 300 characters, 40 messages per chat per hour, 80 per address, 600 in total. Checked end to end: address and hours, the four booking steps (patient record and request created), danger sign → 115 and a P1 request. The page tells visitors to use fictional data. New P1/P2 from the simulator send the normal staff alert (Telegram), like any real message.
 - «دایرکت اینستاگرام» lists only Instagram chats; the tab «همه‌ی کانال‌ها» shows SMS, web and follow-up chats too.

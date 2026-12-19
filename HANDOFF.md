@@ -1,6 +1,21 @@
 # HANDOFF
 
-Last update: 2026-12-17 (steps 1, 2, 4, 5 of the panel review done; priority queue below)
+Last update: 2026-12-19 (panel deployed on Coolify, database connection not working yet; see «Deploy status» below)
+
+## Deploy status (2026-12-19) — resume here
+
+- Cloudflare: `clinic.mangorope.ir` → same server as n8n (made by Mari).
+- GitHub repo `MaNagent15/clinic-desk` made **public** by Mari (2026-12-19) so Coolify can pull without a deploy key. Checked first: no secrets in tracked files.
+- Coolify: project `clinic-desk` / `production`, app `clinic-desk:main-yjvdoayaur7rlrtxt1l9revm` (Public Repository, branch `main`, Dockerfile, Base Directory `/panel`, Dockerfile Location `/Dockerfile`, port 3000, domain `https://clinic.mangorope.ir`). Running and healthy.
+- Old failed app `light-lemur-h9ehxugfmw8csgjukmixctyk` is kept (Mari's Coolify password was refused for delete); its domain was changed to `https://old.mangorope.ir` so it does not clash. Delete it later.
+- Works now: `https://clinic.mangorope.ir/api/health` (200), `/demo` (200), `/demo/instagram` page loads.
+- **Not working: the database.** `/api/health?db=1` answers `{"kind":"host not found","target":"unreadable"}` → the `DATABASE_URL` value stored in Coolify is not a readable URL (the same value from the local `.env` parses fine: `postgres://`, IP host, port 5433, `/clinic_demo`). Until fixed: login, staff pages and the simulator replies do not work on the public site.
+- Last step given to Mari (not done yet): open the local file `C:\Users\Windows 10\AppData\Local\Temp\claude\s\578874663847\scratchpad\coolify-env.txt` (6 lines copied from `.env`: DATABASE_URL, PANEL_PASSWORD, PHONE_TOOLS_SECRET, ZERNIO_WEBHOOK_URL, ZERNIO_WEBHOOK_SECRET, ZERNIO_ACCOUNT_ID; not in git; the scratchpad may be cleared by a reboot — then rebuild it from `.env`), paste all of it in Coolify → Environment Variables → **Developer view**, Save, then **Deploy** (not plain Redeploy: Redeploy can reuse the old commit).
+- Then check `/api/health?db=1`. If still failing, the answer now shows the value's length and first 11 characters (never the password); fix from that.
+- After the database works: log in at `/login`, run the English-leftover scan and the simulator test against the public address, set `metadataBase`, then put the live demo in the clinic section of the site (`D:\work\Portfolio`, outside this folder: needs Mari's OK), then the nightly refresh (needs OK).
+- Code changes for the deploy (all pushed): `curl` in the image for Coolify's health check; `/api/health` does not need the database, `?db=1` checks it and names the error kind; `panel/lib/db.js` forgives `DATABASE_URL=` in front, quotes and spaces, and has an 8 s connect timeout.
+- Earlier the same day: A2 and A3 workflows were redeployed from the repo after Mari changed an HTTP Request «Method» in n8n by mistake; the live A2 test passed (23 checks).
+- Mari asked (2026-12-19) for the product to become a ready default for the next client. Plan agreed in chat: one app + one database per client (no multi-tenant); a clinic profile pack `clinics/<name>/` (name, address, hours, staff, procedures, answers, replies) applied by one script; demo «سرو» becomes the first pack. This comes after the deploy works, in the queue below as A.1b.
 
 ## Priority queue: do these in order when Mari says «ادامه بده»
 
@@ -8,6 +23,7 @@ Done 2026-12-16 (see CHANGELOG): demo data refresh and Persian names, reply to D
 
 **A. Put the demo on the site (most important: the goal is a real demo that others can try)**
 1. **Deploy the panel on Coolify** (new app, build context `panel/`, `panel/Dockerfile`; health check `/api/health`). Fixes the slow pages (database is ~500 ms from the laptop, ~0 on Coolify) and makes `/demo` and `/demo/instagram` public. Needs Mari: the site address or subdomain, OK for a new Coolify app, and she enters the environment values herself in Coolify (never in chat): `DATABASE_URL` (internal URL), `PANEL_PASSWORD`, `PHONE_TOOLS_SECRET`, `ZERNIO_WEBHOOK_URL`, `ZERNIO_WEBHOOK_SECRET`, `ZERNIO_ACCOUNT_ID`, optional `ZERNIO_API_KEY` (only for replying to real DMs from the panel). Then: HTTPS check, cookie `secure` check, rerun the English-leftover scan and the simulator test against the public address, set `metadataBase`, link the site's «demo» button to `/demo` and `/demo/instagram`.
+1b. **Clinic profile pack for the next client** (`clinics/<name>/` + one apply script; see Deploy status).
 2. **Deploy the nightly demo refresh** (`database/demo/deploy-n8n.mjs`, 06:30 Tehran). Needs Mari's explicit OK: it wipes demo activity every morning. Do it right after 1, because public simulator chats pile up. Without OK, `node database/demo/refresh.mjs` does it by hand. Do not try to deploy it without her OK (an earlier attempt was blocked).
 3. **Public-demo safety review:** simulator rate limits are in memory (one server only); decide if a daily cap and a bot check are needed; a danger sentence in the simulator sends a real Telegram alert (A6) and shows in the staff «فوری‌ها» count; staff pages stay behind the login.
 
