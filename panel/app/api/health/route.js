@@ -9,7 +9,15 @@ export async function GET(req) {
   try {
     await Promise.race([db.query('SELECT 1'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
     return Response.json({ ok: true, database: 'ok' });
-  } catch {
-    return Response.json({ ok: false, error: 'database' }, { status: 503 });
+  } catch (e) {
+    // Only the error kind, never the address or the password.
+    const kind = !process.env.DATABASE_URL ? 'DATABASE_URL is empty'
+      : e.code === 'ENOTFOUND' || e.code === 'EAI_AGAIN' ? 'host not found'
+      : e.code === 'ECONNREFUSED' ? 'connection refused (wrong host or port)'
+      : e.code === '28P01' ? 'wrong user or password'
+      : e.code === '3D000' ? 'database name does not exist'
+      : e.message === 'timeout' || e.code === 'ETIMEDOUT' ? 'timeout (host or port not reachable)'
+      : 'other: ' + (e.code || 'unknown');
+    return Response.json({ ok: false, error: 'database', kind }, { status: 503 });
   }
 }
