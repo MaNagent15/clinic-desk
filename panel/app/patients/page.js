@@ -1,7 +1,7 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { faNum } from '@/lib/format.js';
-import { PageHead, Empty, Avatar, fullName } from '../ui.js';
+import { PageHead, Empty, Avatar, fullName, igName } from '../ui.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +26,7 @@ export default async function PatientsPage({ searchParams }) {
             <Avatar name={fullName(p)} />
             <span>
               <b>{fullName(p)}</b>
-              <small dir="ltr">{p.phone || p.instagram_username || '—'}</small>
+              <small dir="ltr">{p.phone || (p.instagram_username ? igName(p.instagram_username) : '—')}</small>
               <span className="chips">
                 {p.open_requests > 0 && <span className="badge P2">{faNum(p.open_requests)} درخواست باز</span>}
                 {p.in_care > 0 && <span className="badge P3">تحت پیگیری</span>}

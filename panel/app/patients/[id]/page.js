@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { dateTime, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, APPT_TYPE_LABEL, APPT_STATUS_LABEL } from '@/lib/format.js';
-import { PageHead, fullName } from '../../ui.js';
+import { PageHead, fullName, igName } from '../../ui.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,7 @@ export default async function PatientPage({ params }) {
   return (
     <>
       <p className="small"><a href="/patients">← بیماران</a></p>
-      <PageHead icon="👤" tone="purple" title={fullName(p)} sub={`تلفن: ${p.phone || '—'} · تولد: ${day(p.date_of_birth)} · اینستاگرام: ${p.instagram_username || '—'}`} />
+      <PageHead icon="👤" tone="purple" title={fullName(p)} sub={`تلفن: ${p.phone || '—'} · تولد: ${day(p.date_of_birth)} · اینستاگرام: ${p.instagram_username ? igName(p.instagram_username) : '—'}`} />
       <div className="grid">
         <div className="card">
           <h2>درخواست‌ها و پیام‌ها</h2>

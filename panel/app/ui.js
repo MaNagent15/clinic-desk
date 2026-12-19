@@ -14,7 +14,7 @@ export function Empty({ image, children }) {
 
 export const avatarOf = name => ([...(name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) + 1;
 // Instagram senders we only know by a pseudonym (ig_test_123456) are shown as "Instagram user 123456".
-const igName = u => (/^ig_test_(\d+)$/.test(u) ? `کاربر اینستاگرام ${u.slice(8).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])}` : u);
+export const igName = u => (/^ig_test_(\d+)$/.test(u) ? `کاربر اینستاگرام ${u.slice(8).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])}` : u);
 export const fullName = r => (r.first_name ? `${r.first_name} ${r.last_name || ''}`.trim() : r.instagram_username ? igName(r.instagram_username) : 'ناشناس');
 export const CHANNEL_ICON = { phone: '📞', instagram: '📷', web: '🌐', sms: '💬', followup: '🩹' };
 

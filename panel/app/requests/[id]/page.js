@@ -9,7 +9,7 @@ import {
   APPT_TYPE_LABEL, APPT_STATUS_LABEL, CARE_STATUS_LABEL, MISSING_LABEL,
 } from '@/lib/format.js';
 import PriorityForm from './PriorityForm.js';
-import { fullName } from '../../ui.js';
+import { fullName, igName } from '../../ui.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -211,7 +211,7 @@ export default async function RequestPage({ params, searchParams }) {
               <dl className="kv">
                 <dt>تلفن</dt><dd dir="ltr" style={{ textAlign: 'end' }}>{r.phone || '—'}</dd>
                 <dt>تاریخ تولد</dt><dd>{r.date_of_birth ? new Date(r.date_of_birth).toLocaleDateString('fa-IR-u-ca-persian') : '—'}</dd>
-                <dt>اینستاگرام</dt><dd dir="ltr" style={{ textAlign: 'end' }}>{r.instagram_username || '—'}</dd>
+                <dt>اینستاگرام</dt><dd dir="ltr" style={{ textAlign: 'end' }}>{r.instagram_username ? igName(r.instagram_username) : '—'}</dd>
                 <dt>زبان</dt><dd>{r.patient_language === 'fa' ? 'فارسی' : 'انگلیسی'}</dd>
               </dl>
             ) : <p className="muted" style={{ margin: 0 }}>در پرونده‌ها پیدا نشد.</p>}
