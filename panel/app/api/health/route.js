@@ -19,7 +19,8 @@ export async function GET(req) {
       : e.message === 'timeout' || e.code === 'ETIMEDOUT' ? 'timeout (host or port not reachable)'
       : 'other: ' + (e.code || 'unknown');
     // Where it tried to connect, without user or password: helps find a wrong paste.
-    let target = 'unreadable';
+    const v = databaseUrl();
+    let target = `unreadable (length ${v.length}, starts "${v.slice(0, 11)}", newline ${/[\r\n]/.test(v)}, spaces ${/\s/.test(v)})`;
     try { const u = new URL(databaseUrl()); target = `${u.protocol}//${u.hostname}:${u.port || 5432}${u.pathname}`; } catch {}
     return Response.json({ ok: false, error: 'database', kind, target }, { status: 503 });
   }
