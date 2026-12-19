@@ -22,6 +22,8 @@ export async function GET(req) {
     const v = databaseUrl();
     let target = `unreadable (length ${v.length}, starts "${v.slice(0, 11)}", newline ${/[\r\n]/.test(v)}, spaces ${/\s/.test(v)})`;
     try { const u = new URL(databaseUrl()); target = `${u.protocol}//${u.hostname}:${u.port || 5432}${u.pathname}`; } catch {}
-    return Response.json({ ok: false, error: 'database', kind, target }, { status: 503 });
+    // Which settings reached the container (names only, true/false; never values).
+    const env = Object.fromEntries(['DATABASE_URL', 'PANEL_PASSWORD', 'PHONE_TOOLS_SECRET', 'ZERNIO_WEBHOOK_URL', 'ZERNIO_WEBHOOK_SECRET', 'ZERNIO_ACCOUNT_ID'].map(k => [k, !!process.env[k]]));
+    return Response.json({ ok: false, error: 'database', kind, target, env }, { status: 503 });
   }
 }
