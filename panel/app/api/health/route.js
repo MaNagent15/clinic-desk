@@ -1,4 +1,4 @@
-import { db } from '@/lib/db.js';
+import { db, databaseUrl } from '@/lib/db.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,13 +11,16 @@ export async function GET(req) {
     return Response.json({ ok: true, database: 'ok' });
   } catch (e) {
     // Only the error kind, never the address or the password.
-    const kind = !process.env.DATABASE_URL ? 'DATABASE_URL is empty'
+    const kind = !databaseUrl() ? 'DATABASE_URL is empty'
       : e.code === 'ENOTFOUND' || e.code === 'EAI_AGAIN' ? 'host not found'
       : e.code === 'ECONNREFUSED' ? 'connection refused (wrong host or port)'
       : e.code === '28P01' ? 'wrong user or password'
       : e.code === '3D000' ? 'database name does not exist'
       : e.message === 'timeout' || e.code === 'ETIMEDOUT' ? 'timeout (host or port not reachable)'
       : 'other: ' + (e.code || 'unknown');
-    return Response.json({ ok: false, error: 'database', kind }, { status: 503 });
+    // Where it tried to connect, without user or password: helps find a wrong paste.
+    let target = 'unreadable';
+    try { const u = new URL(databaseUrl()); target = `${u.protocol}//${u.hostname}:${u.port || 5432}${u.pathname}`; } catch {}
+    return Response.json({ ok: false, error: 'database', kind, target }, { status: 503 });
   }
 }

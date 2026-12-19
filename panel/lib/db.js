@@ -2,8 +2,12 @@
 // or from the Coolify environment.
 import pg from 'pg';
 
+// Forgives common paste mistakes in the Coolify field: "DATABASE_URL=" in front, quotes, spaces.
+export const databaseUrl = () => String(process.env.DATABASE_URL || '').trim()
+  .replace(/^DATABASE_URL\s*=\s*/i, '').replace(/^['"]|['"]$/g, '').trim();
+
 const globalForPool = globalThis;
-const pool = globalForPool.__clinicPool || new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+const pool = globalForPool.__clinicPool || new pg.Pool({ connectionString: databaseUrl(), max: 5, connectionTimeoutMillis: 8000 });
 if (process.env.NODE_ENV !== 'production') globalForPool.__clinicPool = pool;
 
 // Same interface as the test adapter: query(sql, params) and tx(fn).
