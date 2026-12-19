@@ -65,10 +65,10 @@ export default function SimInstagram({ isStaff }) {
             {busy && <div className="ig-b clinic typing"><span>در حال نوشتن…</span></div>}
           </div>
           {note && <div className="ig-note">{note}</div>}
-          <div className="ig-ideas">{IDEAS.map(t => <button key={t} type="button" className="chip" disabled={busy} onClick={() => send(t)}>{t}</button>)}</div>
+          <div className="ig-ideas">{IDEAS.map(t => <button key={t} type="button" className="chip" disabled={busy || !session} onClick={() => send(t)}>{t}</button>)}</div>
           <form className="ig-form" onSubmit={e => { e.preventDefault(); send(); }}>
             <input dir="auto" value={text} onChange={e => setText(e.target.value)} placeholder="پیام…" maxLength={300} />
-            <button type="submit" disabled={busy || !text.trim()}>ارسال</button>
+            <button type="submit" disabled={busy || !session || !text.trim()}>ارسال</button>
           </form>
           <p className="small muted ig-foot">اطلاعات واقعی ننویسید. برای نوبت، نام و شماره‌ی خیالی بدهید.</p>
         </section>
