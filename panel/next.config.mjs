@@ -18,6 +18,7 @@ const nextConfig = {
   output: 'standalone',
   outputFileTracingRoot: here,
   serverExternalPackages: ['pg'],
+  experimental: { serverActions: { bodySizeLimit: '12mb' } },   // patient file uploads (10 MB + form fields)
 };
 
 export default nextConfig;

@@ -235,7 +235,8 @@ export async function linkPatient(requestId, formData) {
           WHERE c.table_schema = 'public' AND c.column_name = 'patient_id'`);
         const { rows: [src] } = await t.query('SELECT instagram_username, first_name, last_name FROM patients WHERE id = $1', [rq.patient_id]);
         await t.query('UPDATE patients SET instagram_username = NULL WHERE id = $1', [rq.patient_id]);
-        for (const { table_name } of tables) await t.query(`UPDATE "${table_name}" SET patient_id = $1 WHERE patient_id = $2`, [other.id, rq.patient_id]);
+        await t.query('UPDATE patient_intake SET patient_id = $1 WHERE patient_id = $2 AND NOT EXISTS (SELECT 1 FROM patient_intake WHERE patient_id = $1)', [other.id, rq.patient_id]);
+        for (const { table_name } of tables.filter(x => x.table_name !== 'patient_intake')) await t.query(`UPDATE "${table_name}" SET patient_id = $1 WHERE patient_id = $2`, [other.id, rq.patient_id]);
         await t.query(`UPDATE patients SET instagram_username = coalesce(instagram_username, $2), first_name = coalesce(first_name, $3, $5), last_name = coalesce(last_name, $4, $6) WHERE id = $1`,
           [other.id, src.instagram_username, src.first_name, src.last_name, first, last]);
         await t.query('DELETE FROM patients WHERE id = $1', [rq.patient_id]);
@@ -248,4 +249,39 @@ export async function linkPatient(requestId, formData) {
   } catch { ok = false; }
   revalidatePath('/'); revalidatePath('/chats'); revalidatePath('/patients'); revalidatePath(`/requests/${requestId}`);
   if (!ok) bail('link_failed');
+}
+
+// ---- Patient file: upload link and review (the patient's own page is app/intake/[token]) ----
+export async function createUploadLink(patientId) {
+  const me = await requireStaff();
+  const { randomBytes } = await import('crypto');
+  const { LINK_DAYS } = await import('./intake.js');
+  await db.query('UPDATE patient_upload_links SET revoked_at = now() WHERE patient_id = $1 AND revoked_at IS NULL', [patientId]);
+  const { rows: [l] } = await db.query(
+    `INSERT INTO patient_upload_links (patient_id, token, created_by, expires_at) VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING id`,
+    [patientId, randomBytes(24).toString('base64url'), me.id, LINK_DAYS]);
+  await db.query(`INSERT INTO document_log (patient_id, document_id, actor, staff_id, action) VALUES ($1, NULL, 'staff', $2, 'link_created')`, [patientId, me.id]);
+  await log(me.id, 'create_upload_link', 'patient_upload_links', l.id);
+  revalidatePath(`/patients/${patientId}`);
+}
+
+export async function revokeUploadLink(patientId) {
+  const me = await requireStaff();
+  await db.query('UPDATE patient_upload_links SET revoked_at = now() WHERE patient_id = $1 AND revoked_at IS NULL', [patientId]);
+  await log(me.id, 'revoke_upload_link', 'patients', patientId);
+  revalidatePath(`/patients/${patientId}`);
+}
+
+export async function reviewDocument(patientId, docId) {
+  const me = await requireStaff();
+  await db.query('UPDATE patient_documents SET reviewed_by = $3, reviewed_at = now() WHERE id = $1 AND patient_id = $2 AND reviewed_at IS NULL', [docId, patientId, me.id]);
+  await db.query(`INSERT INTO document_log (patient_id, document_id, actor, staff_id, action) VALUES ($1, $2, 'staff', $3, 'review')`, [patientId, docId, me.id]);
+  revalidatePath(`/patients/${patientId}`);
+}
+
+export async function reviewIntake(patientId) {
+  const me = await requireStaff();
+  await db.query('UPDATE patient_intake SET reviewed_by = $2, reviewed_at = now() WHERE patient_id = $1', [patientId, me.id]);
+  await log(me.id, 'review_intake', 'patients', patientId);
+  revalidatePath(`/patients/${patientId}`);
 }

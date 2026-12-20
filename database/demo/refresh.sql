@@ -11,7 +11,8 @@ BEGIN
 END $$;
 
 TRUNCATE staff_actions, notifications, checkins, callbacks, appointments, requests, events,
-         messages, calls, conversations, patient_care, slots;
+         messages, calls, conversations, patient_care, slots,
+         patient_documents, patient_intake, patient_upload_links, document_log;
 
 DELETE FROM patients
 WHERE phone IS NULL OR phone NOT IN (

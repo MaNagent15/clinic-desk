@@ -12,6 +12,17 @@ Last update: 2026-12-19 (panel live on https://clinic.mangorope.ir)
 - Next: clinic profile pack for the next client (A.1b), then the live demo in the clinic section of the site (`D:\work\Portfolio`, outside this folder: needs Mari's OK), then the nightly refresh (needs her OK).
 - Mari asked (2026-12-19) for the product to become a ready default for the next client: one app + one database per client (no multi-tenant); a clinic profile pack `clinics/<name>/` (name, address, hours, staff, procedures, answers, replies) applied by one script; demo «سرو» becomes the first pack.
 
+## Added 2026-12-20 (Mari's wishes, in this order)
+Done: patient file with private upload link (see CHANGELOG 2026-12-20).
+Mari wants all of these built (she said all matter; reminder, post-surgery follow-up and waiting-list offers matter most). Status found in the code:
+1. **Appointment reminder the day before, with confirm or cancel.** Not built. `notifications.kind` already allows `reminder`; `appointments` has no reminder column yet.
+2. **Post-surgery follow-up (A5).** Tables, care plans and the follow-up board exist (`patient_care`, `care_plan_steps`, `checkins`, panel «پیگیری بعد از عمل»); the sender that messages patients and reads answers is NOT built (`a5-followup/README.md`: not started).
+3. **Waiting list.** Only a request status `waitlist` and a button exist. No automatic offer of a cancelled slot to the next person.
+4. **Simple dashboard.** Partly: «گزارش‌ها» has counts (requests, Instagram messages, calls, time to close). Missing: bookings made, most asked questions, trend.
+5. **Summary for staff when a chat is handed over.** Partly: A2 writes a request summary and the chat view shows all messages. Missing: a short summary at the top of the chat.
+6. **Voice messages in Instagram DMs.** Not built.
+Content for YouTube, Instagram and LinkedIn is separate from this codebase: a new session was suggested with the full brief (`docs/marketing/`).
+
 ## Priority queue: do these in order when Mari says «ادامه بده»
 
 Done 2026-12-16 (see CHANGELOG): demo data refresh and Persian names, reply to DMs from the panel + A2 silent in a taken chat, Instagram simulator `/demo/instagram`, chats filter, add phone / merge patient, reports, phone menu, margin hidden in the public estimate.

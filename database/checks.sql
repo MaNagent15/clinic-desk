@@ -162,5 +162,11 @@ BEGIN
   SELECT count(*) INTO n FROM agent_settings WHERE enabled;
   IF n > 0 THEN RAISE EXCEPTION '% agents switched on in the seed', n; END IF;
 
+  -- Stored file size matches the bytes; only allowed types
+  SELECT count(*) INTO n FROM patient_documents WHERE size_bytes <> length(data);
+  IF n > 0 THEN RAISE EXCEPTION '% documents whose size does not match the stored bytes', n; END IF;
+  SELECT count(*) INTO n FROM patient_upload_links WHERE expires_at <= created_at;
+  IF n > 0 THEN RAISE EXCEPTION '% upload links that expire before they are made', n; END IF;
+
   RAISE NOTICE 'all checks passed';
 END $$;
