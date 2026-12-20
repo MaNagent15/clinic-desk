@@ -22,7 +22,8 @@ export default async function RootLayout({ children }) {
   const counts = me ? (await db.query(`SELECT
     (SELECT count(*) FROM queue WHERE priority IN ('P1','P2')) AS urgent,
     (SELECT count(*) FROM callbacks WHERE status = 'open') AS callbacks,
-    (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.status = 'proposed' AND s.starts_at > now()) AS proposed`)).rows[0] : null;
+    (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.status = 'proposed' AND s.starts_at > now()) AS proposed,
+    (SELECT count(*) FROM sms_log WHERE seen_at IS NULL) AS sms`)).rows[0] : null;
   return (
     <html lang="fa" dir="rtl">
       <body className={font.className}>
@@ -34,7 +35,7 @@ export default async function RootLayout({ children }) {
                 <span>کلینیک ارتوپدی سرو<small>نسخه‌ی نمایشی · داده‌ی خیالی</small></span>
               </div>
               <MenuButton />
-              <Nav counts={{ urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed) }} />
+              <Nav counts={{ urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed), sms: Number(counts.sms) }} />
               <div className="who nav-gap">
                 <b>{me.name}</b>{ROLE_LABEL[me.role]}
                 <form action={logout}><button type="submit">خروج</button></form>

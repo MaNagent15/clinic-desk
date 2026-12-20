@@ -18,13 +18,15 @@ export default async function SmsPage({ searchParams }) {
   const { appt } = await searchParams;
   const one = /^[0-9a-f-]{36}$/.test(appt || '') ? appt : null;
   const [{ rows }, { rows: history }] = await Promise.all([
-    db.query(`SELECT s.id, s.appointment_id, s.to_phone, s.kind, s.body, s.status, s.attempts, s.error, s.created_at, s.sent_at, s.provider,
+    db.query(`SELECT s.id, s.appointment_id, s.to_phone, s.kind, s.body, s.status, s.attempts, s.error, s.created_at, s.sent_at, s.provider, (s.seen_at IS NULL) AS unseen,
                      p.first_name, p.last_name
               FROM sms_log s LEFT JOIN patients p ON p.id = s.patient_id
               WHERE ($1::uuid IS NULL OR s.appointment_id = $1) ORDER BY s.created_at DESC LIMIT 100`, [one]),
     one ? db.query(`SELECT h.from_status, h.to_status, h.actor, h.note, h.at, coalesce(st.name_fa, st.name) AS who
                     FROM appointment_history h LEFT JOIN staff st ON st.id = h.staff_id WHERE h.appointment_id = $1 ORDER BY h.seq`, [one]) : { rows: [] },
   ]);
+  // Opening the page counts as reading: the menu badge clears on the next page.
+  await db.query(`UPDATE sms_log SET seen_at = now() WHERE seen_at IS NULL AND ($1::uuid IS NULL OR appointment_id = $1)`, [one]);
   return (
     <>
       <PageHead icon="✉️" tone="teal" title="پیامک‌ها" sub={one ? 'سوابق پیامک و تغییر وضعیت این نوبت' : 'آخرین پیامک‌های ارسالی. در نسخه‌ی نمایشی پیامک واقعی فرستاده نمی‌شود و فقط اینجا ثبت می‌شود.'} />
@@ -43,7 +45,7 @@ export default async function SmsPage({ searchParams }) {
       {rows.map(s => (
         <div key={s.id} className="card stack">
           <div>
-            <b>{SMS_KIND_LABEL[s.kind]}</b> · <span className={'badge ' + (s.status === 'failed' ? 'P1' : s.status === 'sent' ? 'P4' : 'P3')}>{SMS_STATUS_LABEL[s.status]}</span>
+            {s.unseen && <span className="badge P1">جدید</span>} <b>{SMS_KIND_LABEL[s.kind]}</b> · <span className={'badge ' + (s.status === 'failed' ? 'P1' : s.status === 'sent' ? 'P4' : 'P3')}>{SMS_STATUS_LABEL[s.status]}</span>
             <span className="small muted"> · {fullName(s)} · <span dir="ltr">{s.to_phone || '—'}</span> · {dateTime(s.created_at)}{s.attempts > 0 ? ` · ${faNum(s.attempts)} تلاش` : ''}</span>
           </div>
           <div className="small" style={{ whiteSpace: 'pre-line' }}>{withLinks(s.body)}</div>

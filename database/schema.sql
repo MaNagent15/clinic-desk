@@ -298,7 +298,8 @@ CREATE TABLE sms_log (
   dedupe_key text NOT NULL UNIQUE,               -- e.g. booking:<appointment id>
   created_at timestamptz NOT NULL DEFAULT now(),
   last_attempt_at timestamptz,
-  sent_at timestamptz
+  sent_at timestamptz,
+  seen_at timestamptz                            -- set when staff open the SMS page; empty = «جدید»
 );
 CREATE INDEX sms_log_by_appt ON sms_log (appointment_id, created_at);
 CREATE INDEX sms_log_recent ON sms_log (created_at DESC);
