@@ -2,7 +2,7 @@
 
 **Job:** tell staff at once about P1, P2 and red flags; re-send if nobody acts within 1 hour; send a daily summary at 07:30 Tehran time. Alert text in Persian.
 
-**Status:** not started (step 6).
+**Status:** not started (step 6). Text messages to patients (booking confirmation with a confirm/cancel link) are a separate module that already exists in the panel: `panel/lib/sms.js`, page «پیامک‌ها», see `docs/contracts.md`. Staff alerts here are not built yet.
 
 | | |
 |---|---|

@@ -195,10 +195,11 @@ CREATE TABLE appointments (
   patient_id uuid NOT NULL REFERENCES patients(id),
   request_id uuid REFERENCES requests(id),
   type text NOT NULL REFERENCES appointment_types(id),
-  status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','confirmed','cancelled','done','no_show')),
+  status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','confirmed','cancelled','done','no_show','expired')),
   created_by text NOT NULL CHECK (created_by IN ('agent','staff')),
   confirmed_by uuid REFERENCES staff(id),
   replaces_id uuid REFERENCES appointments(id),   -- agent move: the old appointment stays until staff confirm this one
+  patient_confirmed_at timestamptz,               -- the patient pressed confirm on the private link (status 'confirmed' = the clinic confirmed)
   created_at timestamptz NOT NULL DEFAULT now()
 );
 -- One live appointment per slot (stops double booking)
@@ -256,6 +257,61 @@ CREATE TABLE staff_actions (
   note text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Appointment history, private link and SMS log (migration 007)
+-- Every status change of an appointment, who did it and when.
+CREATE TABLE appointment_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  seq bigserial,                                 -- stable order when two changes share a timestamp
+  appointment_id uuid NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+  from_status text,
+  to_status text NOT NULL,
+  actor text NOT NULL CHECK (actor IN ('staff','agent','patient','system')),
+  staff_id uuid REFERENCES staff(id),
+  note text,
+  at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX appointment_history_by_appt ON appointment_history (appointment_id, at);
+
+-- One private link per appointment: /appt/<token>. Valid until the appointment starts.
+CREATE TABLE appointment_links (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  appointment_id uuid NOT NULL UNIQUE REFERENCES appointments(id) ON DELETE CASCADE,
+  token text NOT NULL UNIQUE,                    -- random, 32 characters
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+
+-- Every text message: what, to whom, result. dedupe_key stops a second message for the same event.
+CREATE TABLE sms_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  appointment_id uuid REFERENCES appointments(id) ON DELETE SET NULL,
+  patient_id uuid REFERENCES patients(id) ON DELETE SET NULL,
+  to_phone text,
+  kind text NOT NULL CHECK (kind IN ('booking','reminder','cancel_notice','waitlist_offer')),
+  body text NOT NULL,
+  status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sending','sent','failed','skipped')),
+  attempts int NOT NULL DEFAULT 0,
+  provider text,
+  provider_ref text,
+  error text,
+  dedupe_key text NOT NULL UNIQUE,               -- e.g. booking:<appointment id>
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_attempt_at timestamptz,
+  sent_at timestamptz
+);
+CREATE INDEX sms_log_by_appt ON sms_log (appointment_id, created_at);
+CREATE INDEX sms_log_recent ON sms_log (created_at DESC);
+
+-- One row per try, so errors and retries stay visible.
+CREATE TABLE sms_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sms_id uuid NOT NULL REFERENCES sms_log(id) ON DELETE CASCADE,
+  ok boolean NOT NULL,
+  error text,
+  at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sms_attempts_by_sms ON sms_attempts (sms_id, at);
 
 -- Patient file: intake form, uploaded documents, expiring upload links (migration 006)
 CREATE TABLE patient_intake (

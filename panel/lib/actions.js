@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { db } from './db.js';
 import { passwordMatches, startSession, endSession, requireStaff, requireAdmin } from './auth.js';
-import { bookSlot, confirmAppointment, cancelAppointment, createCallback, reschedule, callbackNoAnswer } from './scheduler.js';
+import { bookSlot, confirmAppointment, cancelAppointment, closeAppointment, createCallback, reschedule, callbackNoAnswer } from './scheduler.js';
+import { retrySms } from './sms.js';
 
 const log = (staffId, action, table, id, note = null) => db.query(
   'INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, $2, $3, $4, $5)',
@@ -111,6 +112,21 @@ export async function confirmAppt(appointmentId, back) {
   const me = await requireStaff();
   await confirmAppointment(db, { appointmentId, staffId: me.id });
   revalidatePath(back || '/calendar'); revalidatePath('/');
+}
+
+// After the visit time: mark a confirmed appointment as done or as a no-show.
+export async function closeAppt(appointmentId, outcome, back) {
+  const me = await requireStaff();
+  await closeAppointment(db, { appointmentId, outcome, staffId: me.id });
+  revalidatePath(back || '/calendar'); revalidatePath('/');
+}
+
+// Try a failed text message again (up to 5 tries in all).
+export async function retrySmsAction(smsId) {
+  const me = await requireStaff();
+  const r = await retrySms(db, smsId);
+  await log(me.id, 'sms_retry', 'sms_log', smsId, r.ok ? 'sent' : (r.error || 'failed'));
+  revalidatePath('/sms');
 }
 
 // Cancelling needs a reason (kept in staff_actions).

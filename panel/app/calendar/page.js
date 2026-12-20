@@ -1,9 +1,9 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
-import { confirmAppt, cancelAppt } from '@/lib/actions.js';
+import { confirmAppt, cancelAppt, closeAppt } from '@/lib/actions.js';
 import CancelBox from '../CancelBox.js';
 import { PageHead } from '../ui.js';
-import { dateLong, time, tehranDay, faNum, APPT_TYPE_LABEL, APPT_STATUS_LABEL, ROLE_LABEL } from '@/lib/format.js';
+import { dateLong, time, tehranDay, faNum, APPT_TYPE_LABEL, APPT_STATUS_LABEL, SMS_STATUS_LABEL, ROLE_LABEL } from '@/lib/format.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,9 +25,10 @@ export default async function CalendarPage({ searchParams }) {
     db.query(`SELECT id, coalesce(name_fa, name) AS name, role, areas FROM staff WHERE role IN ('surgeon','physio') AND active ORDER BY role DESC, name`),
     db.query(`
       SELECT sl.id, sl.provider_id, sl.starts_at, sl.minutes, sl.kind, sl.release_at,
-             a.id AS appt_id, a.type, a.status, a.created_by, a.request_id, p.first_name, p.last_name
+             a.id AS appt_id, a.type, a.status, a.created_by, a.request_id, a.patient_confirmed_at, p.first_name, p.last_name,
+             (SELECT status FROM sms_log WHERE appointment_id = a.id ORDER BY created_at DESC LIMIT 1) AS sms_status
       FROM slots sl
-      LEFT JOIN appointments a ON a.slot_id = sl.id AND a.status <> 'cancelled'
+      LEFT JOIN appointments a ON a.slot_id = sl.id AND a.status NOT IN ('cancelled', 'expired')
       LEFT JOIN patients p ON p.id = a.patient_id
       WHERE (sl.starts_at AT TIME ZONE 'Asia/Tehran')::date = $1::date
       ORDER BY sl.starts_at`, [day]),
@@ -61,10 +62,16 @@ export default async function CalendarPage({ searchParams }) {
                     <>
                       <span>
                         {s.request_id ? <a href={`/requests/${s.request_id}`}>{s.first_name} {s.last_name}</a> : <>{s.first_name} {s.last_name}</>}
-                        <span className="small muted"> · {APPT_TYPE_LABEL[s.type]} · {APPT_STATUS_LABEL[s.status]}{s.created_by === 'agent' ? ' (دستیار)' : ''}</span>
+                        <span className="small muted"> · {APPT_TYPE_LABEL[s.type]} · {APPT_STATUS_LABEL[s.status]}{s.created_by === 'agent' ? ' (دستیار)' : ''}{s.patient_confirmed_at ? ' · بیمار تأیید کرد' : ''}{s.sms_status ? ' · پیامک: ' + SMS_STATUS_LABEL[s.sms_status] : ''}</span>
                       </span>
                       {s.status === 'proposed' && (
                         <form className="inline" action={confirmAppt.bind(null, s.appt_id, back)}><button className="primary" type="submit">تأیید</button></form>
+                      )}
+                      {s.status === 'confirmed' && new Date(s.starts_at) <= new Date() && (
+                        <>
+                          <form className="inline" action={closeAppt.bind(null, s.appt_id, 'done', back)}><button className="primary" type="submit">انجام شد</button></form>
+                          <form className="inline" action={closeAppt.bind(null, s.appt_id, 'no_show', back)}><button type="submit">نیامد</button></form>
+                        </>
                       )}
                       {['proposed', 'confirmed'].includes(s.status) && new Date(s.starts_at) > new Date() && (
                         <CancelBox action={cancelAppt.bind(null, s.appt_id, back)} />

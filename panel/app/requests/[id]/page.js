@@ -51,7 +51,7 @@ export default async function RequestPage({ params, searchParams }) {
     r.patient_id
       ? db.query(`SELECT a.id, a.type, a.status, a.created_by, a.request_id, a.replaces_id, sl.starts_at, coalesce(st.name_fa, st.name) AS provider
                   FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN staff st ON st.id = sl.provider_id
-                  WHERE a.patient_id = $1 AND (sl.starts_at > now() OR a.request_id = $2) AND a.status <> 'cancelled'
+                  WHERE a.patient_id = $1 AND (sl.starts_at > now() OR a.request_id = $2) AND a.status NOT IN ('cancelled', 'expired')
                   ORDER BY sl.starts_at`, [r.patient_id, id])
       : { rows: [] },
     r.patient_id

@@ -3,6 +3,8 @@
 //   db.query(sql, params) → { rows }   and   db.tx(async (tx) => ...) for a transaction.
 // The panel passes a pg Pool wrapper (lib/db.js); the tests pass PGlite.
 
+import { notifyBooked } from './sms.js';
+
 export const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
 const LEAD = "interval '2 hours'";          // normal slots: not sooner than 2 hours from now
 const TODAY = "(now() AT TIME ZONE 'Asia/Tehran')::date";
@@ -116,6 +118,13 @@ async function logAction(db, staffId, action, table, id, note = null) {
     [staffId, action, table, id, note]);
 }
 
+// Every status change of an appointment goes here: who, from what, to what.
+export async function logStatus(db, appointmentId, from, to, actor, staffId = null, note = null) {
+  await db.query(
+    `INSERT INTO appointment_history (appointment_id, from_status, to_status, actor, staff_id, note) VALUES ($1, $2, $3, $4, $5, $6)`,
+    [appointmentId, from, to, actor, staffId, note]);
+}
+
 async function autoConfirmP4(db) {
   const { rows } = await db.query(`SELECT enabled, options FROM agent_settings WHERE agent = 'a4'`);
   return !!(rows[0] && rows[0].options && rows[0].options.auto_confirm_p4);
@@ -126,7 +135,7 @@ async function autoConfirmP4(db) {
  * Agent bookings stay 'proposed' until staff confirm, unless a4.options.auto_confirm_p4 and priority P4.
  * Double booking is blocked by the unique index one_booking_per_slot → { ok: false, error: 'slot_taken' }.
  */
-export async function bookSlot(db, { slotId, patientId, appointmentType, requestId = null, createdBy = 'agent', staffId = null, priority = null }) {
+export async function bookSlot(db, { slotId, patientId, appointmentType, requestId = null, createdBy = 'agent', staffId = null, priority = null, sendSms = true }) {
   const t = await typeInfo(db, appointmentType);
   const { rows: s } = await db.query(
     `SELECT sl.id, sl.minutes, sl.starts_at <= now() AS past, st.role, sl.kind,
@@ -146,7 +155,7 @@ export async function bookSlot(db, { slotId, patientId, appointmentType, request
   else if (priority === 'P4' && await autoConfirmP4(db)) status = 'confirmed';
 
   try {
-    return await db.tx(async tx => {
+    const res = await db.tx(async tx => {
       const { rows } = await tx.query(
         `INSERT INTO appointments (slot_id, patient_id, request_id, type, status, created_by, confirmed_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, status`,
@@ -155,8 +164,12 @@ export async function bookSlot(db, { slotId, patientId, appointmentType, request
         await tx.query(`UPDATE requests SET status = 'in_progress' WHERE id = $1 AND status IN ('new', 'waitlist', 'waiting_patient')`, [requestId]);
       }
       await logAction(tx, staffId, 'book_appointment', 'appointments', rows[0].id, status);
+      await logStatus(tx, rows[0].id, null, status, createdBy, staffId);
       return { ok: true, appointment_id: rows[0].id, status: rows[0].status };
     });
+    // Text message only after the booking is saved, and only if a person (or the P4 rule) confirmed it.
+    if (res.ok && res.status === 'confirmed' && sendSms) await notifyBooked(db, res.appointment_id);
+    return res;
   } catch (e) {
     if (e.code === '23505' || /one_booking_per_slot|duplicate key/.test(e.message)) return { ok: false, error: 'slot_taken' };
     throw e;
@@ -165,7 +178,7 @@ export async function bookSlot(db, { slotId, patientId, appointmentType, request
 
 // Confirming an agent's move also cancels the appointment it replaces, in the same transaction.
 export async function confirmAppointment(db, { appointmentId, staffId }) {
-  return db.tx(async tx => {
+  const r = await db.tx(async tx => {
     const { rows } = await tx.query(
       `UPDATE appointments SET status = 'confirmed', confirmed_by = $2 WHERE id = $1 AND status = 'proposed' RETURNING id, replaces_id`,
       [appointmentId, staffId]);
@@ -175,18 +188,50 @@ export async function confirmAppointment(db, { appointmentId, staffId }) {
       const old = await tx.query(
         `UPDATE appointments SET status = 'cancelled' WHERE id = $1 AND status IN ('proposed', 'confirmed') RETURNING id`,
         [rows[0].replaces_id]);
-      if (old.rows[0]) await logAction(tx, staffId, 'cancel_replaced_appointment', 'appointments', rows[0].replaces_id, 'replaced by ' + appointmentId);
+      if (old.rows[0]) {
+        await logAction(tx, staffId, 'cancel_replaced_appointment', 'appointments', rows[0].replaces_id, 'replaced by ' + appointmentId);
+        await logStatus(tx, rows[0].replaces_id, null, 'cancelled', 'staff', staffId, 'replaced by a new time');
+      }
     }
+    await logStatus(tx, appointmentId, 'proposed', 'confirmed', 'staff', staffId);
     return { ok: true, replaced: !!rows[0].replaces_id };
   });
+  if (r.ok) await notifyBooked(db, appointmentId);
+  return r;
 }
 
-export async function cancelAppointment(db, { appointmentId, staffId = null, note = null }) {
+// actor: 'staff' (default) or 'patient' (from the private link). Returns the slot that was freed.
+export async function cancelAppointment(db, { appointmentId, staffId = null, note = null, actor = 'staff' }) {
   const { rows } = await db.query(
-    `UPDATE appointments SET status = 'cancelled' WHERE id = $1 AND status IN ('proposed', 'confirmed') RETURNING id`,
+    `UPDATE appointments a SET status = 'cancelled' FROM (SELECT id, status FROM appointments WHERE id = $1 FOR UPDATE) o
+     WHERE a.id = o.id AND a.status IN ('proposed', 'confirmed') RETURNING a.slot_id, o.status AS old_status`,
     [appointmentId]);
-  if (rows[0]) await logAction(db, staffId, 'cancel_appointment', 'appointments', appointmentId, note);
-  return { ok: !!rows[0] };
+  if (rows[0]) {
+    await logAction(db, staffId, actor === 'patient' ? 'patient_cancel_appointment' : 'cancel_appointment', 'appointments', appointmentId, note);
+    await logStatus(db, appointmentId, rows[0].old_status, 'cancelled', actor, staffId, note);
+  }
+  return { ok: !!rows[0], slot_id: rows[0]?.slot_id };
+}
+
+// After the visit time, staff mark a confirmed appointment as done or as a no-show.
+export async function closeAppointment(db, { appointmentId, outcome, staffId = null }) {
+  if (!['done', 'no_show'].includes(outcome)) return { ok: false, error: 'bad_outcome' };
+  const { rows } = await db.query(
+    `UPDATE appointments a SET status = $2 FROM slots s
+     WHERE a.id = $1 AND s.id = a.slot_id AND a.status = 'confirmed' AND s.starts_at <= now() RETURNING a.id`, [appointmentId, outcome]);
+  if (!rows[0]) return { ok: false, error: 'not_closable' };
+  await logAction(db, staffId, 'appointment_' + outcome, 'appointments', appointmentId);
+  await logStatus(db, appointmentId, 'confirmed', outcome, 'staff', staffId);
+  return { ok: true };
+}
+
+// A proposal nobody confirmed in time. The time slot is free again (the unique index ignores 'expired').
+export async function expireAppointment(db, { appointmentId, staffId = null, note = null, actor = 'system' }) {
+  const { rows } = await db.query(
+    `UPDATE appointments SET status = 'expired' WHERE id = $1 AND status = 'proposed' RETURNING id`, [appointmentId]);
+  if (!rows[0]) return { ok: false, error: 'not_proposed' };
+  await logStatus(db, appointmentId, 'proposed', 'expired', actor, staffId, note);
+  return { ok: true };
 }
 
 // Move an appointment to a new slot. The new booking and the change happen together or not at all.
@@ -203,18 +248,21 @@ export async function reschedule(db, { appointmentId, newSlotId, patientId = nul
     `SELECT 1 FROM appointments WHERE replaces_id = $1 AND status = 'proposed'`, [appointmentId]);
   if (pending[0]) return { ok: false, error: 'move_pending' };
   try {
-    return await db.tx(async tx => {
+    const out = await db.tx(async tx => {
       const r = await bookSlot(tx, { slotId: newSlotId, patientId: old.patient_id, appointmentType: old.type,
-                                      requestId: requestId || old.request_id, createdBy, staffId, priority });
+                                      requestId: requestId || old.request_id, createdBy, staffId, priority, sendSms: false });
       if (!r.ok) throw Object.assign(new Error(r.error), { bookError: r.error });
       if (r.status === 'confirmed') {
         await tx.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [appointmentId]);
+        await logStatus(tx, appointmentId, old.status, 'cancelled', createdBy, staffId, 'moved to a new time');
       } else {
         await tx.query(`UPDATE appointments SET replaces_id = $1 WHERE id = $2`, [appointmentId, r.appointment_id]);
       }
       await logAction(tx, staffId, 'reschedule_appointment', 'appointments', r.appointment_id, 'from ' + appointmentId);
       return { ...r, old_appointment_id: appointmentId, old_kept_until_confirmed: r.status !== 'confirmed' };
     });
+    if (out.ok && out.status === 'confirmed') await notifyBooked(db, out.appointment_id);
+    return out;
   } catch (e) {
     if (e.bookError) return { ok: false, error: e.bookError };
     throw e;

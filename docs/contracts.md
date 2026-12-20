@@ -51,6 +51,14 @@ Output:
 }
 ```
 
+## Appointment text message and private link (panel, since 2026-12-20)
+
+- Tables: `sms_log` (one row per message, `dedupe_key` unique, status queued/sending/sent/failed/skipped), `sms_attempts` (one row per try), `appointment_links` (one token per appointment, expires when it starts), `appointment_history` (every status change: from, to, actor staff/agent/patient/system).
+- Appointment statuses: `proposed`, `confirmed` (the clinic confirmed), `cancelled`, `done`, `no_show`, `expired`. `appointments.patient_confirmed_at` = the patient pressed confirm on the link.
+- Code: `panel/lib/sms.js` (`sendBookingSms`, `retrySms`, `gatewayFor`), gateway shape `{ name, send({ to, text }) → { ok, ref } | { ok: false, error } }` in `panel/lib/sms-gateways/`, patient actions in `panel/lib/appt-links.js` (`linkView`, `patientConfirm`, `patientCancel`).
+- Public page: `/appt/<token>` (noindex). A page visit changes nothing; confirm and cancel are server actions behind buttons.
+- Rule: a message is sent only for a confirmed, future appointment; the text holds doctor, date, time and the link, never medical details.
+
 ## A1 phone tools (HTTP, served by `panel/` API)
 
 All need header `x-tools-secret`. Each must answer in under 500 ms. A tool of a switched-off agent (`agent_settings`: `lookup_patient` and `create_callback` need A1, `find_slots`, `book_slot` and `reschedule` need A4) answers 403 `agent_off`: the assistant hands the caller to staff. `log_call_outcome` always works.

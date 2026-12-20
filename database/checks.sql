@@ -168,5 +168,11 @@ BEGIN
   SELECT count(*) INTO n FROM patient_upload_links WHERE expires_at <= created_at;
   IF n > 0 THEN RAISE EXCEPTION '% upload links that expire before they are made', n; END IF;
 
+  -- One message per event; a sent message has a time; a link never expires before it is made
+  SELECT count(*) INTO n FROM sms_log WHERE status = 'sent' AND sent_at IS NULL;
+  IF n > 0 THEN RAISE EXCEPTION '% sent messages without a sent time', n; END IF;
+  SELECT count(*) INTO n FROM appointment_links l JOIN appointments a ON a.id = l.appointment_id JOIN slots s ON s.id = a.slot_id WHERE l.expires_at <> s.starts_at;
+  IF n > 0 THEN RAISE EXCEPTION '% appointment links that do not expire when the appointment starts', n; END IF;
+
   RAISE NOTICE 'all checks passed';
 END $$;

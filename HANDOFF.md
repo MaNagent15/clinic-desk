@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file with upload link live)
+Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file live; SMS module stage 1 built locally, migration 007 run on Coolify, NOT pushed or deployed yet)
 
 ## Deploy status (2026-12-19): live
 
@@ -12,12 +12,19 @@ Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file
 - Next: clinic profile pack for the next client (A.1b), then the live demo in the clinic section of the site (`D:\work\Portfolio`, outside this folder: needs Mari's OK), then the nightly refresh (needs her OK).
 - Mari asked (2026-12-19) for the product to become a ready default for the next client: one app + one database per client (no multi-tenant); a clinic profile pack `clinics/<name>/` (name, address, hours, staff, procedures, answers, replies) applied by one script; demo «سرو» becomes the first pack.
 
+## SMS module (appointment text messages): 3 stages, Mari approved the plan 2026-12-20
+Mari's checklist (a pasted spec) is judged feasible with changes: text goes after staff confirmation (not right after an agent proposal); patient confirm/cancel is a button press; n8n only triggers, the database stops duplicates; no multi-tenant now (one app and one database per client).
+- **Stage 1 done (local, tested 31/31, browser-checked):** `panel/lib/sms.js`, `sms-gateways/demo.js`, `appt-links.js`, `app/appt/[token]/`, `app/sms/`, scheduler hooks, migration 007 (already run on Coolify, additive). See CHANGELOG 2026-12-20 (SMS module). **To go live:** Mari runs `git push`, then redeploy (`POST /api/v1/deploy?uuid=xcyyi5trx7zowo4v55emgjel`). Set `PUBLIC_URL` in Coolify only if the address changes (default `https://clinic.mangorope.ir`).
+- **Stage 2 next (needs Mari's OK):** reminder before the visit (interval from the Agents page, `agent_settings.a6.options`), an endpoint `/api/reminders` that n8n calls every 10 minutes, one reminder per appointment (`dedupe_key reminder:<id>`), none for cancelled; automatic `expired` for proposals nobody confirmed (function `expireAppointment` exists).
+- **Stage 3:** waiting list (tables `waitlist_entries`, `waitlist_offers`, offer deadline 30 min in hours / 2 h outside, next person on expiry, row lock so one time never goes to two people), page `/waitlist`, the request-page button becomes real.
+- **Open for Mari:** which Iranian SMS provider; sending from our server and paying as a Canadian/US resident must be checked before any payment; the SMS text needs a clinician/clinic OK before real use.
+
 ## Added 2026-12-20 (Mari's wishes, in this order)
 Done and deployed (public site checked: bad link page, file route 401 without login): patient file with private upload link (see CHANGELOG 2026-12-20). Not yet tried by Mari with her own eyes: ask her to open a patient page (for example فاطمه جعفری or سارا مرادی) and make a link.
 Mari wants all of these built (she said all matter; reminder, post-surgery follow-up and waiting-list offers matter most). Status found in the code:
-1. **Appointment reminder the day before, with confirm or cancel.** Not built. `notifications.kind` already allows `reminder`; `appointments` has no reminder column yet.
+1. **Appointment reminder the day before, with confirm or cancel.** Not built (stage 2 of the SMS module above; the confirm/cancel link exists since stage 1). `notifications.kind` already allows `reminder`; `appointments` has no reminder column yet.
 2. **Post-surgery follow-up (A5).** Tables, care plans and the follow-up board exist (`patient_care`, `care_plan_steps`, `checkins`, panel «پیگیری بعد از عمل»); the sender that messages patients and reads answers is NOT built (`a5-followup/README.md`: not started).
-3. **Waiting list.** Only a request status `waitlist` and a button exist. No automatic offer of a cancelled slot to the next person.
+3. **Waiting list.** (Stage 3 of the SMS module.) Only a request status `waitlist` and a button exist. No automatic offer of a cancelled slot to the next person.
 4. **Simple dashboard.** Partly: «گزارش‌ها» has counts (requests, Instagram messages, calls, time to close). Missing: bookings made, most asked questions, trend.
 5. **Summary for staff when a chat is handed over.** Partly: A2 writes a request summary and the chat view shows all messages. Missing: a short summary at the top of the chat.
 6. **Voice messages in Instagram DMs.** Not built.
@@ -54,7 +61,7 @@ Done 2026-12-16 (see CHANGELOG): demo data refresh and Persian names, reply to D
 **D. Before any real use (not Claude's call)**
 14. A clinician reviews the AI answer prompt, the answers and the red-flag lists; real clinic text replaces the demo text.
 
-Known facts: the AI answer (Groq `openai/gpt-oss-20b`) sometimes fails once and the standard reply is sent instead (safe, by design). A3 runs Groq first, then OpenRouter (needs credit), then GapGPT (returned Forbidden). Migrations 001–005 are all run on Coolify. Panel runs locally on port 3100 (`npm run build`, then `npx next start -p 3100`; restart after changes).
+Known facts: the AI answer (Groq `openai/gpt-oss-20b`) sometimes fails once and the standard reply is sent instead (safe, by design). A3 runs Groq first, then OpenRouter (needs credit), then GapGPT (returned Forbidden). Migrations 001–007 are all run on Coolify. Panel runs locally on port 3100 (`npm run build`, then `npx next start -p 3100`; restart after changes).
 
 ## Where we are
 

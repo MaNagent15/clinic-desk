@@ -35,7 +35,10 @@ export const APPT_TYPE_LABEL = {
   new_consultation: 'مشاوره‌ی جدید', follow_up: 'پیگیری', post_op_check: 'معاینه‌ی بعد از جراحی',
   urgent_review: 'بررسی فوری', physio_session: 'فیزیوتراپی',
 };
-export const APPT_STATUS_LABEL = { proposed: 'پیشنهادی', confirmed: 'تأییدشده', cancelled: 'لغوشده', done: 'انجام‌شده', no_show: 'نیامد' };
+export const APPT_STATUS_LABEL = { proposed: 'پیشنهادی', confirmed: 'تأییدشده', cancelled: 'لغوشده', done: 'انجام‌شده', no_show: 'نیامد', expired: 'منقضی' };
+export const SMS_STATUS_LABEL = { queued: 'در صف', sending: 'در حال ارسال', sent: 'ارسال شد', failed: 'ناموفق', skipped: 'ارسال نشد' };
+export const SMS_KIND_LABEL = { booking: 'ثبت نوبت', reminder: 'یادآوری', cancel_notice: 'اطلاع لغو', waitlist_offer: 'پیشنهاد لیست انتظار' };
+export const ACTOR_LABEL = { staff: 'همکار', agent: 'دستیار', patient: 'بیمار', system: 'سیستم' };
 export const RED_FLAG_LABEL = {
   chest_pain: 'درد قفسه سینه', breathing: 'تنگی نفس', coughing_blood: 'سرفه‌ی خونی', heavy_bleeding: 'خونریزی شدید',
   fainting_confusion: 'غش یا گیجی ناگهانی', one_side_weakness: 'ضعف یک طرف بدن', cold_blue_limb: 'اندام سرد و کبود',

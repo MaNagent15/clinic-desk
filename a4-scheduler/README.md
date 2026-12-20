@@ -4,6 +4,9 @@
 
 **Status:** done (step 3, 2026-12-10). Code: `panel/lib/scheduler.js`. Tests: `tests/scheduler.test.mjs` (run `cd panel && npm test`).
 
+## Appointment history and text messages (2026-12-20)
+Every status change goes through `logStatus` into `appointment_history`. After a booking or confirmation that a person decided, `notifyBooked` (in `panel/lib/sms.js`) sends one text with the private link `/appt/<token>`; a failure there never breaks the booking. New in `scheduler.js`: `closeAppointment` (done or no-show, only after the visit time), `expireAppointment` (proposed → expired), `cancelAppointment` has `actor` (`staff` or `patient`). Tests: `tests/sms.test.mjs`.
+
 ## Rules
 | Priority | Offer |
 |---|---|
