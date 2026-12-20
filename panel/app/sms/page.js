@@ -7,6 +7,12 @@ import { dateTime, faNum, SMS_STATUS_LABEL, SMS_KIND_LABEL, APPT_STATUS_LABEL, A
 
 export const dynamic = 'force-dynamic';
 
+// Make the appointment link inside a message clickable (opens in a new tab). Only our own /appt/ links.
+function withLinks(text) {
+  return String(text).split(/(https?:\/\/\S+\/appt\/[A-Za-z0-9_-]+)/).map((part, i) =>
+    i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" dir="ltr">{part}</a> : part);
+}
+
 export default async function SmsPage({ searchParams }) {
   await requireStaff();
   const { appt } = await searchParams;
@@ -40,7 +46,7 @@ export default async function SmsPage({ searchParams }) {
             <b>{SMS_KIND_LABEL[s.kind]}</b> · <span className={'badge ' + (s.status === 'failed' ? 'P1' : s.status === 'sent' ? 'P4' : 'P3')}>{SMS_STATUS_LABEL[s.status]}</span>
             <span className="small muted"> · {fullName(s)} · <span dir="ltr">{s.to_phone || '—'}</span> · {dateTime(s.created_at)}{s.attempts > 0 ? ` · ${faNum(s.attempts)} تلاش` : ''}</span>
           </div>
-          <div className="small" style={{ whiteSpace: 'pre-line' }}>{s.body}</div>
+          <div className="small" style={{ whiteSpace: 'pre-line' }}>{withLinks(s.body)}</div>
           {s.error && <div className="small alert">خطا: {s.error}</div>}
           <div>
             {s.status === 'failed' && s.attempts < MAX_ATTEMPTS && (
