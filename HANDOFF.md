@@ -23,6 +23,10 @@ Mari wants all of these built (she said all matter; reminder, post-surgery follo
 6. **Voice messages in Instagram DMs.** Not built.
 Content for YouTube, Instagram and LinkedIn is separate from this codebase: a new session was suggested with the full brief (`docs/marketing/`).
 
+**Order to build next (proposal, needs Mari's OK each):** 1) appointment reminder the day before with confirm/cancel (smallest, biggest effect on no-shows; needs a sender: SMS provider or Instagram for DM patients, decide), 2) waiting-list offer when a slot is cancelled (staff approve), 3) A5 post-surgery follow-up sender, 4) dashboard additions, 5) handover summary on top of a chat, 6) voice messages. Sending real SMS needs a provider and the allowlist rule in `docs/privacy.md`.
+Mari also plans LinkedIn content besides YouTube and Instagram: handled in a separate session (suggested; brief in `docs/marketing/` when it runs). The 55-second reel scenario («47 unanswered messages → calm with the assistant») was written in chat only; the content session is asked to save it.
+Mari used a voice call with Claude this session; the voice assistant sometimes answered from guesses, so trust files and git, not the call record.
+
 ## Priority queue: do these in order when Mari says «ادامه بده»
 
 Done 2026-12-16 (see CHANGELOG): demo data refresh and Persian names, reply to DMs from the panel + A2 silent in a taken chat, Instagram simulator `/demo/instagram`, chats filter, add phone / merge patient, reports, phone menu, margin hidden in the public estimate.
