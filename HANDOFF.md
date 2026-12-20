@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-19 (panel live on https://clinic.mangorope.ir)
+Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file with upload link live)
 
 ## Deploy status (2026-12-19): live
 
@@ -13,7 +13,7 @@ Last update: 2026-12-19 (panel live on https://clinic.mangorope.ir)
 - Mari asked (2026-12-19) for the product to become a ready default for the next client: one app + one database per client (no multi-tenant); a clinic profile pack `clinics/<name>/` (name, address, hours, staff, procedures, answers, replies) applied by one script; demo «سرو» becomes the first pack.
 
 ## Added 2026-12-20 (Mari's wishes, in this order)
-Done: patient file with private upload link (see CHANGELOG 2026-12-20).
+Done and deployed (public site checked: bad link page, file route 401 without login): patient file with private upload link (see CHANGELOG 2026-12-20). Not yet tried by Mari with her own eyes: ask her to open a patient page (for example فاطمه جعفری or سارا مرادی) and make a link.
 Mari wants all of these built (she said all matter; reminder, post-surgery follow-up and waiting-list offers matter most). Status found in the code:
 1. **Appointment reminder the day before, with confirm or cancel.** Not built. `notifications.kind` already allows `reminder`; `appointments` has no reminder column yet.
 2. **Post-surgery follow-up (A5).** Tables, care plans and the follow-up board exist (`patient_care`, `care_plan_steps`, `checkins`, panel «پیگیری بعد از عمل»); the sender that messages patients and reads answers is NOT built (`a5-followup/README.md`: not started).
