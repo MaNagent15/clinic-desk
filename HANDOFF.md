@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file live; SMS module stage 1 built locally, migration 007 run on Coolify, NOT pushed or deployed yet)
+Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file live; SMS module stage 1 live: pushed, deployed, migration 007 run on Coolify)
 
 ## Deploy status (2026-12-19): live
 
@@ -14,7 +14,7 @@ Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file
 
 ## SMS module (appointment text messages): 3 stages, Mari approved the plan 2026-12-20
 Mari's checklist (a pasted spec) is judged feasible with changes: text goes after staff confirmation (not right after an agent proposal); patient confirm/cancel is a button press; n8n only triggers, the database stops duplicates; no multi-tenant now (one app and one database per client).
-- **Stage 1 done (local, tested 31/31, browser-checked):** `panel/lib/sms.js`, `sms-gateways/demo.js`, `appt-links.js`, `app/appt/[token]/`, `app/sms/`, scheduler hooks, migration 007 (already run on Coolify, additive). See CHANGELOG 2026-12-20 (SMS module). **To go live:** Mari runs `git push`, then redeploy (`POST /api/v1/deploy?uuid=xcyyi5trx7zowo4v55emgjel`). Set `PUBLIC_URL` in Coolify only if the address changes (default `https://clinic.mangorope.ir`).
+- **Stage 1 done and LIVE (tested 31/31, browser-checked, deployed 2026-12-20; public `/appt/<bad>` shows the invalid-link page, `/sms` and `/calendar` need login):** `panel/lib/sms.js`, `sms-gateways/demo.js`, `appt-links.js`, `app/appt/[token]/`, `app/sms/`, scheduler hooks, migration 007 (already run on Coolify, additive). See CHANGELOG 2026-12-20 (SMS module). Redeploy with `POST /api/v1/deploy?uuid=xcyyi5trx7zowo4v55emgjel`. Set `PUBLIC_URL` in Coolify only if the address changes (default `https://clinic.mangorope.ir`).
 - **Stage 2 next (needs Mari's OK):** reminder before the visit (interval from the Agents page, `agent_settings.a6.options`), an endpoint `/api/reminders` that n8n calls every 10 minutes, one reminder per appointment (`dedupe_key reminder:<id>`), none for cancelled; automatic `expired` for proposals nobody confirmed (function `expireAppointment` exists).
 - **Stage 3:** waiting list (tables `waitlist_entries`, `waitlist_offers`, offer deadline 30 min in hours / 2 h outside, next person on expiry, row lock so one time never goes to two people), page `/waitlist`, the request-page button becomes real.
 - **Open for Mari:** which Iranian SMS provider; sending from our server and paying as a Canadian/US resident must be checked before any payment; the SMS text needs a clinician/clinic OK before real use.
