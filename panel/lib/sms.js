@@ -4,8 +4,9 @@
 import { randomBytes } from 'node:crypto';
 import { dateLong, time } from './format.js';
 import { demoGateway, failingGateway } from './sms-gateways/demo.js';
+import { melipayamakGateway } from './sms-gateways/melipayamak.js';
 
-const GATEWAYS = { demo: demoGateway, 'demo-fail': failingGateway };
+const GATEWAYS = { demo: demoGateway, 'demo-fail': failingGateway, melipayamak: melipayamakGateway };
 export const MAX_ATTEMPTS = 5;
 const CLINIC = 'کلینیک ارتوپدی سرو';
 
