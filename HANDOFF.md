@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-24 (panel look part 1 LIVE: folding menu, phone bars, logo decoration; pictures on the public site fixed. SMS stage 1 live; Melipayamak gateway written, off. Parts 2–5 of the review wait for Mari's OK)
+Last update: 2026-12-25 (daily schedule steps 1-3 LIVE; intro video script approved, video not built yet)
 
 ## Deploy status (2026-12-19): live
 
@@ -18,6 +18,12 @@ Last update: 2026-12-24 (panel look part 1 LIVE: folding menu, phone bars, logo 
 - Step 3 built: visit report on «گزارش‌ها» (7/30/90 days, per doctor, per day) and CSV download. Daily schedule plan is complete; not deployed until she says so.
 - (old note, done) (3) day summary and approval/no-show rates in reports, with download.
 - n8n timer `mango · clinic · reminders` is ACTIVE (since 2026-12-25); the reminder switch on the Agents page decides if texts go. Mari received a test reminder.
+- All three steps are LIVE (last deploy `a530b3b`, 2026-12-25). Also live: agents table as cards on phones, guide hidden for doctor roles, «بدون مسئول» filter and report card removed (Mari: negative tone).
+
+## Intro video for clinic owners (Mari approved the script 2026-12-25)
+- Script: `docs/video-script.md` (v2, 60 s, 11 shots, Persian subtitles, music without words; Mari adds her voice later). Rules read from MIT skill packs `charlie947/motion-graphics-skills` and `remotion-dev/skills` (not installed).
+- Next: build the video, then put it and a demo on `mangorope.ir` (find where that site lives first), then the English version.
+- Outside packages (Remotion, HyperFrames, ffmpeg) need Mari's separate OK. ffmpeg is not installed on the laptop.
 
 ## Panel review 2026-12-24 (Mari approved the plan; only part 1 built)
 Plan file: `C:\Users\Windows 10\.claude\plans\melodic-baking-moore-of-c6de699f-8355-4f84-aab0-0f1699e7f50e.md` (outside the repo; the summary is here).

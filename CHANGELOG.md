@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-25: Intro video script for clinic owners (docs/video-script.md, v2, approved): 60 s, 11 motion-graphics shots, Persian subtitles.
+
 - 2026-12-25: Agents table becomes one card per agent on phones; the panel guide is hidden for doctor roles (surgeon, physio).
 
 ## 2026-12-25 (visit report, step 3)
