@@ -4,6 +4,7 @@
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Icon from './Icon.js';
+import { MENU_FOR, BOTTOM_FOR } from '../lib/roles.js';
 
 const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 
@@ -11,13 +12,12 @@ const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 export const GROUPS = [
   { key: 'today', title: 'کارهای امروز', fixed: true, items: [
     ['/', 'inbox', 'صندوق ورودی', 'urgent'],
-    ['/callbacks', 'phoneOut', 'تماس برگشتی', 'callbacks'],
+    ['/calls', 'phone', 'تماس‌ها و تماس برگشتی', 'callbacks'],
     ['/approvals', 'calendarCheck', 'تأیید نوبت‌ها', 'proposed'],
   ] },
   { key: 'people', title: 'بیماران و گفتگوها', items: [
     ['/patients', 'users', 'پرونده‌ی بیماران'],
     ['/chats', 'message', 'دایرکت اینستاگرام'],
-    ['/calls', 'phone', 'تماس‌ها'],
     ['/sms', 'mail', 'پیامک‌ها', 'sms'],
     ['/followup', 'activity', 'پیگیری بعد از عمل'],
   ] },
@@ -42,9 +42,18 @@ export function isOn(path, href) {
 
 const STORE = 'clinic_nav';
 
-function Menu({ counts }) {
+// Only the items this role needs; a group with nothing left disappears.
+function groupsFor(role) {
+  const allow = MENU_FOR[role];
+  if (!allow) return GROUPS;
+  return GROUPS.map(g => ({ ...g, items: g.items.filter(([h]) => allow.includes(h)) })).filter(g => g.items.length);
+}
+
+function Menu({ counts, role }) {
   const path = usePathname();
-  const active = GROUPS.find(g => g.items.some(([h]) => isOn(path, h)))?.key;
+  const groups = groupsFor(role);
+  const small = groups.reduce((n, g) => n + g.items.length, 0) <= 5;     // few items: nothing to fold
+  const active = groups.find(g => g.items.some(([h]) => isOn(path, h)))?.key;
   const [open, setOpen] = useState({});            // group key → true/false; missing = closed
   useEffect(() => {
     let saved = {};
@@ -59,12 +68,12 @@ function Menu({ counts }) {
 
   return (
     <nav className="nav" aria-label="منوی اصلی">
-      {GROUPS.map(g => {
-        const isOpen = g.fixed || !!open[g.key] || (open[g.key] === undefined && g.key === active);
+      {groups.map(g => {
+        const isOpen = g.fixed || small || !!open[g.key] || (open[g.key] === undefined && g.key === active);
         const sum = g.items.reduce((s, [, , , k]) => s + (k ? counts[k] || 0 : 0), 0);
         return (
           <div key={g.key} className={'nav-group' + (isOpen ? '' : ' closed')}>
-            {g.fixed
+            {g.fixed || small
               ? <div className="nav-title">{g.title}</div>
               : (
                 <button type="button" className="nav-head" aria-expanded={isOpen} aria-controls={'nav-' + g.key} onClick={() => toggle(g.key)}>
@@ -88,8 +97,8 @@ function Menu({ counts }) {
   );
 }
 
-export default function Nav({ counts }) {
-  return <Suspense fallback={null}><Menu counts={counts} /></Suspense>;
+export default function Nav({ counts, role }) {
+  return <Suspense fallback={null}><Menu counts={counts} role={role} /></Suspense>;
 }
 
 // Desktop: fold the whole side menu to a narrow strip of icons.
@@ -110,10 +119,9 @@ export function RailToggle() {
 }
 
 // Phone: short top bar, bottom bar with the four busiest pages and «بیشتر», which opens the side menu as a drawer.
-const BOTTOM = [['/', 'inbox', 'صندوق', 'urgent'], ['/chats', 'message', 'دایرکت'], ['/calendar', 'calendar', 'تقویم'], ['/callbacks', 'phoneOut', 'تماس برگشتی', 'callbacks']];
-
-function Bars({ counts, brand }) {
+function Bars({ counts, brand, role }) {
   const path = usePathname();
+  const BOTTOM = BOTTOM_FOR[role] || BOTTOM_FOR.admin;
   const [open, setOpen] = useState(false);
   const moreRef = useRef(null);
   useEffect(() => {
@@ -136,10 +144,10 @@ function Bars({ counts, brand }) {
   return (
     <>
       <header className="topbar">
-        <a href="/" className="topbar-brand"><img src={brand.logo} alt="" width="32" height="32" /><span>{brand.name}</span></a>
-        <a href="/?f=urgent" className="topbar-bell" aria-label={counts.urgent > 0 ? `${fa(counts.urgent)} کار فوری` : 'کارهای فوری'}>
+        <a href={role === 'surgeon' || role === 'physio' ? '/calendar' : '/'} className="topbar-brand"><img src={brand.logo} alt="" width="32" height="32" /><span>{brand.name}</span></a>
+        {(!MENU_FOR[role] || MENU_FOR[role].includes('/')) && <a href="/?f=urgent" className="topbar-bell" aria-label={counts.urgent > 0 ? `${fa(counts.urgent)} کار فوری` : 'کارهای فوری'}>
           <Icon name="bell" size={22} />{counts.urgent > 0 && <span className="count">{fa(counts.urgent)}</span>}
-        </a>
+        </a>}
       </header>
       {open && <div className="drawer-backdrop" onClick={() => { setOpen(false); moreRef.current?.focus(); }} aria-hidden="true" />}
       <nav className="bottombar" aria-label="میان‌بُرها">

@@ -1,5 +1,7 @@
 import { db } from '@/lib/db.js';
+import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/auth.js';
+import { HOME_FOR } from '@/lib/roles.js';
 import { waiting, faNum, dayLabel, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL } from '@/lib/format.js';
 import { PageHead, Empty, Avatar, fullName, CHANNEL_ICON } from './ui.js';
 import Icon from './Icon.js';
@@ -19,6 +21,7 @@ function todoFor(r) {
 
 export default async function QueuePage({ searchParams }) {
   const me = await requireStaff();
+  if ((HOME_FOR[me.role] || '/') !== '/') redirect(HOME_FOR[me.role]);      // doctors start on their calendar
   const { error, f } = await searchParams;
   const [{ rows: queue }, { rows: [counts] }] = await Promise.all([
     db.query('SELECT * FROM queue'),
@@ -74,7 +77,7 @@ export default async function QueuePage({ searchParams }) {
         <div className="stats">
           <a className="stat s-red" href="/?f=urgent"><b>{faNum(queue.filter(r => r.overdue).length)}</b><span><Icon name="alert" size={15} /> دیر شده</span></a>
           <a className="stat s-blue" href="/approvals"><b>{faNum(counts.proposed)}</b><span><Icon name="calendarCheck" size={15} /> منتظر تأیید شما</span></a>
-          <a className="stat s-orange" href="/callbacks"><b>{faNum(counts.callbacks)}</b><span><Icon name="phoneOut" size={15} /> تماس برگشتی باز</span></a>
+          <a className="stat s-orange" href="/calls"><b>{faNum(counts.callbacks)}</b><span><Icon name="phoneOut" size={15} /> تماس برگشتی باز</span></a>
         </div>
       )}
 

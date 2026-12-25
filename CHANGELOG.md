@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 (panel look, round 2: Mari's corrections)
+- **One «تماس‌ها» page** replaces the separate call-back page and call list: tab «باید بگیرید» (open call-backs with «تماس گرفتم» / «جواب نداد», count on the tab) and tab «تاریخچه‌ی تماس‌ها». One menu item with the call-back count; `/callbacks` redirects to `/calls`; the inbox stat card and the phone bottom bar point to it.
+- **Menu per role** (`panel/lib/roles.js`): مدیر sees everything; پذیرش sees the daily work (no دستیارها, no demo pages); جراح and فیزیوتراپ see only تقویم، پرونده‌ی بیماران، پیگیری بعد از عمل (all open, nothing folded), start on the calendar, and have no urgent bell. This is view only: pages are not blocked by URL, because everyone still shares one password; real access control comes with personal logins (roadmap phase 1).
+- **Login on a phone:** the name list shows names only, grouped by role, and the card is compact.
+
 ## 2026-12-24 (panel look: part 1 of the review Mari approved)
 - **Side menu in groups that fold.** «کارهای امروز» (صندوق ورودی، تماس برگشتی، تأیید نوبت‌ها) is always open. «بیماران و گفتگوها», «برنامه و گزارش» and «نمایش و دموها» fold; the group of the open page opens by itself; a folded group shows the sum of its red numbers so no alert hides. Each browser remembers which groups are open (`localStorage`, nothing in the database). On a computer «جمع کردن منو» turns the menu into a strip of icons (name on hover), remembered without a flash on reload.
 - **Less to read in the menu:** 16 rows before; now 6 at first glance (3 links + 3 folded groups). 15 links in all, no page removed. «فوری‌ها» and «کارهای من» became tabs on the inbox («همه», «فوری», «بدون مسئول» (new), «مال من», each with its count); old addresses still work. The four demo pages sit together under «نمایش و دموها».

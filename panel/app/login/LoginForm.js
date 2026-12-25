@@ -9,7 +9,9 @@ export default function LoginForm({ staff }) {
       <label>نام
         <select name="staff_id" required defaultValue="">
           <option value="" disabled>انتخاب کنید</option>
-          {staff.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+          {[...new Set(staff.map(s => s.group))].map(g => (
+            <optgroup key={g} label={g}>{staff.filter(s => s.group === g).map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</optgroup>
+          ))}
         </select>
       </label>
       <label>رمز پنل

@@ -40,7 +40,7 @@ export default async function RootLayout({ children }) {
                 <img className="brand-mark" src={BRAND.logo} alt="" width="44" height="44" />
                 <span className="label">{BRAND.name}<small>{BRAND.tagline}</small></span>
               </div>
-              <Nav counts={nums} />
+              <Nav counts={nums} role={me.role} />
               <div className="who nav-gap">
                 <RailToggle />
                 <SoundToggle />
@@ -51,7 +51,7 @@ export default async function RootLayout({ children }) {
               <span className="side-mark" aria-hidden="true" />
             </aside>
             <div className="content">
-              <MobileBars counts={nums} brand={BRAND} />
+              <MobileBars counts={nums} brand={BRAND} role={me.role} />
               <Live />
               <div className="page-row"><main id="main">{children}</main><Guide /></div>
               <span className="page-mark" aria-hidden="true" />

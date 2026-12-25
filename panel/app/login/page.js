@@ -14,7 +14,7 @@ export default async function LoginPage() {
     <div className="login-wrap"><div className="login card"><img className="logo-lg" src={BRAND.logo} alt="" width="64" height="64" />
       <h1>ورود به پنل</h1>
       <p className="sub">{BRAND.name} · {BRAND.tagline}</p>
-      <LoginForm staff={staff.map(s => ({ id: s.id, label: `${s.name} (${ROLE_LABEL[s.role]})` }))} />
+      <LoginForm staff={staff.map(s => ({ id: s.id, label: s.name, group: ROLE_LABEL[s.role] }))} />
     </div></div>
   );
 }
