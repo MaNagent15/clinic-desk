@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-24 (panel look part 1 done locally: folding menu, phone bars, logo decoration; committed, waiting for Mari's push, then deploy. SMS stage 1 live; Melipayamak gateway written, off)
+Last update: 2026-12-24 (panel look part 1 LIVE: folding menu, phone bars, logo decoration; pictures on the public site fixed. SMS stage 1 live; Melipayamak gateway written, off. Parts 2–5 of the review wait for Mari's OK)
 
 ## Deploy status (2026-12-19): live
 
@@ -14,7 +14,7 @@ Last update: 2026-12-24 (panel look part 1 done locally: folding menu, phone bar
 
 ## Panel review 2026-12-24 (Mari approved the plan; only part 1 built)
 Plan file: `C:\Users\Windows 10\.claude\plans\melodic-baking-moore-of-c6de699f-8355-4f84-aab0-0f1699e7f50e.md` (outside the repo; the summary is here).
-- **Part 1 (look) done and deployed 2026-12-24** (commit `03a1d63`; public: health with database OK, new styles served). At deploy we found that no `/images/...` file had ever loaded on the public site (Dockerfile did not copy `public/`); fixed in the Dockerfile, needs Mari's push and one more deploy, then check `/images/logo.png` returns 200.
+- **Part 1 (look) done and deployed 2026-12-24** (commit `03a1d63`; public: health with database OK, new styles served). At deploy we found that no `/images/...` file had ever loaded on the public site (Dockerfile did not copy `public/`); fixed in the Dockerfile (`b7fe464`), deployed the same day: all `/images/...` return 200; public screenshots at 390/768/1280 show no page wider than the screen.
 - **Part 2 (needs OK): "workspaces" in one app**: پذیرش، تماس هوشمند `/call` (with a full-screen «برج کنترل» for the reception screen)، دایرکت هوشمند `/dm`، بالینی، محتوا، مدیریت، «میز من». One login, one patient record; a patient drawer with one timeline (calls, DMs, SMS, appointments, surgery, follow-up) opens from any name. Roles decide which workspaces a person sees. Built together with personal logins and roles.
 - **Part 3: view on the MedCore AI document**: one app and one database per clinic now, ready for many clinics later (Row-Level Security past ~10 clinics); keep Next.js; own personal login (Keycloak only for big customers); tasks and hand-overs in the database, n8n only for timing and connections; fixed core columns plus a JSON form per specialty; S3/MinIO when files grow; set-up wizard after two real clinics; Instagram post statistics only after an API check; AI on handwriting only with doctor approval and the original kept.
 - **Risks to raise with the employer:** the seed has a doctor named «دکتر ا. مهرور» (`database/seed/01_setup.sql`, migration 002): a real doctor's name in a public demo needs written consent or a fictional name (decision open); the page has ~495k followers, so DM volume, Zernio and model costs and Instagram limits must be counted before connecting; Iranian rules on record keeping and server location need the clinic's lawyer; SMS with a link may be refused (Melipayamak error 14). Five questions for the employer are in the plan (staff numbers and who sees which patients, paper records, access to the real Instagram and phone line, who clinically approves the orthopaedic categories, server location).
