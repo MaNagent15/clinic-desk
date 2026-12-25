@@ -32,14 +32,23 @@ function Map() {
   const path = usePathname();
   const f = useSearchParams().get('f');
   const [open, setOpen] = useState(true);
-  useEffect(() => setOpen(window.innerWidth >= 1250), []);   // closed on phones and tablets: the page comes first
+  const [sheet, setSheet] = useState(false);               // phone: shown as a sheet from the menu button «راهنمای این صفحه»
+  useEffect(() => setOpen(window.innerWidth >= 1250), []);   // closed on tablets: the page comes first
+  useEffect(() => {
+    const show = () => { setSheet(true); setOpen(true); };
+    const onKey = e => { if (e.key === 'Escape') setSheet(false); };
+    window.addEventListener('clinic-guide', show); window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('clinic-guide', show); window.removeEventListener('keydown', onKey); };
+  }, []);
+  useEffect(() => setSheet(false), [path]);
   const key = '/' + (path.split('/')[1] || '');
   if (key === '/demo') return null;   // demo pages are shown to outsiders
   const [lit, tips] = PAGES[key] || PAGES['/'];
   const now = key === '/' && f === 'urgent' ? 'pri' : key === '/' && f === 'mine' ? 'take' : lit;
   return (
-    <aside className="guide">
-      <details open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <aside className={'guide' + (sheet ? ' sheet' : '')} aria-label="نقشه‌ی کار">
+      {sheet && <button type="button" className="sheet-close" onClick={() => setSheet(false)}>بستن راهنما</button>}
+      <details open={open || sheet} onToggle={e => setOpen(e.currentTarget.open)}>
         <summary>🗺️ نقشه‌ی کار</summary>
         <ol className="map">
           {STEPS.map(([id, ic, title, note, href]) => (

@@ -9,7 +9,8 @@ Next.js 16 app (plain JavaScript), Persian (RTL) first, Jalali dates in Tehran t
 - `/requests/<id>`: summary, red flags, flags, patient message and conversation, suggested reply; take, set status, call-back; change priority only with a reason (kept in `original_priority`, `priority_changed_*`); A4 slot proposals with "book and confirm"; confirm or cancel the patient's appointments.
 - `/calendar?day=YYYY-MM-DD`: one day per provider, free / proposed / confirmed slots, urgent slots marked; confirm or cancel. Friday skipped.
 - `/agents`: agents on/off (`agent_settings`) and A4 auto-confirm for P4. Only `admin` can change them. The A1 and A4 switches work (the tools API refuses their tools when off); the others show "not connected" until their agent is built.
-- Every page: alert banner and optional beep for a new P1/P2 (button at the bottom), count in the tab title, queue refreshes every 20 seconds (`app/Live.js`, `GET /api/alerts`). Cancelling an appointment asks for a reason. Taking a request that a colleague has asks first. Login: 5 wrong passwords per 15 minutes per address.
+- **Layout (2026-12-24):** side menu in groups that fold («کارهای امروز» always open; the group of the current page opens by itself; a folded group shows the sum of its badges; state kept per browser in `localStorage`, nothing in the database). On a computer «جمع کردن منو» folds it to a strip of icons. On a phone (≤ 820 px): short top bar (logo, name, bell with the urgent count), bottom bar with صندوق, دایرکت, تقویم, تماس برگشتی and «بیشتر», which opens the menu as a drawer (Escape or a tap outside closes it). The work map becomes «راهنمای این صفحه» in the drawer. «فوری» and «مال من» are tabs on the inbox (old addresses `/?f=urgent`, `/?f=mine` still work; new `/?f=nobody`).
+- Every page: alert banner and optional beep for a new P1/P2 (sound switch in the menu), count in the tab title, queue refreshes every 20 seconds (`app/Live.js`, `GET /api/alerts`). Cancelling an appointment asks for a reason. Taking a request that a colleague has asks first. Login: 5 wrong passwords per 15 minutes per address.
 - `/login`: one shared password (`PANEL_PASSWORD`) and the staff member picks their name. Every action is logged in `staff_actions` under that name.
 
 ## API
@@ -24,6 +25,9 @@ Next.js 16 app (plain JavaScript), Persian (RTL) first, Jalali dates in Tehran t
 | `lib/auth.js` | Session cookie (HMAC-signed staff id) |
 | `lib/actions.js` | Server actions for all forms |
 | `lib/format.js` | Jalali dates, Persian labels |
+| `lib/brand.js` | Clinic name, tagline and logo in one place (the next client changes only this) |
+| `app/Nav.js` | Menu groups, phone top and bottom bars, drawer |
+| `app/Icon.js` | Line icons (drawn after Lucide, ISC licence); `PageHead icon="<name>"` uses them |
 
 ## Run locally
 ```

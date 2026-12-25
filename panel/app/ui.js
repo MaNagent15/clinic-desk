@@ -1,15 +1,24 @@
 // Small shared pieces so every page looks the same.
+import Icon, { hasIcon } from './Icon.js';
+// icon: a name from Icon.js ("bot", "mail", …) or any element.
 export function PageHead({ icon, title, sub, tone = 'green' }) {
   return (
     <div className={'page-head tone-' + tone}>
-      <span className="page-ic" aria-hidden="true">{icon}</span>
+      <span className="page-ic" aria-hidden="true">{typeof icon === 'string' && hasIcon(icon) ? <Icon name={icon} size={24} /> : icon}</span>
       <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
     </div>
   );
 }
 
-export function Empty({ image, children }) {
-  return <div className="empty">{image && <img src={`/images/${image}.png`} alt="" />}{children}</div>;
+// Empty list: say why, and offer the next useful step (action = { href, label }).
+export function Empty({ image, children, action }) {
+  return (
+    <div className="empty">
+      {image && <img src={`/images/${image}.png`} alt="" />}
+      <div>{children}</div>
+      {action && <a className="btn" href={action.href}>{action.label}</a>}
+    </div>
+  );
 }
 
 export const avatarOf = name => ([...(name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) + 1;

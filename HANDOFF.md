@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file live; SMS module stage 1 live: pushed, deployed, migration 007 run on Coolify)
+Last update: 2026-12-24 (panel look part 1 done locally: folding menu, phone bars, logo decoration; committed, waiting for Mari's push, then deploy. SMS stage 1 live; Melipayamak gateway written, off)
 
 ## Deploy status (2026-12-19): live
 
@@ -11,6 +11,17 @@ Last update: 2026-12-20 (panel live on https://clinic.mangorope.ir; patient file
 - To redeploy after a push: call the deploy endpoint (pushes do not deploy by themselves).
 - Next: clinic profile pack for the next client (A.1b), then the live demo in the clinic section of the site (`D:\work\Portfolio`, outside this folder: needs Mari's OK), then the nightly refresh (needs her OK).
 - Mari asked (2026-12-19) for the product to become a ready default for the next client: one app + one database per client (no multi-tenant); a clinic profile pack `clinics/<name>/` (name, address, hours, staff, procedures, answers, replies) applied by one script; demo «سرو» becomes the first pack.
+
+## Panel review 2026-12-24 (Mari approved the plan; only part 1 built)
+Plan file: `C:\Users\Windows 10\.claude\plans\melodic-baking-moore-of-c6de699f-8355-4f84-aab0-0f1699e7f50e.md` (outside the repo; the summary is here).
+- **Part 1 (look) done**, see CHANGELOG 2026-12-24. Deploy after Mari pushes; then check the public pages and show her the before/after screenshots.
+- **Part 2 (needs OK): "workspaces" in one app**: پذیرش، تماس هوشمند `/call` (with a full-screen «برج کنترل» for the reception screen)، دایرکت هوشمند `/dm`، بالینی، محتوا، مدیریت، «میز من». One login, one patient record; a patient drawer with one timeline (calls, DMs, SMS, appointments, surgery, follow-up) opens from any name. Roles decide which workspaces a person sees. Built together with personal logins and roles.
+- **Part 3: view on the MedCore AI document**: one app and one database per clinic now, ready for many clinics later (Row-Level Security past ~10 clinics); keep Next.js; own personal login (Keycloak only for big customers); tasks and hand-overs in the database, n8n only for timing and connections; fixed core columns plus a JSON form per specialty; S3/MinIO when files grow; set-up wizard after two real clinics; Instagram post statistics only after an API check; AI on handwriting only with doctor approval and the original kept.
+- **Risks to raise with the employer:** the seed has a doctor named «دکتر ا. مهرور» (`database/seed/01_setup.sql`, migration 002): a real doctor's name in a public demo needs written consent or a fictional name (decision open); the page has ~495k followers, so DM volume, Zernio and model costs and Instagram limits must be counted before connecting; Iranian rules on record keeping and server location need the clinic's lawyer; SMS with a link may be refused (Melipayamak error 14). Five questions for the employer are in the plan (staff numbers and who sees which patients, paper records, access to the real Instagram and phone line, who clinically approves the orthopaedic categories, server location).
+- **Part 4 (ideas, each needs OK):** «صفر بدون پیگیری» (every item has an owner and a deadline; the count of untracked items is on every dashboard), one patient timeline, «از ریلز تا بیمار» (which post led to a DM, a booking and a visit), doctor's morning report, the control tower, "what the AI said vs what the person did" log, waiting-list auto-fill, a sales simulator, a second specialty pack, a configuration assistant.
+- **Roadmap:** 0 = SMS stages 2 and 3; 1 = personal login, roles, workspaces; 2 = tasks and hand-overs, notifications, patient drawer, categories; 3 = call and DM workspaces, dashboards; 4 = full medical record and AI on documents; 5 = content workspace and real phone; 6 = clinic and specialty packs, then sales.
+- Offered, not done: install and run the ui-ux-pro-max skill once for "RTL clinic admin dashboard" and save the result in `docs/design/` (needs Mari's OK to run outside code).
+- Seen while testing, not fixed (small, outside part 1): the calendar day line uses a Latin comma («۱۴۰۵ دی ۴, جمعه»).
 
 ## SMS module (appointment text messages): 3 stages, Mari approved the plan 2026-12-20
 Mari's checklist (a pasted spec) is judged feasible with changes: text goes after staff confirmation (not right after an agent proposal); patient confirm/cancel is a button press; n8n only triggers, the database stops duplicates; no multi-tenant now (one app and one database per client).

@@ -13,7 +13,7 @@ export default async function CallsPage() {
     FROM calls c LEFT JOIN patients p ON p.id = c.patient_id ORDER BY c.started_at DESC NULLS LAST LIMIT 100`);
   return (
     <>
-      <PageHead icon="☎️" tone="teal" title="تماس‌های تلفنی" sub="هر تماس با نتیجه و خلاصه‌اش. خط تلفن واقعی هنوز وصل نیست؛ این‌ها داده‌ی نمونه‌اند." />
+      <PageHead icon="phone" tone="teal" title="تماس‌های تلفنی" sub="هر تماس با نتیجه و خلاصه‌اش. خط تلفن واقعی هنوز وصل نیست؛ این‌ها داده‌ی نمونه‌اند." />
       {rows.length === 0 && <Empty image="empty-phone">تماسی ثبت نشده.</Empty>}
       {rows.map(c => {
         const [label, cls] = OUTCOME[c.outcome] || ['بدون نتیجه', 'P4'];

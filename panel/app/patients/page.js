@@ -17,7 +17,7 @@ export default async function PatientsPage({ searchParams }) {
     ORDER BY p.last_name NULLS LAST, p.first_name LIMIT 200`, [q]);
   return (
     <>
-      <PageHead icon="👥" tone="purple" title="پرونده‌ی بیماران" sub="جستجو با نام، تلفن یا نام کاربری." />
+      <PageHead icon="users" tone="purple" title="پرونده‌ی بیماران" sub="جستجو با نام، تلفن یا نام کاربری." />
       <form className="search"><input name="q" defaultValue={q} placeholder="مثلاً: احمدی یا ۹۸۹۱۲+" /><button className="primary" type="submit">جستجو</button></form>
       {rows.length === 0 && <Empty>بیماری پیدا نشد.</Empty>}
       <div className="people">

@@ -12,7 +12,7 @@ export default async function CallbacksPage() {
     FROM callbacks c LEFT JOIN patients p ON p.id = c.patient_id WHERE c.status = 'open' ORDER BY c.due_at`);
   return (
     <>
-      <PageHead icon="📲" tone="orange" title="تماس‌هایی که باید بگیرید" sub="به ترتیب موعد. اگر جواب نداد، دوباره در لیست می‌آید؛ بعد از ۳ بار، درخواست با نشان «بی‌پاسخ» باز می‌ماند." />
+      <PageHead icon="phoneOut" tone="orange" title="تماس‌هایی که باید بگیرید" sub="به ترتیب موعد. اگر جواب نداد، دوباره در لیست می‌آید؛ بعد از ۳ بار، درخواست با نشان «بی‌پاسخ» باز می‌ماند." />
       {rows.length === 0 && <Empty image="empty-phone">تماس برگشتی باز نیست.</Empty>}
       {rows.map(c => (
         <div key={c.id} className={'cb' + (new Date(c.due_at) < new Date() ? ' overdue' : '')}>

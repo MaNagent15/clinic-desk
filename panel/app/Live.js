@@ -24,7 +24,6 @@ export default function Live() {
   const router = useRouter();
   const path = usePathname();
   const [banner, setBanner] = useState(null);
-  const [sound, setSound] = useState(false);
   const soundRef = useRef(false);
   const seen = useRef(undefined);        // id of the newest P1/P2 we already know about
   const pathRef = useRef(path);
@@ -32,7 +31,11 @@ export default function Live() {
 
   useEffect(() => {
     const on = localStorage.getItem('clinic_sound') === '1';
-    setSound(on); soundRef.current = on;
+    soundRef.current = on;
+    // The switch is in the side menu (SoundToggle.js); beep once when it is turned on, which also lets the browser allow sound.
+    const onChange = e => { soundRef.current = e.detail; if (e.detail) beep(); };
+    window.addEventListener('clinic-sound', onChange);
+    return () => window.removeEventListener('clinic-sound', onChange);
   }, []);
 
   useEffect(() => {
@@ -59,13 +62,6 @@ export default function Live() {
     return () => { stop = true; clearInterval(timer); };
   }, [router]);
 
-  function toggleSound() {
-    const next = !sound;
-    setSound(next); soundRef.current = next;
-    localStorage.setItem('clinic_sound', next ? '1' : '0');
-    if (next) beep();                     // also lets the browser allow sound
-  }
-
   return (
     <>
       {banner && (
@@ -75,9 +71,6 @@ export default function Live() {
           <button type="button" onClick={() => setBanner(null)}>بستن</button>
         </div>
       )}
-      <button type="button" className="sound-toggle" onClick={toggleSound} title="صدای هشدار P1/P2">
-        {sound ? '🔔 صدا روشن' : '🔕 صدا خاموش'}
-      </button>
     </>
   );
 }

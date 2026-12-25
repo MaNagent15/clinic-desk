@@ -38,7 +38,7 @@ export default async function CalendarPage({ searchParams }) {
 
   return (
     <>
-      <PageHead icon="📅" tone="blue" title="تقویم نوبت‌ها" />
+      <PageHead icon="calendar" tone="blue" title="تقویم نوبت‌ها" />
       <p className="sub">{dateLong(day + 'T12:00:00Z')}{pending.n > 0 && <> · <b>{faNum(pending.n)}</b> نوبت پیشنهادی منتظر تأیید</>}</p>
       <div className="days">
         <a className="btn" href={`/calendar?day=${shiftDay(day, 1)}`}>روز بعد ←</a>

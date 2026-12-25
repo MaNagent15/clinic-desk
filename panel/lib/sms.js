@@ -3,12 +3,13 @@
 // The gateway is chosen by SMS_GATEWAY (default 'demo'). Add a real one in sms-gateways/ and list it in GATEWAYS.
 import { randomBytes } from 'node:crypto';
 import { dateLong, time } from './format.js';
+import { BRAND } from './brand.js';
 import { demoGateway, failingGateway } from './sms-gateways/demo.js';
 import { melipayamakGateway } from './sms-gateways/melipayamak.js';
 
 const GATEWAYS = { demo: demoGateway, 'demo-fail': failingGateway, melipayamak: melipayamakGateway };
 export const MAX_ATTEMPTS = 5;
-const CLINIC = 'کلینیک ارتوپدی سرو';
+const CLINIC = BRAND.name;
 
 export function gatewayFor(name = process.env.SMS_GATEWAY || 'demo') {
   const g = GATEWAYS[name];

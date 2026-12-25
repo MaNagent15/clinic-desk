@@ -1,7 +1,8 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
-import { waiting, faNum, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL } from '@/lib/format.js';
+import { waiting, faNum, dayLabel, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL } from '@/lib/format.js';
 import { PageHead, Empty, Avatar, fullName, CHANNEL_ICON } from './ui.js';
+import Icon from './Icon.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,9 @@ export default async function QueuePage({ searchParams }) {
   ]);
 
   const needsNow = r => r.priority === 'P1' || r.priority === 'P2' || r.overdue;
-  const list = f === 'urgent' ? queue.filter(needsNow) : f === 'mine' ? queue.filter(r => r.assigned_to_name === me.name) : queue;
+  const mine = r => r.assigned_to_name === me.name;
+  const nobody = r => !r.assigned_to_name;
+  const list = f === 'urgent' ? queue.filter(needsNow) : f === 'mine' ? queue.filter(mine) : f === 'nobody' ? queue.filter(nobody) : queue;
   const urgent = list.filter(needsNow);
   const rest = list.filter(r => !needsNow(r));
 
@@ -58,21 +61,24 @@ export default async function QueuePage({ searchParams }) {
 
   return (
     <>
-      {f === 'urgent' ? <PageHead icon="🚨" tone="red" title="فوری‌ها" sub="اورژانس، همان روز و هر چیزی که دیر شده." />
-        : f === 'mine' ? <PageHead icon="🙋" tone="teal" title="کارهای من" sub="درخواست‌هایی که شما برداشته‌اید." />
-        : <PageHead icon="📥" title={`سلام ${me.name}`} sub="همه‌ی پیام‌ها و تماس‌های بیماران، از هر کانال. روی هر مورد بزنید." />}
+      <PageHead icon="inbox" title="صندوق ورودی" sub={<>سلام، {me.name} · {dayLabel(new Date())}</>} />
+      {/* «فوری‌ها» and «کارهای من» used to be menu items; now they are tabs here (the old addresses still work). */}
+      <div className="tabs" role="tablist" aria-label="کدام درخواست‌ها">
+        {[[undefined, '/', 'همه', queue.length], ['urgent', '/?f=urgent', 'فوری', queue.filter(needsNow).length], ['nobody', '/?f=nobody', 'بدون مسئول', queue.filter(nobody).length], ['mine', '/?f=mine', 'مال من', queue.filter(mine).length]].map(([k, href, label, n]) => (
+          <a key={label} role="tab" aria-selected={f === k} className={'btn tab' + (f === k ? ' on' : '') + (k === 'urgent' && n > 0 ? ' hot' : '')} href={href}>{label} <span className="n">{faNum(n)}</span></a>
+        ))}
+      </div>
       {error === 'admin_only' && <div className="alert">این کار فقط برای مدیر است.</div>}
 
       {!f && (
         <div className="stats">
-          <a className="stat s-red" href="/?f=urgent"><b>{faNum(queue.filter(needsNow).length)}</b><span>🚨 فوری</span></a>
-          <a className="stat s-green" href="/"><b>{faNum(queue.length)}</b><span>📥 درخواست باز</span></a>
-          <a className="stat s-blue" href="/approvals"><b>{faNum(counts.proposed)}</b><span>✅ منتظر تأیید شما</span></a>
-          <a className="stat s-orange" href="/callbacks"><b>{faNum(counts.callbacks)}</b><span>📲 تماس برگشتی</span></a>
+          <a className="stat s-red" href="/?f=urgent"><b>{faNum(queue.filter(r => r.overdue).length)}</b><span><Icon name="alert" size={15} /> دیر شده</span></a>
+          <a className="stat s-blue" href="/approvals"><b>{faNum(counts.proposed)}</b><span><Icon name="calendarCheck" size={15} /> منتظر تأیید شما</span></a>
+          <a className="stat s-orange" href="/callbacks"><b>{faNum(counts.callbacks)}</b><span><Icon name="phoneOut" size={15} /> تماس برگشتی باز</span></a>
         </div>
       )}
 
-      {list.length === 0 && <Empty image="empty-inbox">کاری در این بخش نیست.</Empty>}
+      {list.length === 0 && <Empty image="empty-inbox" action={f ? { href: '/', label: 'دیدن همه‌ی درخواست‌ها' } : { href: '/calendar', label: 'دیدن تقویم امروز' }}>کاری در این بخش نیست.</Empty>}
       {urgent.length > 0 && <div className="group-title hot">الان باید رسیدگی شود <span className="n">{faNum(urgent.length)}</span></div>}
       {urgent.map(r => <Item key={r.id} r={r} />)}
       {rest.length > 0 && <div className="group-title">بقیه‌ی درخواست‌ها <span className="n">{faNum(rest.length)}</span></div>}

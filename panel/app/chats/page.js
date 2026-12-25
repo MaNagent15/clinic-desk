@@ -39,7 +39,7 @@ export default async function ChatsPage({ searchParams }) {
     : { rows: [] };
   return (
     <>
-      <PageHead icon="💬" tone="pink" title="دایرکت اینستاگرام" sub="پیام‌های دایرکت بیماران و جواب‌های دستیار. اگر گفتگو را بردارید، دستیار در آن ساکت می‌شود و خودتان از همین‌جا جواب می‌دهید." />
+      <PageHead icon="message" tone="pink" title="دایرکت اینستاگرام" sub="پیام‌های دایرکت بیماران و جواب‌های دستیار. اگر گفتگو را بردارید، دستیار در آن ساکت می‌شود و خودتان از همین‌جا جواب می‌دهید." />
       {list.length === 0 ? <Empty image="empty-inbox">هنوز گفتگوی اینستاگرامی نیست. <a href="/demo/instagram">نمونه‌ی دایرکت را امتحان کنید.</a></Empty> : (
         <div className="chat">
           <div className="chat-list">

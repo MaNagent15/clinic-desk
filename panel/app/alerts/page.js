@@ -13,7 +13,7 @@ export default async function AlertsPage() {
     WHERE r.priority IN ('P1','P2') ORDER BY r.created_at DESC LIMIT 20`);
   return (
     <>
-      <PageHead icon="🔔" tone="red" title="هشدار به همکاران" sub="متنی که برای موارد فوری به تلگرام همکاران می‌رود. ارسال واقعی هنوز وصل نیست؛ این پیش‌نمایش است." />
+      <PageHead icon="bell" tone="red" title="هشدار به همکاران" sub="متنی که برای موارد فوری به تلگرام همکاران می‌رود. ارسال واقعی هنوز وصل نیست؛ این پیش‌نمایش است." />
       <p className="small"><a href="/demo/alerts">نمونه‌ی قابل نمایش برای دیگران ←</a></p>
       {rows.length === 0 && <Empty image="empty-inbox">مورد فوری نداریم.</Empty>}
       <div className="tg">

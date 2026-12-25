@@ -4,6 +4,7 @@ const TZ = 'Asia/Tehran';
 const fmt = opts => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: TZ, ...opts });
 export const dateTime = d => d ? fmt({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(d)) : '—';
 export const dateLong = d => fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d));
+export const dayLabel = d => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d));
 export const time = d => fmt({ hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(d));
 export const faNum = n => new Intl.NumberFormat('fa-IR').format(n);
 

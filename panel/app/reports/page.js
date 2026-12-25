@@ -40,7 +40,7 @@ export default async function ReportsPage() {
   const prColor = k => ({ P1: 'var(--p1)', P2: '#e07a1f', P3: 'var(--p3)', P4: '#8a94a6' }[k]);
   return (
     <>
-      <PageHead icon="📊" tone="purple" title="گزارش ۳۰ روز اخیر" sub="از داده‌ی همین پنل (داده‌ی خیالی)." />
+      <PageHead icon="chart" tone="purple" title="گزارش ۳۰ روز اخیر" sub="از داده‌ی همین پنل (داده‌ی خیالی)." />
       <div className="stats">
         <div className="stat s-green"><b>{faNum(t.total)}</b><span>همه‌ی درخواست‌ها</span></div>
         <div className="stat s-blue"><b>{faNum(t.done)}</b><span>بسته‌شده</span></div>

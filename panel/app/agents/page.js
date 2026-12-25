@@ -24,7 +24,7 @@ export default async function AgentsPage() {
   const a4 = rows.find(r => r.agent === 'a4');
   return (
     <>
-      <PageHead icon="🤖" title="دستیارها" />
+      <PageHead icon="bot" title="دستیارها" />
       <p className="sub">«فعال» یعنی دستیار الان کار می‌کند. کلید «روشن/خاموش» فقط برای دستیار تلفن و نوبت‌دهی است؛ خاموش یعنی پیام‌ها ثبت می‌شوند و همکاران در صف می‌بینند ولی دستیار کاری نمی‌کند.{!canEdit && ' تغییر کلیدها فقط برای مدیر است.'}</p>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table>

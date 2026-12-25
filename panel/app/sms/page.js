@@ -29,7 +29,7 @@ export default async function SmsPage({ searchParams }) {
   await db.query(`UPDATE sms_log SET seen_at = now() WHERE seen_at IS NULL AND ($1::uuid IS NULL OR appointment_id = $1)`, [one]);
   return (
     <>
-      <PageHead icon="✉️" tone="teal" title="پیامک‌ها" sub={one ? 'سوابق پیامک و تغییر وضعیت این نوبت' : 'آخرین پیامک‌های ارسالی. در نسخه‌ی نمایشی پیامک واقعی فرستاده نمی‌شود و فقط اینجا ثبت می‌شود.'} />
+      <PageHead icon="mail" tone="teal" title="پیامک‌ها" sub={one ? 'سوابق پیامک و تغییر وضعیت این نوبت' : 'آخرین پیامک‌های ارسالی. در نسخه‌ی نمایشی پیامک واقعی فرستاده نمی‌شود و فقط اینجا ثبت می‌شود.'} />
       {one && <p><a className="btn" href="/sms">← همه‌ی پیامک‌ها</a></p>}
       {one && history.length > 0 && (
         <div className="card">

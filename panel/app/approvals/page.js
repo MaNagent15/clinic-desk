@@ -15,7 +15,7 @@ export default async function ApprovalsPage({ searchParams }) {
     WHERE a.status = 'proposed' AND sl.starts_at > now() ORDER BY sl.starts_at`);
   return (
     <>
-      <PageHead icon="✅" tone="blue" title="نوبت‌های منتظر تأیید" sub="دستیار پیشنهاد می‌دهد، انسان تصمیم می‌گیرد. تا تأیید نکنید، نوبت قطعی نیست." />
+      <PageHead icon="calendarCheck" tone="blue" title="نوبت‌های منتظر تأیید" sub="دستیار پیشنهاد می‌دهد، انسان تصمیم می‌گیرد. تا تأیید نکنید، نوبت قطعی نیست." />
       {error === 'cancel_reason' && <div className="alert">برای لغو نوبت، دلیل را بنویسید.</div>}
       {rows.length === 0 && <Empty image="empty-calendar">نوبتی منتظر تأیید نیست.</Empty>}
       {rows.map(a => (

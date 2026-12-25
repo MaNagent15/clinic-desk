@@ -34,7 +34,7 @@ export default async function PatientPage({ params }) {
   return (
     <>
       <p className="small"><a href="/patients">← بیماران</a></p>
-      <PageHead icon="👤" tone="purple" title={fullName(p)} sub={`تلفن: ${p.phone || '—'} · تولد: ${day(p.date_of_birth)} · اینستاگرام: ${p.instagram_username ? igName(p.instagram_username) : '—'}`} />
+      <PageHead icon="user" tone="purple" title={fullName(p)} sub={`تلفن: ${p.phone || '—'} · تولد: ${day(p.date_of_birth)} · اینستاگرام: ${p.instagram_username ? igName(p.instagram_username) : '—'}`} />
       <div className="grid">
         <div className="card">
           <h2>درخواست‌ها و پیام‌ها</h2>

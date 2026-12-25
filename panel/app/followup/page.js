@@ -18,7 +18,7 @@ export default async function FollowupPage() {
     ORDER BY array_position(ARRAY['urgent','needs_attention','on_track','completed'], pc.status), pc.surgery_date DESC`);
   return (
     <>
-      <PageHead icon="🩹" tone="orange" title="پیگیری بعد از عمل" sub="بیمارانی که عمل کرده‌اند، به ترتیب نیاز. دایره‌ی پررنگ یعنی آن روز از عمل گذشته است." />
+      <PageHead icon="activity" tone="orange" title="پیگیری بعد از عمل" sub="بیمارانی که عمل کرده‌اند، به ترتیب نیاز. دایره‌ی پررنگ یعنی آن روز از عمل گذشته است." />
       {rows.length === 0 && <Empty>بیمار تحت پیگیری نداریم.</Empty>}
       {rows.map(c => {
         const [label, cls] = STATE[c.status];
