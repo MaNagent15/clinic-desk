@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-24 (reminder timer on n8n)
+- Workflow `mango · clinic · reminders` created on n8n (id `2y36okTjWbg9E1fO`, **inactive**): every 10 minutes `POST https://clinic.mangorope.ir/api/reminders`. Not switched on because (1) the endpoint may not be deployed yet and (2) its credential must be made by Mari in n8n: type Header Auth, name `clinic · reminders secret`, header name `x-tools-secret`, value = `PHONE_TOOLS_SECRET` from `.env` (never in chat or git). The reminder switch on the Agents page is still off.
+
 ## 2026-12-24 (menu sizes and new logo, round 3)
 - Menu text and icons larger (computer: 15 px; phone drawer: 16 px with 48 px rows; bottom bar labels 13 px, icons 24 px). Menu item «تماس‌ها» (short).
 - **New logo from Mari** (the bone looked like a dog bone): a cypress («سرو», the clinic's name) built from four spine segments, one green `#2f6f5e`, transparent. Trimmed and saved as `panel/public/images/logo.png` (512 px square) and `logo-mark.png` (same shape, used as the faint decoration (menu and page corner; none on the login card, it covered the fields) through a CSS mask; the old `logo-mark.svg` is removed). The mark is tall and narrow, so the decorations are sized tall (menu 150×340, page 170×400) and the small logo tiles use `object-fit: contain`. The demo pages and the browser tab icon use the same file.
