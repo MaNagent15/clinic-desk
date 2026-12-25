@@ -44,7 +44,7 @@ export async function currentStaff() {
   const expected = sign(`${id}.${exp}`);
   if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   if (Number(exp) < Date.now()) return null;
-  const { rows } = await db.query('SELECT id, coalesce(name_fa, name) AS name, role FROM staff WHERE id = $1 AND active', [id]);
+  const { rows } = await db.query('SELECT s.id, coalesce(s.name_fa, s.name) AS name, s.role, r.label AS role_label FROM staff s JOIN roles r ON r.key = s.role WHERE s.id = $1 AND s.active', [id]);
   return rows[0] || null;
 }
 

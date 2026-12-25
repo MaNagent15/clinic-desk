@@ -16,6 +16,14 @@ export const PAGES = [
   ['/demo', 'نمونه‌ها و هشدار (نمایشی)'],
 ];
 export const PAGE_KEYS = PAGES.map(([k]) => k);
+// The same pages in sections, for the access table (a section can be ticked in one go).
+export const PAGE_SECTIONS = [
+  ['کارهای امروز', ['/', '/calls', '/approvals']],
+  ['بیماران و گفتگوها', ['/patients', '/chats', '/sms', '/followup']],
+  ['برنامه و گزارش', ['/calendar', '/reports']],
+  ['مدیریت', ['/agents', '/staff']],
+  ['نمایشی', ['/demo']],
+];
 export const ADMIN_ONLY = ['/staff'];                       // never given to other roles
 export const ROLES = ['admin', 'front_desk', 'surgeon', 'physio'];
 

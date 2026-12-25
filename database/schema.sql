@@ -7,11 +7,20 @@
 -- Clinic setup
 -- ---------------------------------------------------------------
 
+CREATE TABLE roles (
+  key text PRIMARY KEY,                       -- admin, front_desk, surgeon, physio, or r_xxxxxx for a role made in the panel
+  label text NOT NULL,                        -- shown in Persian
+  builtin boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO roles (key, label, builtin) VALUES
+  ('admin', 'مدیر', true), ('front_desk', 'پذیرش', true), ('surgeon', 'جراح', true), ('physio', 'فیزیوتراپ', true);
+
 CREATE TABLE staff (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,                   -- English; the phone tools and the scheduler look staff up by it
   name_fa text,                         -- shown in the Persian panel
-  role text NOT NULL CHECK (role IN ('surgeon','physio','front_desk','admin')),
+  role text NOT NULL REFERENCES roles(key),
   areas text[] NOT NULL DEFAULT '{}',   -- e.g. {knee,hip}; used to match providers
   telegram_chat_id text,
   active boolean NOT NULL DEFAULT true,
@@ -19,7 +28,7 @@ CREATE TABLE staff (
 );
 
 CREATE TABLE role_access (
-  role text NOT NULL CHECK (role IN ('front_desk','surgeon','physio')),   -- admin always has every page
+  role text NOT NULL REFERENCES roles(key) ON DELETE CASCADE,            -- admin is never in this table (always every page)
   page text NOT NULL,                                                      -- page key, see panel/lib/roles.js
   allowed boolean NOT NULL DEFAULT false,
   PRIMARY KEY (role, page)

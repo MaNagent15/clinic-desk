@@ -2,7 +2,6 @@ import { Vazirmatn } from 'next/font/google';
 import './globals.css';
 import { currentStaff } from '@/lib/auth.js';
 import { logout } from '@/lib/actions.js';
-import { ROLE_LABEL } from '@/lib/format.js';
 import Live from './Live.js';
 import Nav, { MobileBars, RailToggle } from './Nav.js';
 import SoundToggle, { GuideButton } from './SoundToggle.js';
@@ -47,7 +46,7 @@ export default async function RootLayout({ children }) {
                 <RailToggle />
                 <SoundToggle />
                 <GuideButton />
-                <div className="me"><b>{me.name}</b><span>{ROLE_LABEL[me.role]}</span></div>
+                <div className="me"><b>{me.name}</b><span>{me.role_label}</span></div>
                 <form action={logout}><button type="submit" className="side-btn logout"><Icon name="logout" size={18} /><span className="label">خروج</span></button></form>
               </div>
             </aside>

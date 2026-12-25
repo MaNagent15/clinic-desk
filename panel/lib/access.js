@@ -10,6 +10,12 @@ export async function allowedFor(role) {
   return PAGE_KEYS.filter(k => !ADMIN_ONLY.includes(k) && (set.has(k) ? set.get(k) : (DEFAULT_ACCESS[role] || []).includes(k)));
 }
 
+export async function listRoles() {
+  const { rows } = await db.query(`SELECT r.key, r.label, r.builtin, (SELECT count(*)::int FROM staff s WHERE s.role = r.key AND s.active) AS people
+    FROM roles r ORDER BY array_position(ARRAY['admin','front_desk','surgeon','physio'], r.key), r.created_at`);
+  return rows;
+}
+
 export async function mayOpen(role, path) {
   const key = pageKey(path);
   if (!key) return { ok: true, allow: null };

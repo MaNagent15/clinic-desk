@@ -1,5 +1,6 @@
 'use server';
 // Server actions for the panel forms. Each one checks the session and logs to staff_actions.
+import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
@@ -7,7 +8,7 @@ import { db } from './db.js';
 import { passwordMatches, startSession, endSession, requireStaff, requireAdmin } from './auth.js';
 import { bookSlot, confirmAppointment, cancelAppointment, closeAppointment, createCallback, reschedule, callbackNoAnswer } from './scheduler.js';
 import { retrySms } from './sms.js';
-import { PAGES, PAGE_KEYS, ADMIN_ONLY } from './roles.js';
+import { PAGES, ADMIN_ONLY } from './roles.js';
 
 const log = (staffId, action, table, id, note = null) => db.query(
   'INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, $2, $3, $4, $5)',
@@ -174,13 +175,13 @@ export async function setReminders(formData) {
 }
 
 // ---- Staff names and roles (admin only) ----
-const ROLES = ['admin', 'front_desk', 'surgeon', 'physio'];
+const roleExists = async key => (await db.query('SELECT 1 FROM roles WHERE key = $1', [key])).rowCount > 0;
 
 export async function addStaff(formData) {
   const me = await requireAdmin();
   const name = String(formData.get('name') || '').trim().slice(0, 60);
   const role = String(formData.get('role') || '');
-  if (!name || !ROLES.includes(role)) redirect('/staff?msg=bad');
+  if (!name || !(await roleExists(role))) redirect('/staff?msg=bad');
   const { rows } = await db.query(
     `INSERT INTO staff (name, name_fa, role, login_pick) VALUES ($1, $1, $2, $3) RETURNING id`, [name, role, formData.get('login_pick') === 'on']);
   await log(me.id, 'staff_add', 'staff', rows[0].id, role);
@@ -221,7 +222,7 @@ export async function removeStaff(staffId) {
 export async function setStaffRole(staffId, formData) {
   const me = await requireAdmin();
   const role = String(formData.get('role') || '');
-  if (!ROLES.includes(role)) redirect('/staff?msg=bad');
+  if (!(await roleExists(role))) redirect('/staff?msg=bad');
   const { rows: [t] } = await db.query('SELECT role FROM staff WHERE id = $1 AND active', [staffId]);
   if (!t) redirect('/staff');
   if (t.role === 'admin' && role !== 'admin') {
@@ -235,11 +236,39 @@ export async function setStaffRole(staffId, formData) {
   redirect('/staff?msg=saved');
 }
 
+// Roles made in the panel (the four built-in ones stay). A new role starts with no pages; tick them in the access table.
+export async function addRole(formData) {
+  const me = await requireAdmin();
+  const label = String(formData.get('label') || '').trim().slice(0, 40);
+  if (!label) redirect('/staff?msg=bad');
+  const { rows: dup } = await db.query('SELECT 1 FROM roles WHERE label = $1', [label]);
+  if (dup[0]) redirect('/staff?msg=role_exists');
+  const key = 'r_' + randomBytes(4).toString('hex');
+  await db.query('INSERT INTO roles (key, label) VALUES ($1, $2)', [key, label]);
+  await log(me.id, 'role_add', 'roles', null, label);
+  revalidatePath('/staff');
+  redirect('/staff?msg=role_added');
+}
+
+export async function removeRole(key) {
+  const me = await requireAdmin();
+  const { rows: [r] } = await db.query('SELECT builtin FROM roles WHERE key = $1', [key]);
+  if (!r) redirect('/staff');
+  if (r.builtin) redirect('/staff?msg=role_builtin');
+  const { rows: [u] } = await db.query('SELECT count(*)::int AS n FROM staff WHERE role = $1', [key]);
+  if (u.n > 0) redirect('/staff?msg=role_in_use');
+  await db.query('DELETE FROM roles WHERE key = $1', [key]);
+  await log(me.id, 'role_remove', 'roles', null, key);
+  revalidatePath('/staff');
+  redirect('/staff?msg=role_removed');
+}
+
 // The access table: one checkbox per role and page. Admin is not in the table (always everything).
 export async function saveAccess(formData) {
   const me = await requireAdmin();
   const rows = [];
-  for (const role of ['front_desk', 'surgeon', 'physio']) {
+  const { rows: roleRows } = await db.query(`SELECT key FROM roles WHERE key <> 'admin'`);
+  for (const { key: role } of roleRows) {
     for (const [page] of PAGES) rows.push([role, page, !ADMIN_ONLY.includes(page) && formData.get(`${role}|${page}`) === 'on']);
   }
   // one statement, not 33: the database is far away and each round trip costs time

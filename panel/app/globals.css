@@ -545,3 +545,16 @@ body:has(.login-wrap) { background: var(--bg); }
 .staff-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .staff-line .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (min-width: 821px) { .staff-card { grid-template-columns: 1fr auto auto; align-items: center; } }
+
+.role-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.role-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.access table { min-width: 100%; }
+.access th, .access td { text-align: center; }
+.access td:first-child, .access th:first-child { text-align: start; white-space: nowrap; }
+.access .sec-row th, .access .sec-row td { background: var(--accent-soft); font-weight: 700; }
+.access tbody + tbody .sec-row th { border-top: 2px solid var(--line); }
+
+.role-pick { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; display: grid; gap: 2px; }
+.role-pick legend { font-size: 14px; color: var(--muted); padding: 0 6px; }
+.role-pick .check { min-height: 40px; margin: 0; }
+.role-pick input { width: 20px; height: 20px; }
