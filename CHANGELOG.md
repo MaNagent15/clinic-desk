@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 (daily schedule, step 1)
+- **New page «برنامه‌ی امروز» (`/today?day=`)**, first item under «کارهای امروز». One table per day: time, patient, doctor, visit type, reminder SMS status, what the patient did on the private link (confirmed / not answered / cancelled), and visit status. Four counters on top. A warning and an amber row for confirmed visits whose time has passed and that nobody marked; front desk and admin get «آمد» / «نیامد» buttons (same close action as the calendar) and a call link for patients who did not answer. A doctor (جراح، فیزیوتراپ) sees only their own visits, with no buttons and no phone numbers. Other custom roles see all rows read-only. Menu badge = visits to close in the last 3 days. Page key `/today` added to the access table (defaults: پذیرش، جراح، فیزیوتراپ); doctors now land here instead of the calendar. No database change: the data already existed (`appointments`, `appointment_history`, `sms_log`).
+- Phone: rows become small cards. Checked as admin, front desk, surgeon and physio against the live data; 40 tests pass.
+- Next (separate OK): patients who do not answer become a call-back automatically; day summary in reports.
+
 ## 2026-12-25 (round 6: roles you can add, sections in the access table)
 - **Roles are a table** (`roles`, migration `011_roles.sql`, run on Coolify): the four built-in roles stay; «همکاران و نقش‌ها» has a «نقش‌ها» list with «افزودن نقش» (for example منشی, روابط عمومی) and «حذف نقش» (custom roles only, and only when nobody has them). A new role starts with no pages. Staff and access rows point to `roles` (the old fixed CHECK lists are gone).
 - **Access table by sections** (کارهای امروز، بیماران و گفتگوها، برنامه و گزارش، مدیریت، نمایشی): a checkbox per page and role, and a checkbox on each section row that ticks the whole section for that role (shows a dash when only some are ticked). Roles you add get their own column.

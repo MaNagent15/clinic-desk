@@ -558,3 +558,23 @@ body:has(.login-wrap) { background: var(--bg); }
 .role-pick legend { font-size: 14px; color: var(--muted); padding: 0 6px; }
 .role-pick .check { min-height: 40px; margin: 0; }
 .role-pick input { width: 20px; height: 20px; }
+
+/* Today's schedule */
+table.today td.acts { white-space: nowrap; }
+table.today tr.row-open td { background: #fff4e0; }
+table.today tr.row-off td { color: var(--muted); }
+.badge.ans-ok { background: var(--ok-bg); color: #14532d; }
+.badge.ans-bad { background: #fde8e8; color: #7f1d1d; }
+.badge.ans-wait { background: #fff4e0; color: #7a4a00; }
+.badge.ans-none { background: #f1f2f4; color: #374151; }
+@media (max-width: 820px) {
+  main table.today, main table.today tbody { display: block; overflow: visible; }
+  table.today thead { display: none; }
+  table.today tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  table.today td { display: block; padding: 0; border: 0; background: none !important; }
+  table.today td::before { content: attr(data-l); display: block; font-size: 11.5px; color: var(--muted); }
+  table.today td:nth-child(1), table.today td:nth-child(2) { grid-column: span 1; }
+  table.today td.acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+  table.today td.acts::before { display: none; }
+  table.today tr.row-open { border-color: #d97706; background: #fff4e0; }
+}

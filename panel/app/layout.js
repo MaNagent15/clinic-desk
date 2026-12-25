@@ -25,10 +25,11 @@ export default async function RootLayout({ children }) {
   const counts = me ? (await db.query(`SELECT
     (SELECT count(*) FROM queue WHERE priority IN ('P1','P2')) AS urgent,
     (SELECT count(*) FROM callbacks WHERE status = 'open') AS callbacks,
+    (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.status = 'confirmed' AND s.starts_at <= now() AND s.starts_at > now() - interval '3 days') AS toclose,
     (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.status = 'proposed' AND s.starts_at > now()) AS proposed,
     (SELECT count(*) FROM sms_log WHERE seen_at IS NULL) AS sms`)).rows[0] : null;
   const allow = me ? await allowedFor(me.role) : [];
-  const nums = counts && { urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed), sms: Number(counts.sms) };
+  const nums = counts && { urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed), toclose: Number(counts.toclose), sms: Number(counts.sms) };
   return (
     <html lang="fa" dir="rtl">
       <body className={font.className}>

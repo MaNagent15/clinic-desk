@@ -11,6 +11,7 @@ const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 // [href, icon, label, key of the count badge]
 export const GROUPS = [
   { key: 'today', title: 'کارهای امروز', fixed: true, items: [
+    ['/today', 'calendarCheck', 'برنامه‌ی امروز', 'toclose'],
     ['/', 'inbox', 'صندوق ورودی', 'urgent'],
     ['/calls', 'phone', 'تماس‌ها', 'callbacks'],
     ['/approvals', 'calendarCheck', 'تأیید نوبت‌ها', 'proposed'],

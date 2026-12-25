@@ -3,6 +3,7 @@
 // (table role_access); DEFAULT_ACCESS is only the starting point. Safe to import in browser code.
 export const PAGES = [
   ['/', 'صندوق ورودی'],
+  ['/today', 'برنامه‌ی امروز'],
   ['/calls', 'تماس‌ها و تماس برگشتی'],
   ['/approvals', 'تأیید نوبت‌ها'],
   ['/patients', 'پرونده‌ی بیماران'],
@@ -18,7 +19,7 @@ export const PAGES = [
 export const PAGE_KEYS = PAGES.map(([k]) => k);
 // The same pages in sections, for the access table (a section can be ticked in one go).
 export const PAGE_SECTIONS = [
-  ['کارهای امروز', ['/', '/calls', '/approvals']],
+  ['کارهای امروز', ['/today', '/', '/calls', '/approvals']],
   ['بیماران و گفتگوها', ['/patients', '/chats', '/sms', '/followup']],
   ['برنامه و گزارش', ['/calendar', '/reports']],
   ['مدیریت', ['/agents', '/staff']],
@@ -28,9 +29,9 @@ export const ADMIN_ONLY = ['/staff'];                       // never given to ot
 export const ROLES = ['admin', 'front_desk', 'surgeon', 'physio'];
 
 export const DEFAULT_ACCESS = {
-  front_desk: ['/', '/calls', '/approvals', '/patients', '/chats', '/sms', '/followup', '/calendar', '/reports'],
-  surgeon: ['/calendar', '/patients', '/followup'],
-  physio: ['/calendar', '/patients', '/followup'],
+  front_desk: ['/today', '/', '/calls', '/approvals', '/patients', '/chats', '/sms', '/followup', '/calendar', '/reports'],
+  surgeon: ['/today', '/calendar', '/patients', '/followup'],
+  physio: ['/today', '/calendar', '/patients', '/followup'],
 };
 
 // The access key of a path, or null for pages everyone may open (login, patient link, demo APIs, no-access page).
@@ -42,7 +43,7 @@ export function pageKey(path) {
 }
 
 // First page a person may open (where «/» sends them when they cannot see the inbox).
-const HOME_ORDER = ['/', '/calendar', '/calls', '/approvals', '/patients', '/followup', '/chats', '/sms', '/reports', '/agents'];
+const HOME_ORDER = ['/', '/today', '/calendar', '/calls', '/approvals', '/patients', '/followup', '/chats', '/sms', '/reports', '/agents'];
 export const firstAllowed = allow => HOME_ORDER.find(k => allow.includes(k)) || null;
 
 // Phone bottom bar: the first four of these that the role may open.

@@ -12,6 +12,11 @@ Last update: 2026-12-24 (panel look part 1 LIVE: folding menu, phone bars, logo 
 - Next: clinic profile pack for the next client (A.1b), then the live demo in the clinic section of the site (`D:\work\Portfolio`, outside this folder: needs Mari's OK), then the nightly refresh (needs her OK).
 - Mari asked (2026-12-19) for the product to become a ready default for the next client: one app + one database per client (no multi-tenant); a clinic profile pack `clinics/<name>/` (name, address, hours, staff, procedures, answers, replies) applied by one script; demo «سرو» becomes the first pack.
 
+## Daily schedule (Mari approved 2026-12-25)
+- Step 1 built: page `/today` (table of the day, patient answer from the private link, reminder SMS status, close buttons, doctor view). Not deployed until Mari says so. No migration.
+- Next steps, each needs her OK: (2) patients who did not answer within ~4 h of the visit become a call-back automatically; (3) day summary and approval/no-show rates in reports, with download.
+- n8n timer `mango · clinic · reminders` is ACTIVE (since 2026-12-25); the reminder switch on the Agents page decides if texts go. Mari received a test reminder.
+
 ## Panel review 2026-12-24 (Mari approved the plan; only part 1 built)
 Plan file: `C:\Users\Windows 10\.claude\plans\melodic-baking-moore-of-c6de699f-8355-4f84-aab0-0f1699e7f50e.md` (outside the repo; the summary is here).
 - **Round 6 (2026-12-25):** roles table (migration 011 run on Coolify; waiting list is now 012), add/remove roles, access table by sections, role picked with radio buttons when adding a person. Round 5 + 6 need push + deploy (GitHub still has `cb13206`). Two «دکتر عمید» rows exist (one wrongly مدیر): Mari fixes them with the new buttons.
