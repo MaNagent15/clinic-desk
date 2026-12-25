@@ -14,7 +14,8 @@ Last update: 2026-12-24 (panel look part 1 LIVE: folding menu, phone bars, logo 
 
 ## Daily schedule (Mari approved 2026-12-25)
 - Step 1 built: page `/today` (table of the day, patient answer from the private link, reminder SMS status, close buttons, doctor view). Not deployed until Mari says so. No migration.
-- Next steps, each needs her OK: (2) patients who did not answer within ~4 h of the visit become a call-back automatically; (3) day summary and approval/no-show rates in reports, with download.
+- Step 2 built: second text after 4 h and a call-back task 3 h before the visit for unanswered patients (migration 012 run on Coolify; settings on the Agents page; reminders still OFF). P1–P4 key added. Waiting-list migration is now 013.
+- Next step, needs her OK: (3) day summary and approval/no-show rates in reports, with download.
 - n8n timer `mango · clinic · reminders` is ACTIVE (since 2026-12-25); the reminder switch on the Agents page decides if texts go. Mari received a test reminder.
 
 ## Panel review 2026-12-24 (Mari approved the plan; only part 1 built)

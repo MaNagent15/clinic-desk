@@ -60,7 +60,7 @@ export default async function AgentsPage() {
       </div>
       <div className="card">
         <h2>پیامک یادآوری نوبت</h2>
-        <p className="small muted">خاموش (پیش‌فرض): فقط پیامک «نوبت ثبت شد» می‌رود. روشن: چند ساعت قبل از نوبت یک پیامک یادآوری با لینک تأیید یا لغو می‌رود؛ برای هر نوبت فقط یک بار، فقط بین ساعت ۸ تا ۲۰، و فقط برای نوبت تأییدشده. هر ۱۰ دقیقه یک زمان‌سنج بیرونی باید «/api/reminders» را صدا بزند. تا درگاه پیامک واقعی وصل نشود، پیام فقط در «پیامک‌ها» دیده می‌شود.</p>
+        <p className="small muted">خاموش (پیش‌فرض): فقط پیامک «نوبت ثبت شد» می‌رود. روشن: چند ساعت قبل از نوبت یک پیامک یادآوری با لینک تأیید یا لغو می‌رود؛ برای هر نوبت فقط یک بار، فقط بین ساعت ۸ تا ۲۰، و فقط برای نوبت تأییدشده. اگر بیمار جواب ندهد: یک پیامک دوم می‌رود (فقط یک بار)، و اگر نزدیک نوبت هنوز جواب نداده، یک کار «باید بگیرید» در «تماس‌ها» ساخته می‌شود؛ به ترتیب فوریت درخواست و بعد زمان درخواست. تماس صوتی خودکار نیست؛ همکار تماس می‌گیرد. هر ۱۰ دقیقه یک زمان‌سنج بیرونی باید «/api/reminders» را صدا بزند. تا درگاه پیامک واقعی وصل نشود، پیام فقط در «پیامک‌ها» دیده می‌شود.</p>
         <form className="inline" action={setReminders}>
           <input type="hidden" name="reminders" value={rem.enabled ? 'off' : 'on'} />
           <span className={'badge ' + (rem.enabled ? 'okb' : 'P4')}>{rem.enabled ? 'روشن' : 'خاموش'}</span>
@@ -68,6 +68,16 @@ export default async function AgentsPage() {
             <label>چند ساعت قبل از نوبت{' '}
               <select name="hours" defaultValue={String(rem.hours)}>
                 <option value="12">۱۲ ساعت</option><option value="24">۲۴ ساعت (یک روز)</option><option value="48">۴۸ ساعت</option>
+              </select>
+            </label>
+            <label>پیامک دوم بعد از{' '}
+              <select name="second" defaultValue={String(rem.secondAfter)}>
+                <option value="2">۲ ساعت</option><option value="4">۴ ساعت</option><option value="6">۶ ساعت</option>
+              </select>
+            </label>
+            <label>کار تماس چند ساعت مانده به نوبت{' '}
+              <select name="call" defaultValue={String(rem.callBefore)}>
+                <option value="2">۲ ساعت</option><option value="3">۳ ساعت</option><option value="4">۴ ساعت</option>
               </select>
             </label>
             <button type="submit">{rem.enabled ? 'خاموش کن' : 'روشن کن'}</button>

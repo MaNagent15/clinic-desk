@@ -578,3 +578,13 @@ table.today tr.row-off td { color: var(--muted); }
   table.today td.acts::before { display: none; }
   table.today tr.row-open { border-color: #d97706; background: #fff4e0; }
 }
+
+/* Priority key (P1–P4) */
+.pkey { margin: 0; display: grid; gap: 8px; }
+.pkey div { display: grid; gap: 2px; }
+.pkey dt { margin: 0; }
+.pkey dd { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.legend .pkey p { margin: 4px 0 0; }
+.pkey-box { padding: 8px 14px; margin-bottom: 10px; }
+.pkey-box summary { cursor: pointer; font-size: 14px; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.pkey-box[open] summary { margin-bottom: 8px; }

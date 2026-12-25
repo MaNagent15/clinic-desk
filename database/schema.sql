@@ -259,6 +259,10 @@ CREATE TABLE appointments (
 CREATE UNIQUE INDEX one_booking_per_slot ON appointments (slot_id) WHERE status IN ('proposed','confirmed','done','no_show');
 CREATE INDEX appointments_by_patient ON appointments (patient_id);
 
+-- A call-back can belong to an appointment (patient did not confirm); one per appointment. Migration 012.
+ALTER TABLE callbacks ADD COLUMN IF NOT EXISTS appointment_id uuid REFERENCES appointments(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS callbacks_one_per_appointment ON callbacks (appointment_id) WHERE appointment_id IS NOT NULL;
+
 -- ---------------------------------------------------------------
 -- Post-surgery follow-up (A5)
 -- ---------------------------------------------------------------

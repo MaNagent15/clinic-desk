@@ -1,7 +1,7 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { waiting, faNum, dayLabel, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL } from '@/lib/format.js';
-import { PageHead, Empty, Avatar, fullName, CHANNEL_ICON } from './ui.js';
+import { PageHead, Empty, Avatar, fullName, CHANNEL_ICON, PriorityKey } from './ui.js';
 import Icon from './Icon.js';
 
 export const dynamic = 'force-dynamic';
@@ -62,6 +62,7 @@ export default async function QueuePage({ searchParams }) {
   return (
     <>
       <PageHead icon="inbox" title="صندوق ورودی" sub={<>سلام، {me.name} · {dayLabel(new Date())}</>} />
+      <details className="card pkey-box"><summary>P1 تا P4 یعنی چه؟</summary><PriorityKey /></details>
       {/* «فوری‌ها» and «کارهای من» used to be menu items; now they are tabs here (the old addresses still work). */}
       <div className="tabs" role="tablist" aria-label="کدام درخواست‌ها">
         {[[undefined, '/', 'همه', queue.length], ['urgent', '/?f=urgent', 'فوری', queue.filter(needsNow).length], ['nobody', '/?f=nobody', 'بدون مسئول', queue.filter(nobody).length], ['mine', '/?f=mine', 'مال من', queue.filter(mine).length]].map(([k, href, label, n]) => (

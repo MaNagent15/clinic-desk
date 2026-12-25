@@ -12,7 +12,7 @@ export default async function CallsPage({ searchParams }) {
   await requireStaff();
   const { tab } = await searchParams;
   const { rows: cbs } = await db.query(`SELECT c.id, c.phone, c.reason, c.priority, c.due_at, c.request_id, c.attempts, p.first_name, p.last_name
-    FROM callbacks c LEFT JOIN patients p ON p.id = c.patient_id WHERE c.status = 'open' ORDER BY c.due_at`);
+    FROM callbacks c LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN requests r ON r.id = c.request_id WHERE c.status = 'open' ORDER BY c.priority, coalesce(r.created_at, c.created_at), c.due_at`);
   const showHistory = tab === 'history';
   const { rows } = await db.query(`SELECT c.id, c.from_phone, c.started_at, c.ended_at, c.outcome, c.summary, c.transcript, p.first_name, p.last_name
     FROM calls c LEFT JOIN patients p ON p.id = c.patient_id ORDER BY c.started_at DESC NULLS LAST LIMIT 100`);
@@ -25,7 +25,7 @@ export default async function CallsPage({ searchParams }) {
       </div>
       {!showHistory && <>
         {cbs.length === 0 && <Empty image="empty-phone" action={{ href: '/calls?tab=history', label: 'تاریخچه‌ی تماس‌ها' }}>تماس برگشتی باز نیست.</Empty>}
-        <p className="small muted">به ترتیب موعد. اگر جواب نداد، دوباره در لیست می‌آید؛ بعد از ۳ بار، درخواست با نشان «بی‌پاسخ» باز می‌ماند.</p>
+        <p className="small muted">به ترتیب فوریت، بعد زمان درخواست (قدیمی‌تر اول). اگر جواب نداد، دوباره در لیست می‌آید؛ بعد از ۳ بار، درخواست با نشان «بی‌پاسخ» باز می‌ماند.</p>
         {cbs.map(c => (
           <div key={c.id} className={'cb' + (new Date(c.due_at) < new Date() ? ' overdue' : '')}>
             <Avatar name={c.first_name} />

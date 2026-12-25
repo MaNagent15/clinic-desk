@@ -54,7 +54,7 @@ const confirmed = async c => { const r = await staffBook(c.db, c); return r.appo
 test('Reminders are off until switched on; the settings default to 24 hours', async () => {
   delete process.env.SMS_GATEWAY;
   const c = await setup();
-  assert.deepEqual(await reminderSettings(c.db), { enabled: false, hours: 24 });
+  assert.deepEqual(await reminderSettings(c.db), { enabled: false, hours: 24, secondAfter: 4, callBefore: 3 });
   const id = await confirmed(c);
   const s = await startOf(c.db, id);
   await setClock(c.db.pg, s.prev, '12:00');
@@ -126,4 +126,95 @@ test('A proposal nobody confirmed expires after its time and frees the slot; a c
   assert.equal((await c.db.query('SELECT status FROM appointments WHERE id = $1', [keep])).rows[0].status, 'confirmed');
   const h = (await c.db.query('SELECT actor, to_status FROM appointment_history WHERE appointment_id = $1 ORDER BY seq DESC LIMIT 1', [proposed])).rows[0];
   assert.deepEqual([h.actor, h.to_status], ['system', 'expired']);
+});
+
+// ---- unanswered visits: second text and a call-back task ----
+const clockBefore = async (db, id, minutes) => {
+  const r = (await db.query(
+    `SELECT to_char((sl.starts_at - make_interval(mins => $2)) AT TIME ZONE 'Asia/Tehran', 'YYYY-MM-DD') AS d, to_char((sl.starts_at - make_interval(mins => $2)) AT TIME ZONE 'Asia/Tehran', 'HH24:MI') AS t
+     FROM appointments a JOIN slots sl ON sl.id = a.slot_id WHERE a.id = $1`, [id, minutes])).rows[0];
+  await setClock(db.pg, r.d, r.t);
+};
+const callbacksOf = (db, id) => db.query('SELECT * FROM callbacks WHERE appointment_id = $1', [id]).then(r => r.rows);
+
+test('No answer 4 hours after the first text: one second text, and only one', async () => {
+  delete process.env.SMS_GATEWAY;
+  const c = await setup();
+  const id = await confirmed(c);
+  await turnOn(c.db);
+  const s = await startOf(c.db, id);
+  await setClock(c.db.pg, s.prev, '10:00');
+  await runReminderJob(c.db);
+  assert.equal((await reminders(c.db, id)).length, 1);
+  await setClock(c.db.pg, s.prev, '12:00');                     // only 2 hours later: too early
+  await runReminderJob(c.db);
+  assert.equal((await reminders(c.db, id)).length, 1);
+  await setClock(c.db.pg, s.prev, '14:30');                     // 4.5 hours later
+  const out = await runReminderJob(c.db);
+  assert.ok(out.second >= 1);
+  const rows = await reminders(c.db, id);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.some(r => r.dedupe_key === 'reminder2:' + id && r.body.includes('هنوز تأیید نشده')));
+  await runReminderJob(c.db);
+  assert.equal((await reminders(c.db, id)).length, 2);
+});
+
+test('A patient who confirmed gets no second text and no call-back task', async () => {
+  delete process.env.SMS_GATEWAY;
+  const c = await setup();
+  const id = await confirmed(c);
+  await turnOn(c.db);
+  const s = await startOf(c.db, id);
+  await setClock(c.db.pg, s.prev, '10:00');
+  await runReminderJob(c.db);
+  await c.db.query('UPDATE appointments SET patient_confirmed_at = now() WHERE id = $1', [id]);
+  await setClock(c.db.pg, s.prev, '15:00');
+  await runReminderJob(c.db);
+  assert.equal((await reminders(c.db, id)).length, 1);
+  await clockBefore(c.db, id, 150);
+  await runReminderJob(c.db);
+  assert.equal((await callbacksOf(c.db, id)).length, 0);
+});
+
+test('Still no answer 3 hours before the visit: one call-back task, with the urgency of the request; closes when the patient answers', async () => {
+  delete process.env.SMS_GATEWAY;
+  const c = await setup();
+  const id = await confirmed(c);
+  const { rows: [rq] } = await c.db.query(`SELECT id, priority FROM requests WHERE patient_id = $1 LIMIT 1`, [c.patientId]);
+  await c.db.query('UPDATE appointments SET request_id = $2 WHERE id = $1', [id, rq.id]);
+  await turnOn(c.db);
+  const s = await startOf(c.db, id);
+  await setClock(c.db.pg, s.prev, '10:00');
+  await runReminderJob(c.db);
+  await clockBefore(c.db, id, 240);                             // 4 hours before: not yet
+  await runReminderJob(c.db);
+  assert.equal((await callbacksOf(c.db, id)).length, 0);
+  await clockBefore(c.db, id, 150);                             // 2.5 hours before
+  const out = await runReminderJob(c.db);
+  assert.ok(out.callbacks >= 1);
+  const cb = await callbacksOf(c.db, id);
+  assert.equal(cb.length, 1);
+  assert.equal(cb[0].status, 'open');
+  assert.equal(cb[0].priority, rq.priority);
+  assert.equal(cb[0].request_id, rq.id);
+  await runReminderJob(c.db);
+  assert.equal((await callbacksOf(c.db, id)).length, 1);
+  await c.db.query('UPDATE appointments SET patient_confirmed_at = now() WHERE id = $1', [id]);
+  const out2 = await runReminderJob(c.db);
+  assert.ok(out2.closed >= 1);
+  assert.equal((await callbacksOf(c.db, id))[0].status, 'done');
+});
+
+test('The settings can move the second text and the call-back time; reminders off means no task', async () => {
+  delete process.env.SMS_GATEWAY;
+  const c = await setup();
+  await c.db.query(`UPDATE agent_settings SET options = options || '{"reminder_second_h": 6, "reminder_call_h": 2}'::jsonb WHERE agent = 'a4'`);
+  const cfg = await reminderSettings(c.db);
+  assert.equal(cfg.secondAfter, 6); assert.equal(cfg.callBefore, 2);
+  const id = await confirmed(c);
+  const s = await startOf(c.db, id);
+  await setClock(c.db.pg, s.prev, '10:00');
+  await clockBefore(c.db, id, 100);
+  assert.equal((await runReminderJob(c.db)).reminders, 'off');
+  assert.equal((await callbacksOf(c.db, id)).length, 0);
 });

@@ -10,6 +10,24 @@ export function PageHead({ icon, title, sub, tone = 'green' }) {
   );
 }
 
+// What P1–P4 mean and how long each may wait (same text as docs/priority-rules.md).
+export const PRIORITY_HELP = [
+  ['P1', 'اورژانس', 'خطر همین الان. به بیمار گفته می‌شود «با ۱۱۵ تماس بگیرید» و همکاران فوراً خبردار می‌شوند. نوبت داده نمی‌شود.'],
+  ['P2', 'همان روز', 'احتمال عارضه، بیشتر بعد از جراحی. تماس همکار تا ۱ ساعت، یا وقت فوری همان روز.'],
+  ['P3', 'این هفته', 'مشکل یا مشاوره‌ی تازه، فوری نیست. نوبت پیشنهادی تا ۷ روز.'],
+  ['P4', 'عادی', 'اطلاعات، تغییر نوبت، فرم یا حساب. جواب یا نزدیک‌ترین نوبت عادی.'],
+];
+export function PriorityKey() {
+  return (
+    <dl className="pkey">
+      {PRIORITY_HELP.map(([k, label, text]) => (
+        <div key={k}><dt><span className={'badge ' + k}>{k} · {label}</span></dt><dd>{text}</dd></div>
+      ))}
+      <p className="small muted">در صف: اول اولویت، بعد زمان انتظار (قدیمی‌تر اول).</p>
+    </dl>
+  );
+}
+
 // Empty list: say why, and offer the next useful step (action = { href, label }).
 export function Empty({ image, children, action }) {
   return (

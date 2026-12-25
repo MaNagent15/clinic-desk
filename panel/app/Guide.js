@@ -1,6 +1,7 @@
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { PriorityKey } from './ui.js';
 
 // The map of the daily work, shown beside every staff page. The step that belongs to the current page is lit.
 const STEPS = [
@@ -60,10 +61,7 @@ function Map() {
           <b>در این صفحه</b>
           <ul>{tips.map(t => <li key={t}>{t}</li>)}</ul>
         </div>
-        <div className="legend">
-          <span className="badge P1">اورژانس</span><span className="badge P2">همان روز</span>
-          <span className="badge P3">این هفته</span><span className="badge P4">عادی</span>
-        </div>
+        <div className="legend"><PriorityKey /></div>
       </details>
     </aside>
   );

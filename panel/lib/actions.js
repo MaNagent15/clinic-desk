@@ -169,8 +169,10 @@ export async function setReminders(formData) {
   const me = await requireAdmin();
   const on = formData.get('reminders') === 'on';
   const hours = [12, 24, 48].includes(Number(formData.get('hours'))) ? Number(formData.get('hours')) : 24;
-  await db.query(`UPDATE agent_settings SET options = options || jsonb_build_object('reminders', $1::boolean, 'reminder_hours', $2::int) WHERE agent = 'a4'`, [on, hours]);
-  await log(me.id, 'reminders_' + (on ? 'on' : 'off'), 'agent_settings', null, `a4 ${hours}h`);
+  const second = [2, 4, 6].includes(Number(formData.get('second'))) ? Number(formData.get('second')) : 4;
+  const call = [2, 3, 4].includes(Number(formData.get('call'))) ? Number(formData.get('call')) : 3;
+  await db.query(`UPDATE agent_settings SET options = options || jsonb_build_object('reminders', $1::boolean, 'reminder_hours', $2::int, 'reminder_second_h', $3::int, 'reminder_call_h', $4::int) WHERE agent = 'a4'`, [on, hours, second, call]);
+  await log(me.id, 'reminders_' + (on ? 'on' : 'off'), 'agent_settings', null, `a4 ${hours}h, second ${second}h, call ${call}h`);
   revalidatePath('/agents');
 }
 
