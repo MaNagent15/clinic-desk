@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 (visit report, step 3)
+- **«گزارش‌ها» now starts with «نوبت‌ها و حضور»:** pick 7, 30 or 90 days. Cards: visits, attendance (آمد ÷ آمد+نیامد), no-show, cancel (with how many the patient cancelled), patient confirmed on the link, still not answered, call-backs created for unanswered visits, past visits nobody marked. A table per doctor and a folded «روز به روز» table (each day links to «برنامه‌ی امروز»). Proposals nobody confirmed are not counted. All numbers come from the existing visit, history, text and call-back tables, so nothing is recorded twice. The older request and message charts follow below.
+- **Download:** «دانلود فایل اکسل (CSV)» (`/reports/export?r=`): one line per visit (date, time, doctor, patient, type, status, reminder text, second text, patient answer, call-back made). No phone numbers; cells that start with = + - @ are made safe; opens in Excel with Persian text. Same access as the reports page (doctors by default cannot open it).
+- Code: `panel/lib/visit-report.js` (query, numbers, CSV) used by the page, the download and 5 new tests (49 pass). No database change.
+
 ## 2026-12-25 (guide moved into the menu)
 - **«راهنمای پنل» is now a folded item in the side menu** (and in the phone drawer), replacing the card beside every page and the phone sheet. Two parts: **۱. الان در کدام مرحله‌ای؟** (the six steps of the daily work with the current page lit, plus tips for this page; step icons are numbers, no emoji) and **۲. P1 تا P4 یعنی چه؟** (meaning and wait for each level). Folded by default; open/closed is remembered in the browser. The duplicate P1–P4 box on the inbox is gone, so pages are less crowded. «برنامه‌ی امروز» has its tips too. 32 menu checks pass.
 

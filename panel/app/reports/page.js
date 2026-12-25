@@ -2,6 +2,7 @@ import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
 import { faNum, PRIORITY_LABEL, TYPE_LABEL, CHANNEL_LABEL } from '@/lib/format.js';
 import { PageHead } from '../ui.js';
+import { visitRows, summarize, groupBy, rangeOf, RANGES } from '@/lib/visit-report.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,8 +23,15 @@ function Bars({ title, rows, labels, color }) {
   );
 }
 
-export default async function ReportsPage() {
+export default async function ReportsPage({ searchParams }) {
   await requireStaff();
+  const sp = await searchParams;
+  const days = rangeOf(sp.r);
+  const vrows = await visitRows(db, days);
+  const vs = summarize(vrows);
+  const byDoctor = groupBy(vrows, r => r.doctor);
+  const byDay = groupBy(vrows, r => r.day).reverse();
+  const P = v => (v === null ? '—' : faNum(v) + '٪');
   const recent = `created_at > now() - interval '30 days'`;
   const [{ rows: pr }, { rows: ty }, { rows: ch }, { rows: [t] }, { rows: [k] }] = await Promise.all([
     db.query(`SELECT priority AS k, count(*) AS n FROM requests WHERE ${recent} GROUP BY 1 ORDER BY 1`),
@@ -40,7 +48,54 @@ export default async function ReportsPage() {
   const prColor = k => ({ P1: 'var(--p1)', P2: '#e07a1f', P3: 'var(--p3)', P4: '#8a94a6' }[k]);
   return (
     <>
-      <PageHead icon="chart" tone="purple" title="گزارش ۳۰ روز اخیر" sub="از داده‌ی همین پنل (داده‌ی خیالی)." />
+      <PageHead icon="chart" tone="purple" title="گزارش‌ها" sub="از داده‌ی همین پنل (داده‌ی خیالی)." />
+      <h2 className="sec">نوبت‌ها و حضور</h2>
+      <div className="days">
+        {RANGES.map(n => <a key={n} className={'btn tab' + (n === days ? ' on' : '')} href={`/reports?r=${n}`}>{faNum(n)} روز اخیر</a>)}
+        <a className="btn" href={`/reports/export?r=${days}`}>دانلود فایل اکسل (CSV)</a>
+      </div>
+      {vs.scheduled === 0 && <div className="card muted">در این بازه نوبتی ثبت نشده.</div>}
+      {vs.scheduled > 0 && (
+        <>
+          <div className="stats">
+            <div className="stat s-blue"><b>{faNum(vs.scheduled)}</b><span>نوبت</span></div>
+            <div className="stat s-green"><b>{P(vs.attendance)}</b><span>حضور ({faNum(vs.done)} از {faNum(vs.held)})</span></div>
+            <div className="stat s-orange"><b>{P(vs.no_show_rate)}</b><span>نیامد ({faNum(vs.no_show)})</span></div>
+            <div className="stat s-red"><b>{P(vs.cancel_rate)}</b><span>لغو ({faNum(vs.cancelled)}، بیمار: {faNum(vs.cancelled_by_patient)})</span></div>
+          </div>
+          <div className="stats">
+            <div className="stat s-green"><b>{P(vs.confirm_rate)}</b><span>بیمار با لینک تأیید کرد</span></div>
+            <div className="stat s-orange"><b>{faNum(vs.unanswered)}</b><span>هنوز جواب نداده</span></div>
+            <div className="stat s-blue"><b>{faNum(vs.chased)}</b><span>کار تماس پیگیری ساخته شد</span></div>
+            <div className="stat s-red"><b>{faNum(vs.unclosed)}</b><span>وقتش گذشته و بسته نشده</span></div>
+          </div>
+          <div className="table-wrap">
+            <table className="rep">
+              <thead><tr><th>پزشک</th><th>نوبت</th><th>آمد</th><th>نیامد</th><th>لغو</th><th>حضور</th><th>تأیید بیمار</th></tr></thead>
+              <tbody>
+                {byDoctor.map(d => (
+                  <tr key={d.key}><td>{d.key}</td><td>{faNum(d.scheduled)}</td><td>{faNum(d.done)}</td><td>{faNum(d.no_show)}</td><td>{faNum(d.cancelled)}</td><td>{P(d.attendance)}</td><td>{P(d.confirm_rate)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <details className="card rep-days">
+            <summary>روز به روز</summary>
+            <div className="table-wrap">
+              <table className="rep">
+                <thead><tr><th>روز</th><th>نوبت</th><th>آمد</th><th>نیامد</th><th>لغو</th><th>بسته‌نشده</th></tr></thead>
+                <tbody>
+                  {byDay.map(d => (
+                    <tr key={d.key}><td><a href={`/today?day=${d.key}`}>{d.key}</a></td><td>{faNum(d.scheduled)}</td><td>{faNum(d.done)}</td><td>{faNum(d.no_show)}</td><td>{faNum(d.cancelled)}</td><td>{faNum(d.unclosed)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <p className="small muted">حضور = آمد ÷ (آمد + نیامد). نرخ لغو از همه‌ی نوبت‌های ثبت‌شده است. نوبت پیشنهادی که کسی تأیید نکرد حساب نمی‌شود.</p>
+        </>
+      )}
+      <h2 className="sec">درخواست‌ها و پیام‌ها (۳۰ روز اخیر)</h2>
       <div className="stats">
         <div className="stat s-green"><b>{faNum(t.total)}</b><span>همه‌ی درخواست‌ها</span></div>
         <div className="stat s-blue"><b>{faNum(t.done)}</b><span>بسته‌شده</span></div>

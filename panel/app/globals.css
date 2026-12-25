@@ -589,3 +589,8 @@ table.today tr.row-off td { color: var(--muted); }
 .gd-part .pkey p { color: rgba(255,255,255,.8); }
 .gd-part .pkey .badge { background: #fff; }
 html[data-rail="1"] .gd-body { display: none; }
+/* Reports: visit section */
+h2.sec { font-size: 16px; margin: 18px 0 8px; }
+table.rep th, table.rep td { text-align: start; padding: 8px 10px; white-space: nowrap; }
+.rep-days { padding: 8px 14px; margin: 10px 0; }
+.rep-days summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
