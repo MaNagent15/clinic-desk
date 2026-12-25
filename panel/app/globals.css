@@ -328,8 +328,8 @@ main.intake { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
 .side { width: var(--side); flex: none; position: sticky; top: 0; height: 100dvh; overflow-y: auto; overflow-x: hidden; z-index: 40;
   display: flex; flex-direction: column; gap: 4px; padding: 16px 12px 12px; color: #fff; border: 0; background: var(--side-bg); }
 .side > * { position: relative; z-index: 1; }
-.side .side-mark { position: absolute; z-index: 0; width: 230px; height: 230px; inset-inline-end: -70px; bottom: -40px; background: #fff; opacity: .07; pointer-events: none;
-  -webkit-mask: url('/images/logo-mark.svg') center / contain no-repeat; mask: url('/images/logo-mark.svg') center / contain no-repeat; }
+.side .side-mark { position: absolute; z-index: 0; width: 150px; height: 340px; inset-inline-end: 16px; bottom: 24px; background: #fff; opacity: .07; pointer-events: none;
+  -webkit-mask: url('/images/logo-mark.png') center / contain no-repeat; mask: url('/images/logo-mark.png') center / contain no-repeat; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; line-height: 1.4; padding: 4px 6px 14px; }
 .brand-mark { width: 44px; height: 44px; border-radius: 12px; flex: none; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .brand small { display: block; color: rgba(255,255,255,.85); font-weight: 400; font-size: 12px; }
@@ -378,8 +378,8 @@ main.intake { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
 .empty .btn { display: inline-flex; align-items: center; margin-top: 10px; }
 
 /* Logo decoration on the page (desktop only), behind the cards */
-.page-mark { position: fixed; z-index: -1; width: 280px; height: 280px; inset-inline-end: 28px; bottom: 28px; background: var(--accent); opacity: .045; pointer-events: none;
-  -webkit-mask: url('/images/logo-mark.svg') center / contain no-repeat; mask: url('/images/logo-mark.svg') center / contain no-repeat; }
+.page-mark { position: fixed; z-index: -1; width: 170px; height: 400px; inset-inline-end: 40px; bottom: 24px; background: var(--accent); opacity: .045; pointer-events: none;
+  -webkit-mask: url('/images/logo-mark.png') center / contain no-repeat; mask: url('/images/logo-mark.png') center / contain no-repeat; }
 
 /* Phone bars are hidden on wide screens */
 .topbar, .bottombar, .drawer-backdrop { display: none; }
@@ -451,8 +451,6 @@ main.intake { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
 }
 .page-head p { font-size: 14px; }
 .login-wrap .login { position: relative; overflow: hidden; }
-.login-wrap .login::after { content: ''; position: absolute; width: 200px; height: 200px; inset-inline-end: -60px; bottom: -60px; background: var(--accent); opacity: .06; pointer-events: none;
-  -webkit-mask: url('/images/logo-mark.svg') center / contain no-repeat; mask: url('/images/logo-mark.svg') center / contain no-repeat; }
 .login-wrap .login > * { position: relative; }
 
 /* Login on a phone: compact fields (names only, grouped by role in the list) */
@@ -485,3 +483,5 @@ main.intake { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
   .bb-ic { height: 32px; }
   :root { --bottom: 68px; }
 }
+
+.brand-mark, .topbar-brand img { object-fit: contain; padding: 4px; }

@@ -3,5 +3,5 @@ export const BRAND = {
   name: 'کلینیک ارتوپدی سرو',
   tagline: 'نسخه‌ی نمایشی · داده‌ی خیالی',
   logo: '/images/logo.png',        // square app logo
-  mark: '/images/logo-mark.svg',   // shape only, used as a faint decoration (CSS mask)
+  mark: '/images/logo-mark.png',   // shape only, used as a faint decoration (CSS mask)
 };

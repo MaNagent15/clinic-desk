@@ -1,7 +1,8 @@
 # Changelog
 
-## 2026-12-24 (menu sizes, round 3)
-- Menu text and icons larger (computer: 15 px; phone drawer: 16 px with 48 px rows; bottom bar labels 13 px, icons 24 px). Menu item «تماس‌ها» (short). Logo: Mari will supply a new file (the bone shape looks like a dog bone); prompt given in chat.
+## 2026-12-24 (menu sizes and new logo, round 3)
+- Menu text and icons larger (computer: 15 px; phone drawer: 16 px with 48 px rows; bottom bar labels 13 px, icons 24 px). Menu item «تماس‌ها» (short).
+- **New logo from Mari** (the bone looked like a dog bone): a cypress («سرو», the clinic's name) built from four spine segments, one green `#2f6f5e`, transparent. Trimmed and saved as `panel/public/images/logo.png` (512 px square) and `logo-mark.png` (same shape, used as the faint decoration (menu and page corner; none on the login card, it covered the fields) through a CSS mask; the old `logo-mark.svg` is removed). The mark is tall and narrow, so the decorations are sized tall (menu 150×340, page 170×400) and the small logo tiles use `object-fit: contain`. The demo pages and the browser tab icon use the same file.
 
 ## 2026-12-24 (SMS module, stage 2: reminder before the visit)
 - **Reminder text** with the doctor, day, time and the same private confirm/cancel link. One per appointment (`dedupe_key reminder:<id>`, so a repeated run or two runs at once send one). Only for a confirmed appointment that starts in more than 2 hours and within the chosen lead time; none for proposals or cancelled visits.
