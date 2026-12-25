@@ -37,7 +37,7 @@ export default async function ReportsPage({ searchParams }) {
     db.query(`SELECT priority AS k, count(*) AS n FROM requests WHERE ${recent} GROUP BY 1 ORDER BY 1`),
     db.query(`SELECT type AS k, count(*) AS n FROM requests WHERE ${recent} GROUP BY 1 ORDER BY 2 DESC`),
     db.query(`SELECT e.channel AS k, count(*) AS n FROM requests r JOIN events e ON e.id = r.event_id WHERE r.created_at > now() - interval '30 days' GROUP BY 1 ORDER BY 2 DESC`),
-    db.query(`SELECT count(*) AS total, count(*) FILTER (WHERE status = 'done') AS done, count(*) FILTER (WHERE status <> 'done' AND assigned_to IS NULL) AS nobody FROM requests WHERE ${recent}`),
+    db.query(`SELECT count(*) AS total, count(*) FILTER (WHERE status = 'done') AS done FROM requests WHERE ${recent}`),
     db.query(`SELECT
       (SELECT count(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.channel = 'instagram' AND m.sender = 'patient' AND m.sent_at > now() - interval '30 days') AS ig_in,
       (SELECT count(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.channel = 'instagram' AND m.sender = 'agent' AND m.sent_at > now() - interval '30 days') AS ig_agent,
@@ -100,7 +100,6 @@ export default async function ReportsPage({ searchParams }) {
         <div className="stat s-green"><b>{faNum(t.total)}</b><span>همه‌ی درخواست‌ها</span></div>
         <div className="stat s-blue"><b>{faNum(t.done)}</b><span>بسته‌شده</span></div>
         <div className="stat s-orange"><b>{faNum(t.total - t.done)}</b><span>هنوز باز</span></div>
-        <div className="stat s-red"><b>{faNum(t.nobody)}</b><span>باز و بدون مسئول</span></div>
       </div>
       <div className="stats">
         <div className="stat s-green"><b>{faNum(k.ig_in)}</b><span>پیام‌های دایرکت بیماران</span></div>

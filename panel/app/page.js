@@ -29,8 +29,7 @@ export default async function QueuePage({ searchParams }) {
 
   const needsNow = r => r.priority === 'P1' || r.priority === 'P2' || r.overdue;
   const mine = r => r.assigned_to_name === me.name;
-  const nobody = r => !r.assigned_to_name;
-  const list = f === 'urgent' ? queue.filter(needsNow) : f === 'mine' ? queue.filter(mine) : f === 'nobody' ? queue.filter(nobody) : queue;
+  const list = f === 'urgent' ? queue.filter(needsNow) : f === 'mine' ? queue.filter(mine) : queue;
   const urgent = list.filter(needsNow);
   const rest = list.filter(r => !needsNow(r));
 
@@ -64,7 +63,7 @@ export default async function QueuePage({ searchParams }) {
       <PageHead icon="inbox" title="صندوق ورودی" sub={<>سلام، {me.name} · {dayLabel(new Date())}</>} />
       {/* «فوری‌ها» and «کارهای من» used to be menu items; now they are tabs here (the old addresses still work). */}
       <div className="tabs" role="tablist" aria-label="کدام درخواست‌ها">
-        {[[undefined, '/', 'همه', queue.length], ['urgent', '/?f=urgent', 'فوری', queue.filter(needsNow).length], ['nobody', '/?f=nobody', 'بدون مسئول', queue.filter(nobody).length], ['mine', '/?f=mine', 'مال من', queue.filter(mine).length]].map(([k, href, label, n]) => (
+        {[[undefined, '/', 'همه', queue.length], ['urgent', '/?f=urgent', 'فوری', queue.filter(needsNow).length], ['mine', '/?f=mine', 'مال من', queue.filter(mine).length]].map(([k, href, label, n]) => (
           <a key={label} role="tab" aria-selected={f === k} className={'btn tab' + (f === k ? ' on' : '') + (k === 'urgent' && n > 0 ? ' hot' : '')} href={href}>{label} <span className="n">{faNum(n)}</span></a>
         ))}
       </div>
