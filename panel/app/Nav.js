@@ -12,7 +12,7 @@ const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 export const GROUPS = [
   { key: 'today', title: 'کارهای امروز', fixed: true, items: [
     ['/', 'inbox', 'صندوق ورودی', 'urgent'],
-    ['/calls', 'phone', 'تماس‌ها و تماس برگشتی', 'callbacks'],
+    ['/calls', 'phone', 'تماس‌ها', 'callbacks'],
     ['/approvals', 'calendarCheck', 'تأیید نوبت‌ها', 'proposed'],
   ] },
   { key: 'people', title: 'بیماران و گفتگوها', items: [
@@ -85,7 +85,7 @@ function Menu({ counts, role }) {
             <div className="nav-items" id={'nav-' + g.key}>
               {g.items.map(([href, ic, label, k]) => (
                 <a key={href} href={href} className={isOn(path, href) ? 'on' : ''} aria-current={isOn(path, href) ? 'page' : undefined} title={label}>
-                  <span className="ic"><Icon name={ic} size={18} /></span><span className="label">{label}</span>
+                  <span className="ic"><Icon name={ic} size={20} /></span><span className="label">{label}</span>
                   {k && counts[k] > 0 && <span className="count">{fa(counts[k])}</span>}
                 </a>
               ))}
@@ -153,12 +153,12 @@ function Bars({ counts, brand, role }) {
       <nav className="bottombar" aria-label="میان‌بُرها">
         {BOTTOM.map(([href, ic, label, k]) => (
           <a key={href} href={href} className={isOn(path, href) ? 'on' : ''} aria-current={isOn(path, href) ? 'page' : undefined}>
-            <span className="bb-ic"><Icon name={ic} size={22} />{k && counts[k] > 0 && <span className="count">{fa(counts[k])}</span>}</span>
+            <span className="bb-ic"><Icon name={ic} size={24} />{k && counts[k] > 0 && <span className="count">{fa(counts[k])}</span>}</span>
             <span>{label}</span>
           </a>
         ))}
         <button type="button" ref={moreRef} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="side-menu">
-          <span className="bb-ic"><Icon name={open ? 'close' : 'menu'} size={22} /></span><span>{open ? 'بستن' : 'بیشتر'}</span>
+          <span className="bb-ic"><Icon name={open ? 'close' : 'menu'} size={24} /></span><span>{open ? 'بستن' : 'بیشتر'}</span>
         </button>
       </nav>
     </>

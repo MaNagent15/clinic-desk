@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-24 (menu sizes, round 3)
+- Menu text and icons larger (computer: 15 px; phone drawer: 16 px with 48 px rows; bottom bar labels 13 px, icons 24 px). Menu item «تماس‌ها» (short). Logo: Mari will supply a new file (the bone shape looks like a dog bone); prompt given in chat.
+
 ## 2026-12-24 (SMS module, stage 2: reminder before the visit)
 - **Reminder text** with the doctor, day, time and the same private confirm/cancel link. One per appointment (`dedupe_key reminder:<id>`, so a repeated run or two runs at once send one). Only for a confirmed appointment that starts in more than 2 hours and within the chosen lead time; none for proposals or cancelled visits.
 - **Only 08:00–20:00 Tehran time:** at night nothing goes out; the reminder goes at 08:00.
