@@ -4,6 +4,9 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import { mayOpen } from './access.js';
+import { firstAllowed } from './roles.js';
 import { db } from './db.js';
 
 const COOKIE = 'clinic_session';
@@ -45,9 +48,16 @@ export async function currentStaff() {
   return rows[0] || null;
 }
 
+// Every staff page and action starts here. Besides the login it checks the role's access to the page being opened
+// (settings on «همکاران و نقش‌ها»). A role without access to «/» is sent to the first page it may open.
 export async function requireStaff() {
   const s = await currentStaff();
   if (!s) redirect('/login');
+  const path = (await headers()).get('x-pathname');
+  if (path) {
+    const { ok, allow } = await mayOpen(s.role, path);
+    if (!ok) redirect(path === '/' || path.startsWith('/requests') ? (firstAllowed(allow) || '/no-access') : '/no-access');
+  }
   return s;
 }
 

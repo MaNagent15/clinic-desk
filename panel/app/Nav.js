@@ -4,7 +4,7 @@
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Icon from './Icon.js';
-import { MENU_FOR, BOTTOM_FOR } from '../lib/roles.js';
+import { pageKey, BOTTOM_CANDIDATES } from '../lib/roles.js';
 
 const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 
@@ -44,15 +44,13 @@ export function isOn(path, href) {
 const STORE = 'clinic_nav';
 
 // Only the items this role needs; a group with nothing left disappears.
-function groupsFor(role) {
-  const allow = MENU_FOR[role];
-  if (!allow) return GROUPS;
-  return GROUPS.map(g => ({ ...g, items: g.items.filter(([h]) => allow.includes(h)) })).filter(g => g.items.length);
+function groupsFor(allow) {
+  return GROUPS.map(g => ({ ...g, items: g.items.filter(([h]) => allow.includes(pageKey(h))) })).filter(g => g.items.length);
 }
 
-function Menu({ counts, role }) {
+function Menu({ counts, allow }) {
   const path = usePathname();
-  const groups = groupsFor(role);
+  const groups = groupsFor(allow);
   const small = groups.reduce((n, g) => n + g.items.length, 0) <= 5;     // few items: nothing to fold
   const active = groups.find(g => g.items.some(([h]) => isOn(path, h)))?.key;
   const [open, setOpen] = useState({});            // group key → true/false; missing = closed
@@ -98,8 +96,8 @@ function Menu({ counts, role }) {
   );
 }
 
-export default function Nav({ counts, role }) {
-  return <Suspense fallback={null}><Menu counts={counts} role={role} /></Suspense>;
+export default function Nav({ counts, allow }) {
+  return <Suspense fallback={null}><Menu counts={counts} allow={allow} /></Suspense>;
 }
 
 // Desktop: fold the whole side menu to a narrow strip of icons.
@@ -120,9 +118,9 @@ export function RailToggle() {
 }
 
 // Phone: short top bar, bottom bar with the four busiest pages and «بیشتر», which opens the side menu as a drawer.
-function Bars({ counts, brand, role }) {
+function Bars({ counts, brand, allow }) {
   const path = usePathname();
-  const BOTTOM = BOTTOM_FOR[role] || BOTTOM_FOR.admin;
+  const BOTTOM = BOTTOM_CANDIDATES.filter(([h]) => allow.includes(h)).slice(0, 4);
   const [open, setOpen] = useState(false);
   const moreRef = useRef(null);
   useEffect(() => {
@@ -145,8 +143,8 @@ function Bars({ counts, brand, role }) {
   return (
     <>
       <header className="topbar">
-        <a href={role === 'surgeon' || role === 'physio' ? '/calendar' : '/'} className="topbar-brand"><img src={brand.logo} alt="" width="32" height="32" /><span>{brand.name}</span></a>
-        {(!MENU_FOR[role] || MENU_FOR[role].includes('/')) && <a href="/?f=urgent" className="topbar-bell" aria-label={counts.urgent > 0 ? `${fa(counts.urgent)} کار فوری` : 'کارهای فوری'}>
+        <a href={allow.includes('/') ? '/' : (BOTTOM[0]?.[0] || '/')} className="topbar-brand"><img src={brand.logo} alt="" width="32" height="32" /><span>{brand.name}</span></a>
+        {allow.includes('/') && <a href="/?f=urgent" className="topbar-bell" aria-label={counts.urgent > 0 ? `${fa(counts.urgent)} کار فوری` : 'کارهای فوری'}>
           <Icon name="bell" size={22} />{counts.urgent > 0 && <span className="count">{fa(counts.urgent)}</span>}
         </a>}
       </header>

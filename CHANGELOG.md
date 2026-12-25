@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25 (round 5: access settings, removing staff, tidy login, tighter phone cards)
+- **Access points defined.** `panel/lib/roles.js` lists the 12 pages (inbox, calls, approvals, patients, Instagram chats, SMS, follow-up, calendar, reports, agents, staff, demo pages). What each role may open is stored in the database (table `role_access`, migration `010_role_access.sql`, run on Coolify; defaults: پذیرش = daily work, جراح and فیزیوتراپ = calendar, patients, follow-up; مدیر always everything; «همکاران و نقش‌ها» is admin only).
+- **Enforced, not only hidden:** every page and action starts with `requireStaff()`, which now checks the role against the page address (`panel/proxy.js` passes the address). A role without access gets «به این صفحه دسترسی ندارید»; someone who cannot see the inbox lands on their first allowed page (doctors: the calendar). The menu and the phone bottom bar show only allowed pages. Limits: the check is per page, not per button; the phone-tools API has its own secret; everyone still shares one panel password, so this is order and safety against slips, not protection against a colleague who wants to cheat (personal logins are roadmap phase 1).
+- **Settings screen** on «همکاران و نقش‌ها»: a table of pages × roles with checkboxes and one save button (one database statement).
+- **Remove a person:** «حذف» with a confirmation step; the record stays so history keeps their name, but they cannot log in (and an open session ends). Not yourself; not the last admin. Change a person's role (same rule for the last admin). Add a name with a role; choose who appears in the login list.
+- **Login page tidied:** plain background (no picture), one small card: logo, title, clinic name, two fields, one button; the name list opens under the field.
+- **Phone inbox:** card text 14 px (was 16), name 14.5 px, smaller meta lines, tighter cards, stat cards, tabs and page head; gaps between cards 8 px.
+- Staff page is cards, not a table, so names do not break letter by letter on a phone.
+- Checked in a browser: 12 access checks per role (doctor, front desk, admin, no-access page, setting changed and put back), add / change role / delete flow, access table save, login in both sizes; tests 40/40.
+
 ## 2026-12-25 (login list, staff page, logo cache; Mari's corrections)
 - **Login name list is small:** a short list that opens right under the field, as wide as the password field, instead of the full-screen phone picker (same on computer and phone). Three names: م. توکلی (مدیر), س. جوادی (پذیرش), دکتر ا. مهرور (جراح), each with the role beside it. Arrow keys, Enter and Escape work.
 - **New page «همکاران و نقش‌ها»** (menu group «برنامه و گزارش»; only the admin can change): list of staff with role, a switch for who appears in the login list, and «افزودن نام» with a role (مدیر، پذیرش، جراح، فیزیوتراپ). The role decides the menu. At least one admin always stays in the login list. A new name gets login and menu only; booking with a new doctor still needs that doctor's time slots. Migration `009_staff_login.sql` (column `staff.login_pick`, run on Coolify; `schema.sql` and `seed/01_setup.sql` have it).

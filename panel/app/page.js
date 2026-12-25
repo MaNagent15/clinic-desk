@@ -1,7 +1,5 @@
 import { db } from '@/lib/db.js';
-import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/auth.js';
-import { HOME_FOR } from '@/lib/roles.js';
 import { waiting, faNum, dayLabel, PRIORITY_LABEL, TYPE_LABEL, STATUS_LABEL, CHANNEL_LABEL, FLAG_LABEL } from '@/lib/format.js';
 import { PageHead, Empty, Avatar, fullName, CHANNEL_ICON } from './ui.js';
 import Icon from './Icon.js';
@@ -21,7 +19,6 @@ function todoFor(r) {
 
 export default async function QueuePage({ searchParams }) {
   const me = await requireStaff();
-  if ((HOME_FOR[me.role] || '/') !== '/') redirect(HOME_FOR[me.role]);      // doctors start on their calendar
   const { error, f } = await searchParams;
   const [{ rows: queue }, { rows: [counts] }] = await Promise.all([
     db.query('SELECT * FROM queue'),

@@ -7,6 +7,7 @@ import { db } from './db.js';
 import { passwordMatches, startSession, endSession, requireStaff, requireAdmin } from './auth.js';
 import { bookSlot, confirmAppointment, cancelAppointment, closeAppointment, createCallback, reschedule, callbackNoAnswer } from './scheduler.js';
 import { retrySms } from './sms.js';
+import { PAGES, PAGE_KEYS, ADMIN_ONLY } from './roles.js';
 
 const log = (staffId, action, table, id, note = null) => db.query(
   'INSERT INTO staff_actions (staff_id, action, target_table, target_id, note) VALUES ($1, $2, $3, $4, $5)',
@@ -199,6 +200,54 @@ export async function setStaffLogin(staffId, formData) {
   await db.query(`UPDATE staff SET login_pick = $2 WHERE id = $1 AND active`, [staffId, on]);
   await log(me.id, on ? 'staff_login_on' : 'staff_login_off', 'staff', staffId);
   revalidatePath('/staff');
+}
+
+// A person who leaves: the record stays (history keeps their name) but they can no longer log in.
+export async function removeStaff(staffId) {
+  const me = await requireAdmin();
+  if (staffId === me.id) redirect('/staff?msg=self');
+  const { rows: [t] } = await db.query('SELECT role FROM staff WHERE id = $1 AND active', [staffId]);
+  if (!t) redirect('/staff');
+  if (t.role === 'admin') {
+    const { rows: [c] } = await db.query(`SELECT count(*)::int AS n FROM staff WHERE active AND role = 'admin' AND id <> $1`, [staffId]);
+    if (c.n === 0) redirect('/staff?msg=last_admin');
+  }
+  await db.query('UPDATE staff SET active = false, login_pick = false WHERE id = $1', [staffId]);
+  await log(me.id, 'staff_remove', 'staff', staffId, t.role);
+  revalidatePath('/staff');
+  redirect('/staff?msg=removed');
+}
+
+export async function setStaffRole(staffId, formData) {
+  const me = await requireAdmin();
+  const role = String(formData.get('role') || '');
+  if (!ROLES.includes(role)) redirect('/staff?msg=bad');
+  const { rows: [t] } = await db.query('SELECT role FROM staff WHERE id = $1 AND active', [staffId]);
+  if (!t) redirect('/staff');
+  if (t.role === 'admin' && role !== 'admin') {
+    const { rows: [c] } = await db.query(`SELECT count(*)::int AS n FROM staff WHERE active AND role = 'admin' AND id <> $1`, [staffId]);
+    if (c.n === 0) redirect('/staff?msg=last_admin');
+  }
+  // the role CHECK on `staff` also gates provider roles used by slots; changing a doctor's role does not move their slots
+  await db.query('UPDATE staff SET role = $2 WHERE id = $1', [staffId, role]);
+  await log(me.id, 'staff_role', 'staff', staffId, `${t.role}>${role}`);
+  revalidatePath('/staff');
+  redirect('/staff?msg=saved');
+}
+
+// The access table: one checkbox per role and page. Admin is not in the table (always everything).
+export async function saveAccess(formData) {
+  const me = await requireAdmin();
+  const rows = [];
+  for (const role of ['front_desk', 'surgeon', 'physio']) {
+    for (const [page] of PAGES) rows.push([role, page, !ADMIN_ONLY.includes(page) && formData.get(`${role}|${page}`) === 'on']);
+  }
+  // one statement, not 33: the database is far away and each round trip costs time
+  await db.query(`INSERT INTO role_access (role, page, allowed) SELECT * FROM unnest($1::text[], $2::text[], $3::boolean[])
+                  ON CONFLICT (role, page) DO UPDATE SET allowed = EXCLUDED.allowed`, [rows.map(r => r[0]), rows.map(r => r[1]), rows.map(r => r[2])]);
+  await log(me.id, 'access_saved', 'role_access', null);
+  revalidatePath('/', 'layout');
+  redirect('/staff?msg=saved');
 }
 
 // ---- Instagram Direct: staff take over a chat and answer from the panel ----

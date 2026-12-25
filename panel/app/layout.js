@@ -8,6 +8,7 @@ import Nav, { MobileBars, RailToggle } from './Nav.js';
 import SoundToggle, { GuideButton } from './SoundToggle.js';
 import Icon from './Icon.js';
 import { BRAND } from '@/lib/brand.js';
+import { allowedFor } from '@/lib/access.js';
 import Guide from './Guide.js';
 import { db } from '@/lib/db.js';
 
@@ -27,6 +28,7 @@ export default async function RootLayout({ children }) {
     (SELECT count(*) FROM callbacks WHERE status = 'open') AS callbacks,
     (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.status = 'proposed' AND s.starts_at > now()) AS proposed,
     (SELECT count(*) FROM sms_log WHERE seen_at IS NULL) AS sms`)).rows[0] : null;
+  const allow = me ? await allowedFor(me.role) : [];
   const nums = counts && { urgent: Number(counts.urgent), callbacks: Number(counts.callbacks), proposed: Number(counts.proposed), sms: Number(counts.sms) };
   return (
     <html lang="fa" dir="rtl">
@@ -40,7 +42,7 @@ export default async function RootLayout({ children }) {
                 <img className="brand-mark" src={BRAND.logo} alt="" width="44" height="44" />
                 <span className="label">{BRAND.name}<small>{BRAND.tagline}</small></span>
               </div>
-              <Nav counts={nums} role={me.role} />
+              <Nav counts={nums} allow={allow} />
               <div className="who nav-gap">
                 <RailToggle />
                 <SoundToggle />
@@ -50,8 +52,8 @@ export default async function RootLayout({ children }) {
               </div>
             </aside>
             <div className="content">
-              <MobileBars counts={nums} brand={BRAND} role={me.role} />
-              <Live />
+              <MobileBars counts={nums} brand={BRAND} allow={allow} />
+              {allow.includes('/') && <Live />}
               <div className="page-row"><main id="main">{children}</main><Guide /></div>
             </div>
           </div>
