@@ -16,7 +16,7 @@ const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
 export const metadata = {
   metadataBase: new URL(process.env.PUBLIC_URL || 'https://clinic.mangorope.ir'),
   title: 'میز پذیرش کلینیک', description: 'Clinic Desk demo panel (fictional data)',
-  icons: { icon: '/images/logo.png' },
+  icons: { icon: '/images/logo.png?v=2' },
   openGraph: { title: 'دستیار هوشمند پذیرش کلینیک', description: 'نمونه‌ی نمایشی با داده‌ی خیالی', images: ['/images/share-card.jpg'] },
 };
 
@@ -48,13 +48,11 @@ export default async function RootLayout({ children }) {
                 <div className="me"><b>{me.name}</b><span>{ROLE_LABEL[me.role]}</span></div>
                 <form action={logout}><button type="submit" className="side-btn logout"><Icon name="logout" size={18} /><span className="label">خروج</span></button></form>
               </div>
-              <span className="side-mark" aria-hidden="true" />
             </aside>
             <div className="content">
               <MobileBars counts={nums} brand={BRAND} role={me.role} />
               <Live />
               <div className="page-row"><main id="main">{children}</main><Guide /></div>
-              <span className="page-mark" aria-hidden="true" />
             </div>
           </div>
         ) : (

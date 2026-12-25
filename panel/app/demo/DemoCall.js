@@ -103,7 +103,7 @@ export default function DemoCall({ isOwner = false }) {
   return (
     <div className="demo">
       <header className="demo-head hero">
-        <img className="brand-mark" src="/images/logo.png" alt="" />
+        <img className="brand-mark" src="/images/logo.png?v=2" alt="" />
         <div>
           <h1>دستیار هوشمند پذیرش، نمونه‌ی زنده</h1>
           <p className="sub">یک کلینیک ارتوپدی خیالی. یکی از ۴ حالت را انتخاب کنید و تماس را شروع کنید. در سمت چپ می‌بینید پذیرش همزمان چه چیزی روی صفحه‌اش دارد.</p>

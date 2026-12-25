@@ -25,6 +25,7 @@ export const GROUPS = [
     ['/calendar', 'calendar', 'تقویم نوبت‌ها'],
     ['/reports', 'chart', 'گزارش‌ها'],
     ['/agents', 'bot', 'دستیارها'],
+    ['/staff', 'userCheck', 'همکاران و نقش‌ها'],
   ] },
   { key: 'demo', title: 'نمایش و دموها', items: [
     ['/alerts', 'bell', 'هشدار به همکاران'],

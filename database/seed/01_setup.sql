@@ -8,6 +8,7 @@ INSERT INTO staff (name, name_fa, role, areas) VALUES
   ('N. Bahrami',     'ن. بهرامی',     'physio',     '{knee,hip,shoulder,hand}'),
   ('S. Javadi',      'س. جوادی',      'front_desk', '{}'),
   ('M. Tavakoli',    'م. توکلی',      'admin',      '{}');
+UPDATE staff SET login_pick = true WHERE name IN ('M. Tavakoli', 'S. Javadi', 'Dr. A. Mehrvar');
 
 INSERT INTO appointment_types (id, name, minutes, provider_role) VALUES
   ('new_consultation', 'New consultation', 30, 'surgeon'),

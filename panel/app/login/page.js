@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic';
 
 export default async function LoginPage() {
   if (await currentStaff()) redirect('/');
-  const { rows: staff } = await db.query('SELECT id, coalesce(name_fa, name) AS name, role FROM staff WHERE active ORDER BY role, name');
+  const { rows: staff } = await db.query(`SELECT id, coalesce(name_fa, name) AS name, role FROM staff WHERE active AND login_pick ORDER BY array_position(ARRAY['admin','front_desk','surgeon','physio'], role), name`);
   return (
     <div className="login-wrap"><div className="login card"><img className="logo-lg" src={BRAND.logo} alt="" width="64" height="64" />
       <h1>ورود به پنل</h1>
-      <p className="sub">{BRAND.name} · {BRAND.tagline}</p>
-      <LoginForm staff={staff.map(s => ({ id: s.id, label: s.name, group: ROLE_LABEL[s.role] }))} />
+      <p className="sub">{BRAND.name}</p>
+      <LoginForm staff={staff.map(s => ({ id: s.id, label: s.name, role: ROLE_LABEL[s.role] }))} />
     </div></div>
   );
 }

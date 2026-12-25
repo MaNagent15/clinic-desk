@@ -172,6 +172,35 @@ export async function setReminders(formData) {
   revalidatePath('/agents');
 }
 
+// ---- Staff names and roles (admin only) ----
+const ROLES = ['admin', 'front_desk', 'surgeon', 'physio'];
+
+export async function addStaff(formData) {
+  const me = await requireAdmin();
+  const name = String(formData.get('name') || '').trim().slice(0, 60);
+  const role = String(formData.get('role') || '');
+  if (!name || !ROLES.includes(role)) redirect('/staff?msg=bad');
+  const { rows } = await db.query(
+    `INSERT INTO staff (name, name_fa, role, login_pick) VALUES ($1, $1, $2, $3) RETURNING id`, [name, role, formData.get('login_pick') === 'on']);
+  await log(me.id, 'staff_add', 'staff', rows[0].id, role);
+  revalidatePath('/staff');
+  redirect('/staff?msg=added');
+}
+
+export async function setStaffLogin(staffId, formData) {
+  const me = await requireAdmin();
+  const on = formData.get('on') === '1';
+  // an admin who hides every admin from the login list would lock the team out of the list; keep at least one admin visible
+  if (!on) {
+    const { rows } = await db.query(`SELECT count(*)::int AS n FROM staff WHERE active AND login_pick AND role = 'admin' AND id <> $1`, [staffId]);
+    const { rows: [t] } = await db.query(`SELECT role FROM staff WHERE id = $1`, [staffId]);
+    if (t?.role === 'admin' && rows[0].n === 0) redirect('/staff?msg=last_admin');
+  }
+  await db.query(`UPDATE staff SET login_pick = $2 WHERE id = $1 AND active`, [staffId, on]);
+  await log(me.id, on ? 'staff_login_on' : 'staff_login_off', 'staff', staffId);
+  revalidatePath('/staff');
+}
+
 // ---- Instagram Direct: staff take over a chat and answer from the panel ----
 const WINDOW_H = 24;                 // Instagram allows a reply for 24 hours after the patient's last message
 

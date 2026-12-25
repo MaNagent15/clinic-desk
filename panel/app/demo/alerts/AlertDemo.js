@@ -14,7 +14,7 @@ export default function AlertDemo() {
   return (
     <div className="demo">
       <header className="demo-head hero">
-        <img className="brand-mark" src="/images/logo.png" alt="" />
+        <img className="brand-mark" src="/images/logo.png?v=2" alt="" />
         <div>
           <h1>هشدار فوری به همکاران، نمونه</h1>
           <p className="sub">وقتی بیمار علامت خطر می‌گوید، همکاران همان لحظه در گروهشان خبردار می‌شوند. دکمه‌ای را بزنید.</p>

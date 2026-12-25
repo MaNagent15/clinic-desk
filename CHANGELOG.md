@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 (login list, staff page, logo cache; Mari's corrections)
+- **Login name list is small:** a short list that opens right under the field, as wide as the password field, instead of the full-screen phone picker (same on computer and phone). Three names: م. توکلی (مدیر), س. جوادی (پذیرش), دکتر ا. مهرور (جراح), each with the role beside it. Arrow keys, Enter and Escape work.
+- **New page «همکاران و نقش‌ها»** (menu group «برنامه و گزارش»; only the admin can change): list of staff with role, a switch for who appears in the login list, and «افزودن نام» with a role (مدیر، پذیرش، جراح، فیزیوتراپ). The role decides the menu. At least one admin always stays in the login list. A new name gets login and menu only; booking with a new doctor still needs that doctor's time slots. Migration `009_staff_login.sql` (column `staff.login_pick`, run on Coolify; `schema.sql` and `seed/01_setup.sql` have it).
+- **«داده‌ی خیالی» removed from the panel title** (menu, login). The panel subtitle is «پنل مدیریت». The data is still fictional and the demo pages still say so.
+- **Logo:** the new logo was already the real logo, but browsers kept the old picture for 4 hours (cache). The address is now `logo.png?v=2` (menu, top bar, login, tab icon, demo pages). **The faint logo marks in the menu and page background are removed** (Mari did not want a background).
+
 ## 2026-12-24 (reminder timer on n8n)
 - Workflow `mango · clinic · reminders` created on n8n (id `2y36okTjWbg9E1fO`, **inactive**): every 10 minutes `POST https://clinic.mangorope.ir/api/reminders`. Not switched on because (1) the endpoint may not be deployed yet and (2) its credential must be made by Mari in n8n: type Header Auth, name `clinic · reminders secret`, header name `x-tools-secret`, value = `PHONE_TOOLS_SECRET` from `.env` (never in chat or git). The reminder switch on the Agents page is still off.
 

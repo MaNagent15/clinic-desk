@@ -43,7 +43,7 @@ export default function SimInstagram({ isStaff }) {
   return (
     <div className="demo">
       <header className="demo-head hero">
-        <img className="brand-mark" src="/images/logo.png" alt="" />
+        <img className="brand-mark" src="/images/logo.png?v=2" alt="" />
         <div>
           <h1>دایرکت اینستاگرام کلینیک، نمونه‌ی زنده</h1>
           <p className="sub">مثل یک بیمار برای کلینیک خیالی «سرو» پیام بدهید. پیام شما به همان دستیار واقعی می‌رسد و کنار گفتگو (در موبایل پایین آن) می‌بینید پذیرش چه چیزی می‌بیند.</p>
@@ -53,7 +53,7 @@ export default function SimInstagram({ isStaff }) {
       <div className="demo-grid">
         <section className="ig" aria-label="دایرکت">
           <div className="ig-top">
-            <img className="avatar" src="/images/logo.png" alt="" />
+            <img className="avatar" src="/images/logo.png?v=2" alt="" />
             <div><b>کلینیک ارتوپدی سرو</b><small>اینستاگرام · نمونه‌ی نمایشی</small></div>
             <button className="ghost" onClick={restart} type="button">گفتگوی تازه</button>
           </div>

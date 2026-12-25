@@ -14,7 +14,8 @@ CREATE TABLE staff (
   role text NOT NULL CHECK (role IN ('surgeon','physio','front_desk','admin')),
   areas text[] NOT NULL DEFAULT '{}',   -- e.g. {knee,hip}; used to match providers
   telegram_chat_id text,
-  active boolean NOT NULL DEFAULT true
+  active boolean NOT NULL DEFAULT true,
+  login_pick boolean NOT NULL DEFAULT false   -- shown in the short name list on the login page
 );
 
 CREATE TABLE appointment_types (
