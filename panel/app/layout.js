@@ -43,7 +43,7 @@ export default async function RootLayout({ children }) {
                 <span className="label">{BRAND.name}<small>{BRAND.tagline}</small></span>
               </div>
               <Nav counts={nums} allow={allow} />
-              <Guide />
+              {me.role !== 'surgeon' && me.role !== 'physio' && <Guide />}
               <div className="who nav-gap">
                 <RailToggle />
                 <SoundToggle />

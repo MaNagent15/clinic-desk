@@ -29,14 +29,14 @@ export default async function AgentsPage() {
       <PageHead icon="bot" title="دستیارها" />
       <p className="sub">«فعال» یعنی دستیار الان کار می‌کند. کلید «روشن/خاموش» فقط برای دستیار تلفن و نوبت‌دهی است؛ خاموش یعنی پیام‌ها ثبت می‌شوند و همکاران در صف می‌بینند ولی دستیار کاری نمی‌کند.{!canEdit && ' تغییر کلیدها فقط برای مدیر است.'}</p>
       <div className="card table-wrap" style={{ padding: 0 }}>
-        <table>
+        <table className="agents">
           <thead><tr><th>دستیار</th><th>کار</th><th>وضعیت</th></tr></thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.agent}>
-                <td><b>{AGENTS[r.agent][0]}</b></td>
-                <td className="small">{AGENTS[r.agent][1]}</td>
-                <td>
+                <td data-l="دستیار"><b>{AGENTS[r.agent][0]}</b></td>
+                <td className="small" data-l="کار">{AGENTS[r.agent][1]}</td>
+                <td data-l="وضعیت">
                   {AGENTS[r.agent][2] !== 'switch' ? <span className={'badge ' + KIND_BADGE[AGENTS[r.agent][2]][1]}>{KIND_BADGE[AGENTS[r.agent][2]][0]}</span> : (
                   <form className="inline" action={setAgent.bind(null, r.agent)}>
                     <input type="hidden" name="enabled" value={r.enabled ? 'off' : 'on'} />

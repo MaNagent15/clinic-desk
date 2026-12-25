@@ -594,3 +594,14 @@ h2.sec { font-size: 16px; margin: 18px 0 8px; }
 table.rep th, table.rep td { text-align: start; padding: 8px 10px; white-space: nowrap; }
 .rep-days { padding: 8px 14px; margin: 10px 0; }
 .rep-days summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+
+/* Agents table on a phone: one card per agent instead of a wide table */
+@media (max-width: 820px) {
+  main table.agents, main table.agents tbody { display: block; overflow: visible; }
+  table.agents thead { display: none; }
+  table.agents tr { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px; }
+  table.agents td { display: block; padding: 2px 0; border: 0; background: none !important; width: auto; }
+  table.agents td:first-child { font-size: 16px; }
+  table.agents td.small { font-size: 13.5px; line-height: 1.7; }
+  table.agents td:last-child { margin-top: 6px; }
+}

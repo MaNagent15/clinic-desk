@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-25: Agents table becomes one card per agent on phones; the panel guide is hidden for doctor roles (surgeon, physio).
+
 ## 2026-12-25 (visit report, step 3)
 - **«گزارش‌ها» now starts with «نوبت‌ها و حضور»:** pick 7, 30 or 90 days. Cards: visits, attendance (آمد ÷ آمد+نیامد), no-show, cancel (with how many the patient cancelled), patient confirmed on the link, still not answered, call-backs created for unanswered visits, past visits nobody marked. A table per doctor and a folded «روز به روز» table (each day links to «برنامه‌ی امروز»). Proposals nobody confirmed are not counted. All numbers come from the existing visit, history, text and call-back tables, so nothing is recorded twice. The older request and message charts follow below.
 - **Download:** «دانلود فایل اکسل (CSV)» (`/reports/export?r=`): one line per visit (date, time, doctor, patient, type, status, reminder text, second text, patient answer, call-back made). No phone numbers; cells that start with = + - @ are made safe; opens in Excel with Persian text. Same access as the reports page (doctors by default cannot open it).
