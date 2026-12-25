@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>encoder</title></head>
+<body style="margin:0;background:#000">
+<script>
+// Encodes out/frames/*.jpg into a WebM file with exact timestamps (WebCodecs VideoEncoder, VP9),
+// then writes the WebM container itself (EBML). Not real time, so no frame is ever late.
+// Called by render.mjs; uploads the result to /upload.
+const q = new URLSearchParams(location.search);
+const N = +q.get('n'), FPS = +q.get('fps'), W = +q.get('w'), H = +q.get('h'), NAME = q.get('name');
+const KEY_EVERY = FPS * 2;                                   // a keyframe (and a new cluster) every 2 seconds
+
+// ---- tiny EBML writer ----
+const enc = new TextEncoder();
+const cat = parts => { const n = parts.reduce((a, p) => a + p.length, 0); const o = new Uint8Array(n); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; };
+const idBytes = id => { const b = []; let x = id; while (x > 0) { b.unshift(x & 0xff); x = Math.floor(x / 256); } return Uint8Array.from(b); };
+function vsize(n) {                                          // EBML variable-length size
+  for (let len = 1; len <= 8; len++) {
+    if (n < 2 ** (7 * len) - 1) { const b = new Uint8Array(len); let x = n; for (let i = len - 1; i >= 0; i--) { b[i] = x % 256; x = Math.floor(x / 256); } b[0] |= 1 << (8 - len); return b; }
+  }
+  throw new Error('too big');
+}
+const el = (id, ...kids) => { const body = cat(kids); return cat([idBytes(id), vsize(body.length), body]); };
+const uint = (id, v, fixed) => { const b = []; let x = v; do { b.unshift(x % 256); x = Math.floor(x / 256); } while (x > 0); while (fixed && b.length < fixed) b.unshift(0); return el(id, Uint8Array.from(b)); };
+const str = (id, s) => el(id, enc.encode(s));
+const flt = (id, v) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v); return el(id, b); };
+
+function webm(chunks, durationMs, codecId) {
+  const header = el(0x1A45DFA3, uint(0x4286, 1), uint(0x42F7, 1), uint(0x42F2, 4), uint(0x42F3, 8), str(0x4282, 'webm'), uint(0x4287, 4), uint(0x4285, 2));
+  const info = el(0x1549A966, uint(0x2AD7B1, 1000000), flt(0x4489, durationMs), str(0x4D80, 'clinic-desk'), str(0x5741, 'clinic-desk'));
+  const tracks = el(0x1654AE6B, el(0xAE, uint(0xD7, 1), uint(0x73C5, 1), uint(0x83, 1), uint(0x9C, 0), str(0x86, codecId), el(0xE0, uint(0xB0, W), uint(0xBA, H))));
+  // clusters: one per keyframe
+  const groups = []; for (const c of chunks) { if (c.key || !groups.length) groups.push([]); groups[groups.length - 1].push(c); }
+  const clusters = groups.map(g => {
+    const t0 = Math.round(g[0].ts / 1000);
+    const blocks = g.map(c => { const rel = Math.round(c.ts / 1000) - t0; const h = new Uint8Array(4); h[0] = 0x81; h[1] = (rel >> 8) & 0xff; h[2] = rel & 0xff; h[3] = c.key ? 0x80 : 0; return el(0xA3, h, c.data); });
+    return { t0, bytes: el(0x1F43B675, uint(0xE7, t0), ...blocks) };
+  });
+  // cues before the clusters, with fixed-width numbers so their size is known before the positions
+  const cueOf = (t, pos) => el(0xBB, uint(0xB3, t, 8), el(0xB7, uint(0xF7, 1, 1), uint(0xF1, pos, 8)));
+  const cueLen = el(0x1C53BB6B, ...clusters.map(() => cueOf(0, 0))).length;
+  let pos = info.length + tracks.length + cueLen; const cuePoints = [];
+  for (const c of clusters) { cuePoints.push(cueOf(c.t0, pos)); pos += c.bytes.length; }
+  const cues = el(0x1C53BB6B, ...cuePoints);
+  const segment = el(0x18538067, info, tracks, cues, ...clusters.map(c => c.bytes));
+  return cat([header, segment]);
+}
+
+window.done = (async () => {
+  const tries = [['vp09.00.40.08', 'V_VP9'], ['vp8', 'V_VP8']];
+  let pick;
+  for (const [codec, id] of tries) {
+    const cfg = { codec, width: W, height: H, bitrate: 10_000_000, framerate: FPS, latencyMode: 'quality' };
+    if ((await VideoEncoder.isConfigSupported(cfg)).supported) { pick = [cfg, id]; break; }
+  }
+  if (!pick) return { error: 'no VP9/VP8 encoder' };
+  const chunks = []; let failed = null;
+  const encoder = new VideoEncoder({
+    output: c => { const data = new Uint8Array(c.byteLength); c.copyTo(data); chunks.push({ ts: c.timestamp, key: c.type === 'key', data }); },
+    error: e => { failed = e.message; },
+  });
+  encoder.configure(pick[0]);
+  const load = i => fetch(`out/frames/${String(i).padStart(5, '0')}.jpg`).then(r => r.blob()).then(b => createImageBitmap(b));
+  let next = load(0);
+  for (let i = 0; i < N && !failed; i++) {
+    const bmp = await next; if (i + 1 < N) next = load(i + 1);
+    const frame = new VideoFrame(bmp, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    encoder.encode(frame, { keyFrame: i % KEY_EVERY === 0 });
+    frame.close(); bmp.close();
+    while (encoder.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
+  }
+  await encoder.flush();
+  if (failed) return { error: failed };
+  chunks.sort((a, b) => a.ts - b.ts);
+  const file = webm(chunks, (N * 1000) / FPS, pick[1]);
+  await fetch('/upload?name=' + encodeURIComponent(NAME), { method: 'POST', body: file });
+  return { codec: pick[0].codec, bytes: file.length, frames: chunks.length, keyframes: chunks.filter(c => c.key).length };
+})();
+</script>
+</body></html>

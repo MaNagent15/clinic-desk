@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Clinic Desk intro (60 s, 16:9)</title>
+<!--
+  Intro video for clinic owners. Script: docs/video-script.md (v2).
+  Every frame is drawn from the time t by window.seek(t): no CSS animation, no transitions,
+  so render.mjs can capture frame by frame. Open in a browser and add ?play to watch it live.
+  Fictional data only.
+-->
+<style>
+@font-face { font-family: Vazirmatn; font-weight: 100 900; src: url(assets/fonts/vazirmatn-persian.woff2) format("woff2");
+  unicode-range: U+600-6FF, U+750-77F, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Vazirmatn; font-weight: 100 900; src: url(assets/fonts/vazirmatn-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+:root {
+  --bg: #f4f6f3; --surface: #fff; --ink: #1f2a26; --muted: #66726c; --line: #e4e9e5;
+  --green: #2f6f5e; --green-soft: #e6f1ed; --dark: #1d463b;
+  --p1: #b42318; --p1-bg: #fde8e6; --p2: #b54708; --p2-bg: #fef0e1; --p3: #1d5fa8; --p3-bg: #e6f0fb; --p4: #4a5568; --p4-bg: #eef0f3;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+body { font-family: Vazirmatn, Tahoma, sans-serif; color: var(--ink); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+.abs { position: absolute; }
+.sec { position: absolute; inset: 0; }
+#dark { position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 30%, #2a5e50 0%, var(--dark) 55%, #163a30 100%); }
+.h { position: absolute; font-weight: 800; letter-spacing: 0; line-height: 1.25; }
+.h.big { font-size: 84px; } .h.mid { font-size: 66px; }
+.h.light { color: #fff; } .h.ink { color: var(--ink); }
+.center-x { left: 0; right: 0; text-align: center; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 24px 60px rgba(20, 40, 34, .16), 0 4px 12px rgba(20, 40, 34, .08); }
+.ic { width: 40px; height: 40px; flex: none; }
+.ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 18px; font-weight: 700; font-size: 26px; }
+.P1 { background: var(--p1-bg); color: var(--p1); } .P2 { background: var(--p2-bg); color: var(--p2); }
+.P3 { background: var(--p3-bg); color: var(--p3); } .P4 { background: var(--p4-bg); color: var(--p4); }
+.ok { background: #e3f4ea; color: #14532d; } .none { background: #f1f2f4; color: #374151; } .bad { background: #fde8e8; color: #7f1d1d; }
+.btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; font-weight: 700; font-size: 28px; padding: 14px 30px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+.btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* Subtitle and corner label */
+#sub { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); max-width: 1560px; text-align: center;
+  font-size: 42px; font-weight: 600; line-height: 1.55; color: #fff; background: rgba(18, 38, 32, .84); padding: 14px 38px; border-radius: 22px; white-space: nowrap; }
+#demo { position: absolute; left: 40px; top: 34px; font-size: 22px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.88);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 18px; }
+
+/* Shot 1-2: notification stack */
+.note { position: absolute; left: 50%; top: 545px; width: 840px; margin-left: -420px; margin-top: -56px; height: 112px; display: flex; align-items: center; gap: 22px; padding: 0 30px; }
+.note .ic { width: 64px; height: 64px; border-radius: 18px; padding: 14px; color: #fff; }
+.note .ic.phone { background: var(--green); } .note .ic.ig { background: #8a3ab9; }
+.note b { font-size: 30px; display: block; } .note span.t { font-size: 27px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 560px; }
+.note .time { margin-inline-start: auto; font-size: 26px; color: var(--muted); align-self: flex-start; margin-top: 24px; }
+.note .chip { position: absolute; left: 26px; top: 50%; margin-top: -26px; font-size: 26px; font-weight: 800; padding: 8px 22px; border-radius: 999px; background: #3b2a2a; color: #fff; }
+
+/* Shot 3: real inbox screenshot */
+#inbox { position: absolute; left: 210px; top: 168px; width: 1500px; border-radius: 22px; overflow: hidden; }
+#inbox img { display: block; width: 100%; }
+
+/* Shot 4: priority rows */
+.prow { position: absolute; right: 360px; width: 1200px; height: 132px; display: flex; align-items: center; gap: 36px; }
+.prow .pb { width: 190px; height: 104px; border-radius: 26px; display: flex; align-items: center; justify-content: center; font-size: 50px; font-weight: 800; flex: none; }
+.prow .pl { font-size: 50px; font-weight: 800; width: 260px; flex: none; }
+.prow .pd { font-size: 34px; color: var(--muted); }
+
+/* Shot 5: emergency */
+#req { position: absolute; left: 360px; width: 1200px; top: 400px; padding: 30px 40px; display: flex; gap: 26px; align-items: flex-start; border-right: 10px solid var(--line); }
+.av { width: 76px; height: 76px; border-radius: 50%; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 36px; display: flex; align-items: center; justify-content: center; flex: none; }
+#req .name { font-size: 34px; font-weight: 800; } #req .src { font-size: 26px; color: var(--muted); margin-inline-start: 14px; font-weight: 400; }
+#req .txt { font-size: 32px; margin-top: 10px; }
+#alert { position: absolute; left: 360px; width: 1200px; top: 176px; padding: 26px 36px; display: flex; gap: 24px; align-items: center; background: var(--p1); color: #fff; border-radius: 24px; box-shadow: 0 24px 60px rgba(120, 20, 10, .3); }
+#alert .ic { width: 62px; height: 62px; } #alert b { font-size: 34px; display: block; } #alert span { font-size: 28px; opacity: .92; }
+#reply { position: absolute; left: 360px; width: 1200px; top: 660px; padding: 24px 36px; border: 2px solid var(--p1); background: #fff; border-radius: 24px; font-size: 32px; }
+#reply small { display: block; font-size: 24px; color: var(--muted); margin-bottom: 4px; }
+
+/* Shot 6: DM + approval */
+#dm { position: absolute; right: 110px; top: 210px; width: 800px; height: 660px; overflow: hidden; }
+#dm .top { display: flex; align-items: center; gap: 18px; padding: 22px 30px; border-bottom: 1px solid var(--line); }
+#dm .top img { width: 56px; height: 56px; } #dm .top b { font-size: 30px; display: block; } #dm .top span { font-size: 22px; color: var(--muted); }
+.bub { position: absolute; max-width: 600px; font-size: 29px; line-height: 1.6; padding: 18px 26px; border-radius: 26px; }
+.bub.pt { right: 30px; background: #f1f2f4; border-bottom-right-radius: 8px; }
+.bub.as { left: 30px; background: var(--green); color: #fff; border-bottom-left-radius: 8px; }
+.bub .who { display: block; font-size: 21px; opacity: .7; margin-bottom: 2px; }
+#appr { position: absolute; left: 110px; top: 250px; width: 760px; padding: 34px 40px; border-right: 10px solid var(--p3); }
+#appr h3 { margin: 0 0 18px; font-size: 34px; } #appr .row { display: flex; justify-content: space-between; font-size: 29px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#appr .row span { color: var(--muted); } #appr .acts { display: flex; gap: 18px; margin-top: 26px; align-items: center; }
+#apprOk { position: absolute; left: 40px; top: 34px; }
+.cursor { position: absolute; width: 54px; height: 54px; z-index: 5; }
+.cursor svg { width: 100%; height: 100%; }
+.tap { position: absolute; width: 70px; height: 70px; border-radius: 50%; background: rgba(47, 111, 94, .28); border: 3px solid rgba(47, 111, 94, .6); z-index: 6; }
+
+/* Shot 7: phone */
+#phone { position: absolute; left: 420px; top: 74px; width: 420px; height: 850px; border-radius: 64px; background: #10201b; padding: 16px; box-shadow: 0 40px 80px rgba(20, 40, 34, .3); }
+#screen { position: relative; width: 100%; height: 100%; border-radius: 50px; background: #fff; overflow: hidden; }
+#screen .bar { height: 96px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; font-size: 24px; font-weight: 700; border-bottom: 1px solid var(--line); background: #fafbfa; }
+#sms { position: absolute; right: 18px; left: 40px; top: 130px; background: #f1f2f4; border-radius: 26px; border-bottom-right-radius: 8px; padding: 18px 22px; font-size: 22px; line-height: 1.7; }
+#sms a { color: var(--p3); text-decoration: underline; direction: ltr; unicode-bidi: embed; }
+#link { position: absolute; inset: 0; background: var(--bg); padding: 70px 24px 24px; }
+#link h4 { margin: 0; font-size: 32px; } #link .s { font-size: 18px; color: var(--muted); margin: 6px 0 18px; }
+#link .card { border-radius: 20px; padding: 18px 20px; font-size: 22px; line-height: 1.8; box-shadow: none; margin-bottom: 16px; }
+#link .btn { width: 100%; font-size: 23px; padding: 14px 10px; margin-bottom: 12px; }
+#done { position: absolute; left: 24px; right: 24px; top: 380px; background: #e3f4ea; color: #14532d; border-radius: 18px; padding: 18px; font-size: 22px; font-weight: 700; display: flex; gap: 12px; align-items: center; }
+#done .ic { width: 34px; height: 34px; }
+
+/* Shot 8: follow-up timeline */
+#chip { position: absolute; left: 50%; top: 220px; width: 640px; margin-left: -320px; height: 96px; border-radius: 999px; background: var(--dark); color: #fff; font-size: 40px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#chip span { position: absolute; left: 0; right: 0; text-align: center; }
+.step { position: absolute; top: 400px; width: 480px; height: 300px; padding: 34px; display: flex; flex-direction: column; gap: 14px; }
+.step .ic { width: 76px; height: 76px; padding: 16px; border-radius: 22px; background: var(--line); color: var(--muted); }
+.step b { font-size: 38px; } .step span { font-size: 27px; color: var(--muted); line-height: 1.55; }
+#track { position: absolute; top: 760px; left: 150px; width: 1620px; height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+#track i { position: absolute; right: 0; top: 0; bottom: 0; background: var(--green); }
+
+/* Shot 9: today table */
+#today { position: absolute; left: 140px; top: 170px; width: 1640px; transform-origin: 70% 30%; }
+.stats { display: flex; gap: 22px; margin-bottom: 26px; }
+.stat { flex: 1; padding: 22px 28px; border-radius: 22px; background: #fff; border: 1px solid var(--line); border-top: 6px solid; }
+.stat b { font-size: 50px; display: block; line-height: 1.2; } .stat span { font-size: 24px; color: var(--muted); }
+table.t { width: 100%; border-collapse: collapse; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px rgba(20, 40, 34, .12); font-size: 27px; }
+table.t th { text-align: right; font-weight: 600; color: var(--muted); font-size: 23px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+table.t td { padding: 18px 22px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.t .badge { font-size: 22px; padding: 4px 14px; }
+table.t .btn { font-size: 22px; padding: 8px 20px; border-radius: 12px; }
+
+/* Shot 10: report counters */
+.ctr { position: absolute; top: 300px; width: 480px; height: 330px; padding: 40px; border-top: 10px solid; display: flex; flex-direction: column; justify-content: center; }
+.ctr b { font-size: 120px; line-height: 1.1; } .ctr span { font-size: 36px; font-weight: 700; } .ctr small { font-size: 22px; color: var(--muted); margin-top: 8px; }
+#csv { position: absolute; left: 50%; top: 700px; transform: translateX(-50%); gap: 14px; }
+#csv .ic { width: 34px; height: 34px; }
+
+/* Shot 11: end card */
+#end { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, var(--bg) 70%); }
+#endLogo { position: absolute; left: 50%; top: 210px; width: 170px; height: 170px; margin-left: -85px; border-radius: 40px; background: #fff; box-shadow: 0 20px 50px rgba(20, 40, 34, .14); padding: 22px; }
+#endLogo img { width: 100%; height: 100%; object-fit: contain; }
+#endLine { top: 440px; font-size: 96px; color: var(--ink); }
+#endSub { top: 600px; font-size: 38px; color: var(--muted); font-weight: 600; }
+#endUrl { position: absolute; left: 50%; top: 720px; transform: translateX(-50%); font-size: 46px; font-weight: 800; color: var(--green); direction: ltr; border: 3px solid var(--green); border-radius: 999px; padding: 10px 46px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="dark"></div>
+
+  <!-- Shots 1-2 -->
+  <div class="sec" id="s12">
+    <div class="h big light center-x" id="h1" style="top:70px">پیام‌های بی‌جواب</div>
+    <div class="h big light center-x" id="h2" style="top:70px">کدام‌یک فوری است؟</div>
+    <div id="notes"></div>
+  </div>
+
+  <!-- Shot 3 -->
+  <div class="sec" id="s3">
+    <div class="h mid ink center-x" id="h3" style="top:52px">همه در یک صندوق</div>
+    <div id="inbox" class="card"><img src="assets/shots/inbox.png" alt=""></div>
+  </div>
+
+  <!-- Shot 4 -->
+  <div class="sec" id="s4">
+    <div class="h mid ink center-x" id="h4" style="top:70px">۴ سطح فوریت</div>
+    <div id="prows"></div>
+  </div>
+
+  <!-- Shot 5 -->
+  <div class="sec" id="s5">
+    <div class="h mid ink" id="h5" style="top:52px; right:360px">نشانه‌ی خطر؟ خبر فوری</div>
+    <div id="alert"><div class="ic" data-i="bell"></div><div><b>هشدار فوری به همکاران · P1</b><span>پیام با نشانه‌ی خطر از ر. کاظمی (دایرکت). همین الان پیگیری کنید.</span></div></div>
+    <div id="req" class="card">
+      <div class="av">ر</div>
+      <div style="flex:1">
+        <div><span class="name">ر. کاظمی</span><span class="src">دایرکت · ۲۱:۱۳</span></div>
+        <div class="txt">«دو روز پیش عمل کردم و درد شدید قفسه‌ی سینه دارم.»</div>
+      </div>
+      <div style="position:relative; width:250px; height:52px">
+        <span class="badge P4 abs" id="b5a" style="left:0">در حال بررسی</span>
+        <span class="badge P1 abs" id="b5b" style="left:0">P1 · اورژانس</span>
+      </div>
+    </div>
+    <div id="reply"><small>جواب خودکار به بیمار</small>«لطفاً همین الان با اورژانس ۱۱۵ تماس بگیرید.»</div>
+  </div>
+
+  <!-- Shot 6 -->
+  <div class="sec" id="s6">
+    <div class="h mid ink center-x" id="h6" style="top:70px">پیشنهاد از دستیار، تصمیم با شما</div>
+    <div id="dm" class="card">
+      <div class="top"><img src="assets/logo.png" alt=""><div><b>کلینیک ارتوپدی سرو</b><span>دایرکت اینستاگرام</span></div></div>
+      <div class="bub pt" id="m1" style="top:130px"><span class="who">بیمار</span>سلام، چند ماه است زانوی راستم موقع دویدن درد می‌کند. وقت مشاوره می‌خواهم.</div>
+      <div class="bub as" id="m2" style="top:330px"><span class="who">دستیار کلینیک</span>سلام، ممنون از پیامتان. برای وقت مشاوره، نام و شماره‌ی تماس را بفرستید. وقت پیشنهادی را همکاران ما تأیید می‌کنند.</div>
+    </div>
+    <div id="appr" class="card">
+      <div class="badge ok" id="apprOk">تأیید شد · م. توکلی</div>
+      <h3>پیشنهاد نوبت از دستیار</h3>
+      <div class="row"><span>بیمار</span><b>س. مرادی</b></div>
+      <div class="row"><span>پزشک</span><b>دکتر ا. رحیمی</b></div>
+      <div class="row"><span>زمان</span><b>سه‌شنبه ۸ دی، ساعت ۹:۳۰</b></div>
+      <div class="row" style="border:0"><span>اولویت</span><span class="badge P3">P3 · این هفته</span></div>
+      <div class="acts"><span class="btn primary" id="okBtn">تأیید نوبت</span><span class="btn">وقت دیگر</span></div>
+    </div>
+    <div class="cursor" id="cur6" data-i="cursor"></div>
+    <div class="tap" id="tap6"></div>
+  </div>
+
+  <!-- Shot 7 -->
+  <div class="sec" id="s7">
+    <div class="h big ink" id="h7" style="top:330px; right:170px; width:760px">یک لمس،<br>تأیید شد</div>
+    <div id="phone"><div id="screen">
+      <div class="bar">کلینیک سرو</div>
+      <div id="sms">کلینیک ارتوپدی سرو<br>یادآوری: نوبت شما با دکتر&nbsp;ا.&nbsp;رحیمی روز سه‌شنبه ۸ دی ساعت ۹:۳۰ است.<br>تأیید یا لغو نوبت: <a>clinic.mangorope.ir/appt/…</a></div>
+      <div id="link">
+        <h4>نوبت شما، سارا</h4>
+        <div class="s">کلینیک ارتوپدی سرو · این لینک شخصی است.</div>
+        <div class="card"><b>سه‌شنبه ۸ دی ۱۴۰۵</b>، ساعت <b>۹:۳۰</b><br>پزشک: دکتر ا. رحیمی · مشاوره‌ی جدید<br>وضعیت: <b>تأیید شده</b></div>
+        <div id="linkBtns"><span class="btn primary" id="yesBtn">می‌آیم، تأیید می‌کنم</span><span class="btn">نمی‌توانم بیایم، لغو نوبت</span></div>
+        <div id="done"><div class="ic" data-i="check"></div>حضور شما ثبت شد. منتظر دیدن شما هستیم.</div>
+      </div>
+      <div class="tap" id="tap7"></div>
+    </div></div>
+  </div>
+
+  <!-- Shot 8 -->
+  <div class="sec" id="s8">
+    <div class="h mid ink center-x" id="h8" style="top:70px">جواب نداد؟ پیگیری خودکار</div>
+    <div id="chip"><span id="c1">۲۴ ساعت قبل از نوبت</span><span id="c2">۴ ساعت بعد</span><span id="c3">۳ ساعت مانده به نوبت</span></div>
+    <div class="step card" id="st1" style="right:150px"><div class="ic" data-i="mail"></div><b>پیامک یادآوری</b><span>لینک تأیید یا لغو؛ ساعت ۸ تا ۲۰</span></div>
+    <div class="step card" id="st2" style="right:720px"><div class="ic" data-i="mail"></div><b>پیامک دوم</b><span>فقط یک بار، اگر بیمار جواب نداد</span></div>
+    <div class="step card" id="st3" style="right:1290px"><div class="ic" data-i="phone"></div><b>کار تماس برای همکار</b><span>در «تماس‌ها»، به ترتیب فوریت</span></div>
+    <div id="track"><i id="trackFill"></i></div>
+  </div>
+
+  <!-- Shot 9 -->
+  <div class="sec" id="s9">
+    <div class="h mid ink" id="h9" style="top:52px; right:140px">صبح، جدول امروز آماده</div>
+    <div id="today">
+      <div class="stats">
+        <div class="stat" style="border-top-color:var(--p3)"><b style="color:var(--p3)">۵</b><span>نوبت</span></div>
+        <div class="stat" style="border-top-color:var(--green)"><b style="color:var(--green)">۳</b><span>بیمار تأیید کرد</span></div>
+        <div class="stat" style="border-top-color:var(--p2)"><b style="color:var(--p2)">۱</b><span>جواب نداده</span></div>
+        <div class="stat" style="border-top-color:var(--p1)"><b style="color:var(--p1)">۱</b><span>لغو</span></div>
+      </div>
+      <table class="t">
+        <thead><tr><th>ساعت</th><th>بیمار</th><th>پزشک</th><th>نوع</th><th>پاسخ بیمار</th><th>وضعیت</th></tr></thead>
+        <tbody>
+          <tr id="r1"><td>۹:۰۰</td><td>س. مرادی</td><td>دکتر ا. رحیمی</td><td>مشاوره‌ی جدید</td><td><span class="badge ok">تأیید کرد</span></td>
+            <td style="position:relative; width:300px"><span id="r1btn"><span class="btn primary" id="cameBtn">آمد</span> <span class="btn">نیامد</span></span><span class="badge ok abs" id="r1done" style="right:22px; top:22px">آمد ✓</span></td></tr>
+          <tr><td>۹:۳۰</td><td>ح. رضایی</td><td>ن. بهرامی</td><td>فیزیوتراپی</td><td><span class="badge none">جواب نداده</span> <span style="color:var(--green); font-size:23px">تماس</span></td><td>تأییدشده</td></tr>
+          <tr><td>۱۰:۰۰</td><td>ب. ابراهیمی</td><td>دکتر ل. صادقی</td><td>پیگیری</td><td><span class="badge ok">تأیید کرد</span></td><td>تأییدشده</td></tr>
+          <tr style="color:var(--muted)"><td>۱۰:۳۰</td><td>ل. هاشمی</td><td>دکتر ا. رحیمی</td><td>بعد از جراحی</td><td><span class="badge bad">لغو کرد</span></td><td>لغو شده</td></tr>
+          <tr><td>۱۱:۰۰</td><td>ع. محمدی</td><td>دکتر ل. صادقی</td><td>مشاوره‌ی جدید</td><td><span class="badge ok">تأیید کرد</span></td><td>تأییدشده</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cursor" id="cur9" data-i="cursor"></div>
+  </div>
+
+  <!-- Shot 10 -->
+  <div class="sec" id="s10">
+    <div class="h mid ink center-x" id="h10" style="top:70px">حضور، غیبت، لغو</div>
+    <div class="ctr card" id="k1" style="right:180px; border-top-color:var(--green)"><b style="color:var(--green)" id="n1">۰٪</b><span>حضور</span><small>داده‌ی نمایشی</small></div>
+    <div class="ctr card" id="k2" style="right:720px; border-top-color:var(--p2)"><b style="color:var(--p2)" id="n2">۰٪</b><span>نیامد</span><small>داده‌ی نمایشی</small></div>
+    <div class="ctr card" id="k3" style="right:1260px; border-top-color:var(--p1)"><b style="color:var(--p1)" id="n3">۰٪</b><span>لغو</span><small>داده‌ی نمایشی</small></div>
+    <div class="btn" id="csv"><div class="ic" data-i="download"></div>دانلود فایل اکسل (CSV)، برای هر پزشک</div>
+  </div>
+
+  <!-- Shot 11 -->
+  <div class="sec" id="s11">
+    <div id="end"></div>
+    <div id="endLogo"><img src="assets/logo.png" alt=""></div>
+    <div class="h center-x" id="endLine">هیچ بیماری گم نمی‌شود.</div>
+    <div class="h center-x" id="endSub">میز پذیرش هوشمند کلینیک · کلینیک ارتوپدی سرو (نمونه)</div>
+    <div id="endUrl">mangorope.ir</div>
+  </div>
+
+  <div id="demo">نمونه‌ی نمایشی · داده‌ی خیالی</div>
+  <div id="sub"></div>
+</div>
+
+<script>
+// ---------- icons (simple line icons, drawn here) ----------
+const ICONS = {
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  ig: '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  check: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  cursor: '<path d="M4 3l7 18 2.6-7.4L21 11z" fill="#fff" stroke="#1f2a26" stroke-width="1.6"/>',
+};
+document.querySelectorAll('[data-i]').forEach(e => { e.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[e.dataset.i]}</svg>`; });
+
+// ---------- data ----------
+const NOTES = [
+  ['phone', 'تماس بی‌پاسخ', 'بیمار تازه · درد زانو', '۲۱:۰۲', -40, -300, -1.5],
+  ['ig', 'دایرکت', '«سلام، برای زانو درد وقت می‌خواستم»', '۲۱:۰۴', 60, -180, 1.2],
+  ['ig', 'دایرکت', '«آدرس کلینیک کجاست؟»', '۲۱:۰۷', -80, -60, -1],
+  ['phone', 'تماس بی‌پاسخ', 'پیگیری بعد از عمل', '۲۱:۱۰', 40, 60, 1.5],
+  ['ig', 'دایرکت', '«دو روز پیش عمل کردم و درد شدید دارم»', '۲۱:۱۳', -20, 180, -1.2],
+  ['phone', 'تماس بی‌پاسخ', 'لغو نوبت فردا', '۲۱:۱۶', 70, 300, 1],
+];
+const GREY = [[1, 'بی‌جواب', 3.6], [5, 'نوبت خالی', 4.4], [3, 'نیامد', 5.2]];
+document.getElementById('notes').innerHTML = NOTES.map(([ic, b, t, time], i) =>
+  `<div class="note card" id="nt${i}"><div class="ic ${ic}" data-i="${ic}"><svg viewBox="0 0 24 24">${ICONS[ic]}</svg></div><div><b>${b}</b><span class="t">${t}</span></div><span class="time">${time}</span>${GREY.find(g => g[0] === i) ? `<span class="chip" id="gc${i}">${GREY.find(g => g[0] === i)[1]}</span>` : ''}</div>`).join('');
+
+const PRI = [
+  ['P1', 'اورژانس', 'خطر همین الان: «۱۱۵» و خبر فوری به همکاران'],
+  ['P2', 'همان روز', 'تماس همکار تا ۱ ساعت، یا وقت همان روز'],
+  ['P3', 'این هفته', 'نوبت پیشنهادی تا ۷ روز'],
+  ['P4', 'عادی', 'اطلاعات، تغییر نوبت، نزدیک‌ترین وقت عادی'],
+];
+document.getElementById('prows').innerHTML = PRI.map(([k, l, d], i) =>
+  `<div class="prow" id="pr${i}" style="top:${214 + i * 160}px"><div class="pb ${k}">${k}</div><div class="pl" id="pl${i}">${l}</div><div class="pd" id="pd${i}">${d}</div></div>`).join('');
+
+const SUBS = [
+  [0, 3, 'ساعت ۹ شب. پیام‌ها بی‌جواب مانده‌اند.'],
+  [3, 8, 'کدام پیام فوری است؟ کدام بیمار گم شد؟'],
+  [8, 14, 'همه‌ی تماس‌ها و دایرکت‌ها، در یک صندوق.'],
+  [14, 21, 'هر پیام خودش اولویت می‌گیرد؛ فوری‌ترها بالا.'],
+  [21, 26, 'نشانه‌ی خطر؟ همکاران همان لحظه خبردار می‌شوند.'],
+  [26, 32, 'دستیار پیشنهاد می‌دهد. نوبت را همکار شما تأیید می‌کند.'],
+  [32, 39, 'بیمار پیامک می‌گیرد و با یک لمس نوبتش را تأیید می‌کند.'],
+  [39, 46, 'جواب نداد؟ پیامک دوم می‌رود و برای همکار یک کار تماس ساخته می‌شود.'],
+  [46, 52, 'صبح، جدول امروز آماده است؛ چه کسی تأیید کرد، چه کسی نه.'],
+  [52, 56, 'و گزارش حضور و غیبت، برای هر پزشک.'],
+];
+const DURATION = 60;
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const lerp = (a, b, x) => a + (b - a) * x;
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+function css(el, o, tf = 'none', extra) { el.style.opacity = o; el.style.transform = tf; el.style.visibility = o <= 0.001 ? 'hidden' : 'visible'; if (extra) Object.assign(el.style, extra); }
+// A short, calm landing move from the right (RTL entry).
+function land(el, t, at, dur = .45, dx = 70, dy = 0, extraTf = '') { const x = eo(prog(t, at, at + dur)); css(el, x, `translate(${(1 - x) * dx}px, ${(1 - x) * dy}px) ${extraTf}`); return x; }
+// Center of an element, relative to another element (for the pointer and the tap ring).
+function mid(el, rel) { const r = el.getBoundingClientRect(), b = rel.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; }
+function section(el, t, a, b, fin = .35, fout = .35) {
+  const o = Math.min(prog(t, a - fin / 2, a + fin / 2), 1 - prog(t, b - fout / 2, b + fout / 2));
+  el.style.display = (t < a - fin || t > b + fout) ? 'none' : 'block'; el.style.opacity = o; return o;
+}
+
+// ---------- the frame at time t ----------
+function render(t) {
+  // background: dark for the problem (shots 1-2), light after
+  $('dark').style.opacity = 1 - eio(prog(t, 7.6, 8.5));
+
+  // Shots 1-2
+  section($('s12'), t, -1, 8.1, .35, .5);
+  css($('h1'), 1 - prog(t, 2.8, 3.1), `translateY(${-10 * prog(t, 2.8, 3.1)}px)`);
+  land($('h2'), t, 3.1, .45);
+  if (t < 3.1) $('h2').style.opacity = 0;
+  NOTES.forEach((n, i) => {
+    const el = $('nt' + i), at = -0.4 + i * 0.38;
+    const x = eo(prog(t, at, at + .42));
+    const out = eio(prog(t, 7.4, 8.1));                         // collapse into the inbox
+    const tx = lerp(n[4] + (1 - x) * 280, 0, out), ty = lerp(n[5] + (1 - x) * -40, 160, out);
+    const sc = lerp(1, .55, out);
+    css(el, x * (1 - out), `translate(${tx}px, ${ty}px) rotate(${lerp(n[6], 0, out)}deg) scale(${sc})`);
+    const g = GREY.find(g => g[0] === i);
+    if (g) {
+      const gx = prog(t, g[2], g[2] + .4);
+      el.style.filter = `grayscale(${gx})`; el.style.background = gx > 0 ? `rgb(${lerp(255, 226, gx)}, ${lerp(255, 229, gx)}, ${lerp(255, 227, gx)})` : '#fff';
+      const cx = eo(prog(t, g[2] + .2, g[2] + .55));
+      css($('gc' + i), cx, `scale(${lerp(.7, 1, cx)})`); el.querySelector('.time').style.opacity = 1 - cx;
+    } else { el.style.filter = 'none'; el.style.background = '#fff'; }
+  });
+
+  // Shot 3: real inbox, slow push-in
+  section($('s3'), t, 8, 14);
+  land($('h3'), t, 8.3, .45);
+  { const x = eo(prog(t, 7.9, 8.8)); const push = lerp(1, 1.07, eio(prog(t, 8.8, 14)));
+    css($('inbox'), x, `translateY(${(1 - x) * 50}px) scale(${lerp(.93, 1, x) * push})`); $('inbox').style.transformOrigin = '75% 20%'; }
+
+  // Shot 4: priority levels land one by one
+  section($('s4'), t, 14, 21);
+  land($('h4'), t, 14.2, .45);
+  PRI.forEach((p, i) => {
+    const at = 14.6 + i * .75;
+    land($('pr' + i), t, at, .45, 90);
+    land($('pd' + i), t, at + .3, .45, 40);
+  });
+  $('prows').style.transform = `scale(${lerp(1, 1.03, eio(prog(t, 17.5, 21)))})`; $('prows').style.transformOrigin = '50% 50%';
+
+  // Shot 5: danger sign
+  section($('s5'), t, 21, 26);
+  land($('h5'), t, 21.1, .45);
+  { const x = eo(prog(t, 21.2, 21.6)); css($('req'), x, `translateY(${(1 - x) * 40}px)`);
+    const r = prog(t, 21.9, 22.2);
+    css($('b5a'), 1 - r, `scale(${1 - r * .2})`); css($('b5b'), r, `scale(${lerp(.8, 1, eo(r))})`);
+    $('req').style.borderRightColor = r > 0 ? `rgba(180,35,24,${r})` : 'var(--line)';
+    $('req').style.background = `rgb(255, ${lerp(255, 246, r)}, ${lerp(255, 245, r)})`;
+    const a = eo(prog(t, 22.5, 23.0)); css($('alert'), a, `translateY(${(1 - a) * -220}px)`);
+    land($('reply'), t, 23.5, .45, 0, 30); }
+
+  // Shot 6: DM answer + staff approves the proposal
+  section($('s6'), t, 26, 32);
+  land($('h6'), t, 26.1, .45);
+  land($('dm'), t, 26.2, .5, 80);
+  land($('m1'), t, 26.6, .4, 40);
+  land($('m2'), t, 27.4, .4, -40);
+  land($('appr'), t, 27.9, .5, 80);
+  { const cm = eio(prog(t, 28.8, 29.8));
+    const [bx, by] = mid($('okBtn'), $('stage'));
+    css($('cur6'), prog(t, 28.6, 28.8) * (1 - prog(t, 31.0, 31.3)), `translate(${lerp(900, bx - 8, cm)}px, ${lerp(960, by - 6, cm)}px)`);
+    $('cur6').style.left = '0px'; $('cur6').style.top = '0px';
+    const click = prog(t, 30.0, 30.15) * (1 - prog(t, 30.15, 30.35));
+    $('okBtn').style.transform = `scale(${1 - click * .06})`;
+    const tp = prog(t, 30.0, 30.6); css($('tap6'), tp > 0 && tp < 1 ? 1 - tp : 0, `translate(${bx - 35}px, ${by - 35}px) scale(${lerp(.4, 1.6, tp)})`);
+    $('tap6').style.left = '0px'; $('tap6').style.top = '0px';
+    const ok = eo(prog(t, 30.2, 30.6)); css($('apprOk'), ok, `scale(${lerp(.7, 1, ok)})`);
+    $('appr').style.borderRightColor = ok > 0 ? 'var(--green)' : 'var(--p3)'; }
+
+  // Shot 7: phone, SMS, patient link
+  section($('s7'), t, 32, 39);
+  { const ph = eo(prog(t, 31.9, 32.5)); css($('phone'), ph, `translateY(${(1 - ph) * 60}px) scale(${lerp(.96, 1, ph)})`);
+    land($('h7'), t, 32.4, .5);
+    land($('sms'), t, 32.8, .4, 50);
+    const lk = eio(prog(t, 34.5, 35.0)); css($('link'), lk > 0 ? 1 : 0, `translateX(${(1 - lk) * -100}%)`);
+    const tapA = prog(t, 34.1, 34.6); const tapB = prog(t, 36.3, 36.8);
+    const tp = tapA > 0 && tapA < 1 ? tapA : tapB > 0 && tapB < 1 ? tapB : 0;
+    const where = tapB > 0 ? mid($('yesBtn'), $('screen')) : mid($('sms').querySelector('a'), $('screen'));
+    css($('tap7'), tp ? 1 - tp : 0, `translate(${where[0] - 35}px, ${where[1] - 35}px) scale(${lerp(.4, 1.5, tp)})`); $('tap7').style.left = '0px'; $('tap7').style.top = '0px';
+    const yes = prog(t, 36.3, 36.45) * (1 - prog(t, 36.45, 36.6)); $('yesBtn').style.transform = `scale(${1 - yes * .05})`;
+    const dn = eo(prog(t, 36.6, 37.0)); css($('linkBtns'), 1 - dn); css($('done'), dn, `translateY(${(1 - dn) * 20}px)`); }
+
+  // Shot 8: second text and call task
+  section($('s8'), t, 39, 46);
+  land($('h8'), t, 39.1, .45);
+  { const ch = eo(prog(t, 39.2, 39.6)); css($('chip'), ch, `scale(${lerp(.9, 1, ch)})`);
+    const flip = (el, a, b) => { const i = eo(prog(t, a, a + .35)), o = b ? eio(prog(t, b, b + .3)) : 0; css(el, i * (1 - o), `translateY(${(1 - i) * 60 - o * 60}px)`); };
+    flip($('c1'), 39.3, 41.2); flip($('c2'), 41.5, 43.2); flip($('c3'), 43.5, 0);
+    [[1, 39.8], [2, 41.8], [3, 43.8]].forEach(([n, at]) => {
+      const el = $('st' + n); land(el, t, at - .3, .45, 60);
+      const on = prog(t, at, at + .35); const ic = el.querySelector('.ic');
+      ic.style.background = on > 0 ? 'var(--green)' : 'var(--line)'; ic.style.color = on > 0 ? '#fff' : 'var(--muted)';
+      el.style.borderColor = on > 0 ? 'var(--green)' : 'var(--line)';
+    });
+    $('trackFill').style.width = (lerp(0, 33.3, eio(prog(t, 39.8, 40.4))) + lerp(0, 33.3, eio(prog(t, 41.8, 42.4))) + lerp(0, 33.4, eio(prog(t, 43.8, 44.4)))) + '%'; }
+
+  // Shot 9: today's schedule
+  section($('s9'), t, 46, 52);
+  land($('h9'), t, 46.1, .45);
+  { const x = eo(prog(t, 45.9, 46.6)); const pan = eio(prog(t, 46.6, 52));
+    css($('today'), x, `translate(${lerp(30, -20, pan)}px, ${(1 - x) * 50}px) scale(${lerp(1.03, 1, pan)})`);
+    const amber = 1 - prog(t, 49.9, 50.3);
+    $('r1').querySelectorAll('td').forEach(td => td.style.background = `rgba(255, 244, 224, ${amber})`);
+    const cm = eio(prog(t, 48.6, 49.6)); const [cx9, cy9] = mid($('cameBtn'), $('stage'));
+    const away = eio(prog(t, 50.3, 50.9));
+    css($('cur9'), prog(t, 48.4, 48.6) * (1 - prog(t, 50.6, 50.9)), `translate(${lerp(1000, cx9 - 8, cm) + away * 160}px, ${lerp(980, cy9 - 6, cm) + away * 120}px)`); $('cur9').style.left = '0px'; $('cur9').style.top = '0px';
+    const click = prog(t, 49.7, 49.85) * (1 - prog(t, 49.85, 50)); $('cameBtn').style.transform = `scale(${1 - click * .08})`;
+    const dn = eo(prog(t, 50.0, 50.4)); css($('r1btn'), 1 - dn); css($('r1done'), dn, `scale(${lerp(.7, 1, dn)})`); }
+
+  // Shot 10: report counters (demo data)
+  section($('s10'), t, 52, 56);
+  land($('h10'), t, 52.1, .45);
+  [[1, 86, 52.3], [2, 14, 52.55], [3, 6, 52.8]].forEach(([n, v, at]) => {
+    land($('k' + n), t, at, .45, 60);
+    $('n' + n).textContent = fa(Math.round(v * eo(prog(t, at + .2, at + 1.5)))) + '٪';
+  });
+  { const c = eo(prog(t, 53.6, 54.0)); const pulse = Math.sin(Math.PI * prog(t, 54.4, 55.0));
+    css($('csv'), c, `translateX(-50%) scale(${1 + pulse * .05})`);
+    $('csv').style.borderColor = pulse > .05 ? 'var(--green)' : 'var(--line)'; }
+
+  // Shot 11: end card, still for the last 3 seconds
+  section($('s11'), t, 56, 61, .5, .001);
+  { const l = eo(prog(t, 56.1, 56.6)); css($('endLogo'), l, `translateY(${(1 - l) * 30}px) scale(${lerp(.9, 1, l)})`);
+    land($('endLine'), t, 56.4, .5, 80);
+    land($('endSub'), t, 56.7, .45, 50);
+    const u = eo(prog(t, 56.8, 57.0)); css($('endUrl'), u, `translateX(-50%) scale(${lerp(.92, 1, u)})`); }
+
+  // Corner label on every panel shot; subtitle per shot
+  css($('demo'), Math.min(prog(t, 8.1, 8.5), 1 - prog(t, 55.7, 56.0)));
+  const s = SUBS.find(([a, b]) => t >= a && t < b);
+  if (s) { $('sub').textContent = s[2]; css($('sub'), Math.min(prog(t, s[0], s[0] + .25), 1 - prog(t, s[1] - .2, s[1])), 'translateX(-50%)'); }
+  else css($('sub'), 0, 'translateX(-50%)');
+}
+
+window.DURATION = DURATION;
+window.seek = t => { render(t); return true; };
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]);
+if (location.search.includes('play')) { const t0 = performance.now(); const tick = () => { const t = (performance.now() - t0) / 1000 % DURATION; render(t); requestAnimationFrame(tick); }; window.ready.then(tick); }
+else render(Number(new URLSearchParams(location.search).get('t') || 0));
+</script>
+</body>
+</html>

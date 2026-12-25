@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-25: Intro video, Persian cut 1 (video/): 60 s motion graphics in one HTML page, rendered frame by frame with headless Edge and encoded to WebM (VP9) with WebCodecs; no outside packages. No sound yet.
+
 - 2026-12-25: Intro video script for clinic owners (docs/video-script.md, v2, approved): 60 s, 11 motion-graphics shots, Persian subtitles.
 
 - 2026-12-25: Agents table becomes one card per agent on phones; the panel guide is hidden for doctor roles (surgeon, physio).

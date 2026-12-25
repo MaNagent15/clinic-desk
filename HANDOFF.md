@@ -22,7 +22,8 @@ Last update: 2026-12-25 (daily schedule steps 1-3 LIVE; intro video script appro
 
 ## Intro video for clinic owners (Mari approved the script 2026-12-25)
 - Script: `docs/video-script.md` (v2, 60 s, 11 shots, Persian subtitles, music without words; Mari adds her voice later). Rules read from MIT skill packs `charlie947/motion-graphics-skills` and `remotion-dev/skills` (not installed).
-- Next: build the video, then put it and a demo on `mangorope.ir` (find where that site lives first), then the English version.
+- Persian cut 1 BUILT (2026-12-25): `video/out/intro-fa-16x9.webm` (not in git; rebuild with `node video/render.mjs video`). Silent; Mari adds voice and music. Only the inbox is a real screenshot; other shots are drawn with fictional rows. The real surgeon name is still active in the live staff table (only hidden from the login list); the video swaps it on screen only.
+- Next: Mari reviews the cut; then the video and a demo on `mangorope.ir` (find where that site lives first); then the English version; MP4 and 9:16 / 4:5 cuts need ffmpeg (her OK).
 - Outside packages (Remotion, HyperFrames, ffmpeg) need Mari's separate OK. ffmpeg is not installed on the laptop.
 
 ## Panel review 2026-12-24 (Mari approved the plan; only part 1 built)
