@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-25 (guide moved into the menu)
+- **«راهنمای پنل» is now a folded item in the side menu** (and in the phone drawer), replacing the card beside every page and the phone sheet. Two parts: **۱. الان در کدام مرحله‌ای؟** (the six steps of the daily work with the current page lit, plus tips for this page; step icons are numbers, no emoji) and **۲. P1 تا P4 یعنی چه؟** (meaning and wait for each level). Folded by default; open/closed is remembered in the browser. The duplicate P1–P4 box on the inbox is gone, so pages are less crowded. «برنامه‌ی امروز» has its tips too. 32 menu checks pass.
+
 ## 2026-12-25 (unanswered visits, priority key)
 - **Patients who do not answer are chased automatically** (inside the reminder job; off until reminders are switched on): a second text `reminder_second_h` hours after the first (2/4/6, default 4, once), and when the visit is within `reminder_call_h` hours (2/3/4, default 3) and the patient still has not pressed confirm, one call-back task appears in «تماس‌ها» (migration 012: `callbacks.appointment_id`, one per appointment, run on Coolify). The task takes the priority of the original request (P3 if the visit has no request) and closes by itself when the patient answers or the visit passes. A voice call is never automatic: staff phone. Work order for texts and tasks: urgency of the request, then request age. The call-back list is now ordered the same way. Both times are on the Agents page card. Tests: 4 new (44 pass).
 - **P1–P4 explained in the panel:** a «P1 تا P4 یعنی چه؟» box on the inbox and the same key in the side guide (meaning and wait for each level).

@@ -4,7 +4,7 @@ import { currentStaff } from '@/lib/auth.js';
 import { logout } from '@/lib/actions.js';
 import Live from './Live.js';
 import Nav, { MobileBars, RailToggle } from './Nav.js';
-import SoundToggle, { GuideButton } from './SoundToggle.js';
+import SoundToggle from './SoundToggle.js';
 import Icon from './Icon.js';
 import { BRAND } from '@/lib/brand.js';
 import { allowedFor } from '@/lib/access.js';
@@ -43,10 +43,10 @@ export default async function RootLayout({ children }) {
                 <span className="label">{BRAND.name}<small>{BRAND.tagline}</small></span>
               </div>
               <Nav counts={nums} allow={allow} />
+              <Guide />
               <div className="who nav-gap">
                 <RailToggle />
                 <SoundToggle />
-                <GuideButton />
                 <div className="me"><b>{me.name}</b><span>{me.role_label}</span></div>
                 <form action={logout}><button type="submit" className="side-btn logout"><Icon name="logout" size={18} /><span className="label">خروج</span></button></form>
               </div>
@@ -54,7 +54,7 @@ export default async function RootLayout({ children }) {
             <div className="content">
               <MobileBars counts={nums} brand={BRAND} allow={allow} />
               {allow.includes('/') && <Live />}
-              <div className="page-row"><main id="main">{children}</main><Guide /></div>
+              <div className="page-row"><main id="main">{children}</main></div>
             </div>
           </div>
         ) : (

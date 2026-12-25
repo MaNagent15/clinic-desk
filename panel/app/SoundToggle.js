@@ -18,12 +18,3 @@ export default function SoundToggle() {
     </button>
   );
 }
-
-// Phone: the work map beside the page is hidden; this opens it as a sheet.
-export function GuideButton() {
-  return (
-    <button type="button" className="side-btn guide-btn" onClick={() => { window.dispatchEvent(new Event('clinic-close-drawer')); window.dispatchEvent(new Event('clinic-guide')); }}>
-      <Icon name="help" size={18} /><span className="label">راهنمای این صفحه</span>
-    </button>
-  );
-}

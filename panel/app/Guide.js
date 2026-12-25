@@ -1,21 +1,28 @@
 'use client';
+// «راهنمای پنل» inside the side menu (and so inside the phone drawer). Folded by default. Two parts:
+//   ۱. where you are in the daily work (the step of the current page is lit, plus tips for this page)
+//   ۲. what P1–P4 mean
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import Icon from './Icon.js';
 import { PriorityKey } from './ui.js';
 
-// The map of the daily work, shown beside every staff page. The step that belongs to the current page is lit.
+const fa = n => new Intl.NumberFormat('fa-IR').format(n);
+const STORE = 'clinic_guide';
+
 const STEPS = [
-  ['in', '📨', 'پیام یا تماس می‌رسد', 'اینستاگرام، تلفن، پیگیری', '/chats'],
-  ['pri', '🚦', 'اولویت مشخص می‌شود', 'اورژانس ← عادی', '/?f=urgent'],
-  ['box', '📥', 'در صندوق ورودی می‌نشیند', 'فوری‌ها بالا', '/'],
-  ['take', '🙋', 'یک نفر برمی‌دارد', 'هر کار یک مسئول دارد', '/?f=mine'],
-  ['act', '📅', 'نوبت یا تماس', 'تأیید با انسان است', '/approvals'],
-  ['done', '✅', 'بسته و پیگیری', 'هیچ‌کس گم نمی‌شود', '/followup'],
+  ['in', 'پیام یا تماس می‌رسد', 'اینستاگرام، تلفن، پیگیری', '/chats'],
+  ['pri', 'اولویت مشخص می‌شود', 'اورژانس ← عادی', '/?f=urgent'],
+  ['box', 'در صندوق ورودی می‌نشیند', 'فوری‌ها بالا', '/'],
+  ['take', 'یک نفر برمی‌دارد', 'هر کار یک مسئول دارد', '/?f=mine'],
+  ['act', 'نوبت یا تماس', 'تأیید با انسان است', '/approvals'],
+  ['done', 'بسته و پیگیری', 'هیچ‌کس گم نمی‌شود', '/followup'],
 ];
 
 // path → [lit step, what to do on this page]
 const PAGES = {
   '/': ['box', ['از بالا شروع کنید.', 'روی کارت بزنید تا جزئیات باز شود.', 'خط سبز هر کارت می‌گوید چه کنید.']],
+  '/today': ['act', ['چه کسی می‌آید و چه کسی جواب نداده.', 'بعد از ساعت نوبت، «آمد» یا «نیامد» را بزنید.']],
   '/requests': ['take', ['«قدم بعدی» بالای صفحه است.', 'اول درخواست را بردارید.', 'بعد نوبت بدهید یا تماس بگیرید.']],
   '/approvals': ['act', ['وقت و دکتر را بررسی کنید.', '«تأیید نوبت» را بزنید یا با دلیل لغو کنید.']],
   '/calendar': ['act', ['رنگ سبز: تأییدشده؛ آبی: منتظر تأیید.', 'خط‌چین: خالی.']],
@@ -28,45 +35,45 @@ const PAGES = {
   '/agents': ['in', ['روشن یا خاموش کردن دستیارها (فقط مدیر).']],
 };
 
-function Map() {
+function GuideMenu() {
   const path = usePathname();
   const f = useSearchParams().get('f');
-  const [open, setOpen] = useState(true);
-  const [sheet, setSheet] = useState(false);               // phone: shown as a sheet from the menu button «راهنمای این صفحه»
-  useEffect(() => setOpen(window.innerWidth >= 1250), []);   // closed on tablets: the page comes first
-  useEffect(() => {
-    const show = () => { setSheet(true); setOpen(true); };
-    const onKey = e => { if (e.key === 'Escape') setSheet(false); };
-    window.addEventListener('clinic-guide', show); window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('clinic-guide', show); window.removeEventListener('keydown', onKey); };
-  }, []);
-  useEffect(() => setSheet(false), [path]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { try { setOpen(localStorage.getItem(STORE) === '1'); } catch {} }, []);
+  const toggle = () => setOpen(o => { try { localStorage.setItem(STORE, o ? '0' : '1'); } catch {} return !o; });
   const key = '/' + (path.split('/')[1] || '');
-  if (key === '/demo') return null;   // demo pages are shown to outsiders
   const [lit, tips] = PAGES[key] || PAGES['/'];
   const now = key === '/' && f === 'urgent' ? 'pri' : key === '/' && f === 'mine' ? 'take' : lit;
+
   return (
-    <aside className={'guide' + (sheet ? ' sheet' : '')} aria-label="نقشه‌ی کار">
-      {sheet && <button type="button" className="sheet-close" onClick={() => setSheet(false)}>بستن راهنما</button>}
-      <details open={open || sheet} onToggle={e => setOpen(e.currentTarget.open)}>
-        <summary>🗺️ نقشه‌ی کار</summary>
-        <ol className="map">
-          {STEPS.map(([id, ic, title, note, href]) => (
-            <li key={id} className={id === now ? 'here' : ''}>
-              <a href={href}><span className="dot">{ic}</span><span><b>{title}</b><small>{note}</small></span></a>
-            </li>
-          ))}
-        </ol>
-        <div className="tips">
-          <b>در این صفحه</b>
-          <ul>{tips.map(t => <li key={t}>{t}</li>)}</ul>
+    <div className="nav-group guide-group">
+      <button type="button" className="side-btn" aria-expanded={open} aria-controls="guide-body" onClick={toggle} title="راهنمای پنل">
+        <Icon name="help" size={20} /><span className="label">راهنمای پنل</span>
+        <Icon name="chevron" size={16} className="chev" />
+      </button>
+      {open && (
+        <div className="gd-body" id="guide-body">
+          <details className="gd-part" open>
+            <summary>۱. الان در کدام مرحله‌ای؟<Icon name="chevron" size={16} className="chev" /></summary>
+            <ol className="gd-steps">
+              {STEPS.map(([id, title, note, href], i) => (
+                <li key={id} className={id === now ? 'here' : ''}>
+                  <a href={href} aria-current={id === now ? 'step' : undefined}><span className="n">{fa(i + 1)}</span><span><b>{title}</b><small>{note}</small></span></a>
+                </li>
+              ))}
+            </ol>
+            <div className="gd-tips"><b>در این صفحه</b><ul>{tips.map(t => <li key={t}>{t}</li>)}</ul></div>
+          </details>
+          <details className="gd-part">
+            <summary>۲. P1 تا P4 یعنی چه؟<Icon name="chevron" size={16} className="chev" /></summary>
+            <PriorityKey />
+          </details>
         </div>
-        <div className="legend"><PriorityKey /></div>
-      </details>
-    </aside>
+      )}
+    </div>
   );
 }
 
 export default function Guide() {
-  return <Suspense fallback={null}><Map /></Suspense>;
+  return <Suspense fallback={null}><GuideMenu /></Suspense>;
 }
