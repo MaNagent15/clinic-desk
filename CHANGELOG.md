@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 (SMS module, stage 2: reminder before the visit)
+- **Reminder text** with the doctor, day, time and the same private confirm/cancel link. One per appointment (`dedupe_key reminder:<id>`, so a repeated run or two runs at once send one). Only for a confirmed appointment that starts in more than 2 hours and within the chosen lead time; none for proposals or cancelled visits.
+- **Only 08:00–20:00 Tehran time:** at night nothing goes out; the reminder goes at 08:00.
+- **Switch on the Agents page** («پیامک یادآوری نوبت», admin only): off by default; lead time 12, 24 (default) or 48 hours.
+- **Endpoint `POST /api/reminders`** (header `x-tools-secret`, same secret as the phone tools; 401 without it) for a timer to call every ~10 minutes. It also expires proposals whose visit time has passed (status «منقضی», the time is free again, history says «سیستم»). **The timer (an n8n workflow) is NOT created yet**, so nothing runs by itself. With the demo gateway a reminder only appears in «پیامک‌ها».
+- Tests: 40/40 (5 new in `a4-scheduler/tests/reminders.test.mjs`: off by default, one reminder with link, night, proposal/cancelled/too-soon, expiry).
+
 ## 2026-12-24 (panel look, round 2: Mari's corrections)
 - **One «تماس‌ها» page** replaces the separate call-back page and call list: tab «باید بگیرید» (open call-backs with «تماس گرفتم» / «جواب نداد», count on the tab) and tab «تاریخچه‌ی تماس‌ها». One menu item with the call-back count; `/callbacks` redirects to `/calls`; the inbox stat card and the phone bottom bar point to it.
 - **Menu per role** (`panel/lib/roles.js`): مدیر sees everything; پذیرش sees the daily work (no دستیارها, no demo pages); جراح and فیزیوتراپ see only تقویم، پرونده‌ی بیماران، پیگیری بعد از عمل (all open, nothing folded), start on the calendar, and have no urgent bell. This is view only: pages are not blocked by URL, because everyone still shares one password; real access control comes with personal logins (roadmap phase 1).

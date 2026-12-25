@@ -1,6 +1,7 @@
 import { db } from '@/lib/db.js';
 import { requireStaff } from '@/lib/auth.js';
-import { setAgent, setAutoConfirm } from '@/lib/actions.js';
+import { setAgent, setAutoConfirm, setReminders } from '@/lib/actions.js';
+import { reminderSettings } from '@/lib/reminders.js';
 import { PageHead } from '../ui.js';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,7 @@ export default async function AgentsPage() {
   const canEdit = me.role === 'admin';
   const { rows } = await db.query('SELECT agent, enabled, options FROM agent_settings ORDER BY agent');
   const a4 = rows.find(r => r.agent === 'a4');
+  const rem = await reminderSettings(db);
   return (
     <>
       <PageHead icon="bot" title="دستیارها" />
@@ -54,6 +56,22 @@ export default async function AgentsPage() {
           <input type="hidden" name="auto_confirm_p4" value={a4?.options?.auto_confirm_p4 ? 'off' : 'on'} />
           <span className={'badge ' + (a4?.options?.auto_confirm_p4 ? 'okb' : 'P4')}>{a4?.options?.auto_confirm_p4 ? 'روشن' : 'خاموش'}</span>
           {canEdit && <button type="submit">{a4?.options?.auto_confirm_p4 ? 'خاموش کن' : 'روشن کن'}</button>}
+        </form>
+      </div>
+      <div className="card">
+        <h2>پیامک یادآوری نوبت</h2>
+        <p className="small muted">خاموش (پیش‌فرض): فقط پیامک «نوبت ثبت شد» می‌رود. روشن: چند ساعت قبل از نوبت یک پیامک یادآوری با لینک تأیید یا لغو می‌رود؛ برای هر نوبت فقط یک بار، فقط بین ساعت ۸ تا ۲۰، و فقط برای نوبت تأییدشده. هر ۱۰ دقیقه یک زمان‌سنج بیرونی باید «/api/reminders» را صدا بزند. تا درگاه پیامک واقعی وصل نشود، پیام فقط در «پیامک‌ها» دیده می‌شود.</p>
+        <form className="inline" action={setReminders}>
+          <input type="hidden" name="reminders" value={rem.enabled ? 'off' : 'on'} />
+          <span className={'badge ' + (rem.enabled ? 'okb' : 'P4')}>{rem.enabled ? 'روشن' : 'خاموش'}</span>
+          {canEdit && <>
+            <label>چند ساعت قبل از نوبت{' '}
+              <select name="hours" defaultValue={String(rem.hours)}>
+                <option value="12">۱۲ ساعت</option><option value="24">۲۴ ساعت (یک روز)</option><option value="48">۴۸ ساعت</option>
+              </select>
+            </label>
+            <button type="submit">{rem.enabled ? 'خاموش کن' : 'روشن کن'}</button>
+          </>}
         </form>
       </div>
     </>

@@ -163,6 +163,15 @@ export async function setAutoConfirm(formData) {
   revalidatePath('/agents');
 }
 
+export async function setReminders(formData) {
+  const me = await requireAdmin();
+  const on = formData.get('reminders') === 'on';
+  const hours = [12, 24, 48].includes(Number(formData.get('hours'))) ? Number(formData.get('hours')) : 24;
+  await db.query(`UPDATE agent_settings SET options = options || jsonb_build_object('reminders', $1::boolean, 'reminder_hours', $2::int) WHERE agent = 'a4'`, [on, hours]);
+  await log(me.id, 'reminders_' + (on ? 'on' : 'off'), 'agent_settings', null, `a4 ${hours}h`);
+  revalidatePath('/agents');
+}
+
 // ---- Instagram Direct: staff take over a chat and answer from the panel ----
 const WINDOW_H = 24;                 // Instagram allows a reply for 24 hours after the patient's last message
 
